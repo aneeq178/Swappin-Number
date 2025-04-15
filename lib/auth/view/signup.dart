@@ -1,0 +1,319 @@
+import 'dart:developer';
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+// import 'package:fluttertoast/fluttertoast.dart';
+import 'package:get/get.dart';
+import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:swappin_numbers/auth/controller/auth_controller.dart';
+import 'package:swappin_numbers/auth/view/create_new_acc.dart';
+import 'package:swappin_numbers/auth/view/login_phone.dart';
+import 'package:swappin_numbers/constants/colors.dart';
+import 'package:swappin_numbers/common/eula_dialog.dart';
+
+class SignUpScreen extends StatefulWidget {
+  @override
+  _SignUpScreenState createState() => _SignUpScreenState();
+}
+
+class _SignUpScreenState extends State<SignUpScreen> {
+  final TextEditingController _controller = TextEditingController();
+  PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
+  String _phoneNumber = '+92';
+  String _phone = '';
+  final authController = Get.put(AuthController());
+  @override
+  void initState() {
+    // TODO: implement initState
+    // _phoneNumber=_initialNumber.phoneNumber.toString();
+    super.initState();
+  }
+
+  void signUp(String phoneNumber) {
+    if (_controller.text.contains(' ')) {
+      Get.snackbar('Error', 'Number cannot have white spaces in between');
+    } else if (_controller.text.isEmpty) {
+      Get.snackbar('Error', 'Number cannot be empty');
+
+      log('empty number');
+    } else {
+      _showConfirmationDialog(_phoneNumber);
+    }
+  }
+
+  void _showConfirmationDialog(String phoneNumber) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15.r),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(16.r),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: EdgeInsets.all(8.0.r),
+                  child: Row(
+                    children: [
+                      // Country flag icon
+                      SizedBox(width: 8.w),
+                      Text(
+                        phoneNumber, // You can dynamically set this based on selected country code
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      // SizedBox(width: 8.w),
+                      Text(
+                        _controller.text,
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Padding(
+                  padding: EdgeInsets.all(20.0.r),
+                  child: Text(
+                    "Is this number is correct? We will send you a confirmation code there.",
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: Colors.grey,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                SizedBox(height: 32.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52.h,
+                  child: CupertinoButton(
+                    color: AppColors.primaryButtonColor,
+                    onPressed: () {
+                      authController.signUpWithPhone(
+                          _controller.text, phoneNumber);
+                    },
+                    child: Text(
+                      'Confirm',
+                      style: TextStyle(fontSize: 16.sp, color: Colors.white),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52.h,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.pop(context); // Close the dialog
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Go Back',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        color: AppColors.primaryButtonColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Lets Get Started!",
+                style: TextStyle(
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                "Enter your Phone number. We will send you a confirmation code there",
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: Color(0xFF5A5555),
+                ),
+              ),
+              SizedBox(height: 130.h),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 10.0.r),
+                child: const Text(
+                  'Telephone',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(width: 1, color: Colors.black),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(1.r),
+                  child: Row(
+                    children: [
+                      // Country Code Picker
+                      Expanded(
+                        flex: 1,
+                        child: InternationalPhoneNumberInput(
+                          onInputChanged: (PhoneNumber number) {
+                            log(number.phoneNumber.toString());
+                            setState(() {
+                              _phoneNumber = number.phoneNumber.toString();
+                            });
+                            // log(number.isoCode.toString());
+                          },
+
+                          selectorConfig: SelectorConfig(
+                            selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
+                            showFlags: true,
+                          ),
+                          ignoreBlank: false,
+                          autoValidateMode: AutovalidateMode.disabled,
+                          selectorTextStyle: TextStyle(fontSize: 14.sp),
+                          initialValue: _initialNumber,
+                          // textFieldController: _controller,
+                          formatInput: false,
+                          inputDecoration: InputDecoration(
+                            border: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: '',
+                          ),
+                          keyboardType: TextInputType.numberWithOptions(
+                            signed: true,
+                            decimal: true,
+                          ),
+                        ),
+                      ),
+                      // Phone Number Text Field
+                      SizedBox(
+                        width: 0.52.sw,
+                        // height: 44.h,
+                        child: TextField(
+                          controller: _controller,
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            hintText: '3122278737',
+                            hintStyle: TextStyle(
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      // Telephone Icon
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10.0.r),
+                        child: const Icon(
+                          Icons.phone,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 32.h),
+              SizedBox(
+                width: double.infinity,
+                height: 52.h,
+                child: CupertinoButton(
+                  color: AppColors.primaryButtonColor,
+                  onPressed: () async {
+                    // Show EULA before sign up
+                    bool eulaAccepted = await EulaHelper.showEulaDialog(context);
+                    if (eulaAccepted) {
+                      signUp(_controller.text);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('You must accept the EULA to continue')),
+                      );
+                    }
+                  },
+                  child: Text(
+                    'Sign Up',
+                    style: TextStyle(
+                        fontSize: 14.sp,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Center(
+                child: RichText(
+                  text: TextSpan(
+                    text: "Already Have an Account? ",
+                    style: TextStyle(color: Color(0xFF5A5555), fontSize: 14.sp),
+                    children: [
+                      TextSpan(
+                        text: 'Login',
+                        style: TextStyle(
+                          color: Colors.orange,
+                          fontSize: 14.sp,
+                          decoration: TextDecoration.underline,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => LoginPhoneScreen(),
+                              ),
+                            );
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

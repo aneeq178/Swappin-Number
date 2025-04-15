@@ -1,0 +1,3 @@
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keep public class * extends io.flutter.plugin.common.PluginRegistry$PluginRegistrant { *; }

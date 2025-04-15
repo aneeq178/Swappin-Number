@@ -1,0 +1,68 @@
+plugins {
+    id "com.android.application"
+    // START: FlutterFire Configuration
+    id 'com.google.gms.google-services'
+    // END: FlutterFire Configuration
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+android {
+    namespace = "com.swappin.numbers"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = '25.1.8937393'
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "com.swappin.numbers"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        minSdk = 23
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+    signingConfigs {
+        release {
+            storeFile file('C:/key.jks')
+            storePassword 'swappin123'
+            keyAlias 'my-key-alias'
+            keyPassword 'swappin123'
+        }
+    }
+    buildTypes {
+        release {
+            shrinkResources true
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            // useProguard true
+        }
+    }
+    dependencies {
+    // Import the BoM for the Firebase platform
+        implementation(platform("com.google.firebase:firebase-bom:33.4.0"))
+        implementation 'com.google.mlkit:text-recognition:16.0.0'
+        implementation 'com.google.mlkit:text-recognition-chinese:16.0.0'
+        implementation 'com.google.mlkit:text-recognition-japanese:16.0.0'
+        implementation 'com.google.mlkit:text-recognition-korean:16.0.0'
+        implementation 'com.google.mlkit:text-recognition-devanagari:16.0.0'
+        implementation 'com.google.android.material:material:1.9.0'
+    // Add the dependency for the Firebase Authentication library
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+        implementation("com.google.firebase:firebase-auth")
+}
+}
+
+flutter {
+    source = "../.."
+}

@@ -1,0 +1,88 @@
+{
+  "project_info": {
+    "project_number": "664061505585",
+    "project_id": "swappin-numbers-app",
+    "storage_bucket": "swappin-numbers-app.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:664061505585:android:518fa61d11bdfeea7d2510",
+        "android_client_info": {
+          "package_name": "com.example.swappin_numbers"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "664061505585-lh0u1dtkohthnoqbhkrm2r0n13hh8t4m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.swappin_numbers",
+            "certificate_hash": "d71c902d8a67a28c533b933a822fb803a68f1904"
+          }
+        },
+        {
+          "client_id": "664061505585-ofqgnrr5gnngka26ruhf9906jeqctdj4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.swappin_numbers",
+            "certificate_hash": "2167edc49eae1bb998cdd78fb1d4b53afbae101c"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
+        },
+        {
+          "current_key": "AIzaSyB7T7PnTTIXUUhQgU6EQ4SBSBOG4f7iGEs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:664061505585:android:e2297dbb6e02e05d7d2510",
+        "android_client_info": {
+          "package_name": "com.swappin.numbers"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "664061505585-0q3phjq6fdoqtu7c40m0ldt7hstj97ps.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "2167edc49eae1bb998cdd78fb1d4b53afbae101c"
+          }
+        },
+        {
+          "client_id": "664061505585-kqe041i0kcc2repd3p113mlclb201mf8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "d71c902d8a67a28c533b933a822fb803a68f1904"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
+        },
+        {
+          "current_key": "AIzaSyB7T7PnTTIXUUhQgU6EQ4SBSBOG4f7iGEs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

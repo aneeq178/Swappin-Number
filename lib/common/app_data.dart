@@ -1,0 +1,86 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+
+class AppData {
+  static final AppData shared = AppData();
+  List<String> rawTextList = [];
+
+  String? transunionScore;
+  String? experianScore;
+  String? equifaxScore;
+  String? name;
+  String? dateOfBirth;
+  String? currentAddress;
+  String? previousAddress;
+  String? employer;
+  String? date;
+
+  Future<void> saveScores() async {
+    print('SAVING IT HERE ===== $transunionScore $experianScore $equifaxScore');
+
+    saveCurrentDate();
+    final prefs = await SharedPreferences.getInstance();
+    if (transunionScore != null) {
+      await prefs.setString('transunionScore', transunionScore!);
+    }
+    if (experianScore != null) {
+      await prefs.setString('experianScore', experianScore!);
+    }
+    if (equifaxScore != null) {
+      await prefs.setString('equifaxScore', equifaxScore!);
+    }
+  }
+
+  Future<void> saveExtractedText() async {
+    print('SAVING IT HERE =====');
+
+    final prefs = await SharedPreferences.getInstance();
+
+    // Save each value
+    await prefs.setStringList('rawTextList', rawTextList);
+  }
+
+  Future<void> loadFromSharedPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    rawTextList = prefs.getStringList('rawTextList') ?? [];
+    String? transunionScoreTemp = prefs.getString('transunionScore');
+    String? experianScoreTemp = prefs.getString('experianScore');
+    String? equifaxScoreTemp = prefs.getString('equifaxScore');
+    date = prefs.getString('savedDate');
+
+    print('OOO === ${equifaxScoreTemp}');
+    print('OOO === ${equifaxScoreTemp}');
+
+    print('OOO === ${equifaxScoreTemp}');
+
+    if (transunionScoreTemp == null || transunionScoreTemp.contains("can't")) {
+      transunionScore = "Can't be \ncalculated";
+    } else {
+      transunionScore = transunionScoreTemp;
+    }
+
+    if (experianScoreTemp == null || experianScoreTemp.contains("can't")) {
+      experianScore = "Can't be \ncalculated";
+    } else {
+      experianScore = experianScoreTemp;
+    }
+
+    if (equifaxScoreTemp == null || equifaxScoreTemp.contains("can't")) {
+      equifaxScore = "Can't be \ncalculated";
+    } else {
+      equifaxScore = equifaxScoreTemp;
+    }
+  }
+
+  static Future<void> saveCurrentDate() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Get the current date and format it as "November 16"
+    DateTime now = DateTime.now();
+    String formattedDate = DateFormat('MMMM d').format(now);
+
+    // Save the formatted date in shared preferences
+    await prefs.setString('savedDate', formattedDate);
+  }
+}

@@ -1,0 +1,2 @@
+C:/Users/terya/OneDrive/Desktop/swappin_numbers/android/app/.cxx/Debug/4x4l3f6w/x86/CMakeFiles/edit_cache.dir
+C:/Users/terya/OneDrive/Desktop/swappin_numbers/android/app/.cxx/Debug/4x4l3f6w/x86/CMakeFiles/rebuild_cache.dir

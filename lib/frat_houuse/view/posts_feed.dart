@@ -1,0 +1,488 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:swappin_numbers/auth/model/User_model.dart';
+
+import '../../common/custom_loading_indicator.dart';
+import '../controller/frat_house_controller.dart';
+import '../models/post_model.dart';
+import 'create_post.dart';
+import 'post_details.dart';
+import '../controller/moderation_controller.dart';
+import 'report_dialog.dart';
+
+class PostsFeed extends StatefulWidget {
+  final isAutomaticallyImplyLeading;
+  const PostsFeed({super.key, this.isAutomaticallyImplyLeading = false});
+
+  @override
+  State<PostsFeed> createState() => _PostsFeedState();
+}
+
+class _PostsFeedState extends State<PostsFeed> {
+  final PostsContoller postsController = Get.find<PostsContoller>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: widget.isAutomaticallyImplyLeading,
+        title: const Text(
+          'The Frat House',
+          style: TextStyle(color: Colors.black),
+        ),
+        actions: [
+          // Add Post Button
+          Container(
+            height: 40.h,
+            margin: EdgeInsets.symmetric(horizontal: 10.w),
+            decoration: const BoxDecoration(
+              color: Colors.blue,
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              onPressed: () {
+                Get.to(() => const CreatePost());
+              },
+              icon: const Icon(Icons.add),
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+      body: StreamBuilder<List<PostModel>>(
+        stream: postsController.getPostsStream(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Error loading posts'));
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(
+                child: CustomLoadingIndicator(
+              size: 25.w,
+            ));
+          }
+
+          List<PostModel> posts = snapshot.data!;
+          List<UserModel> _users = [];
+
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                // Stream for users near you
+                StreamBuilder<List<UserModel>>(
+                  stream: postsController.getUsersStream(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Center(child: Text('Error loading users'));
+                    }
+
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox();
+                    }
+                    if (snapshot.data!.isEmpty) {
+                      return SizedBox();
+                    }
+
+                    _users = snapshot.data!;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.all(20.0.w),
+                          child: Text(
+                            "Members Near You | ${snapshot.data!.length - 1}",
+                            style: TextStyle(
+                                fontSize: 20.sp, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.all(20.0.w),
+                          child: SizedBox(
+                            height: 0.17.sh,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: snapshot.data!.length,
+                              itemBuilder: (context, index) {
+                                final usersIndex = snapshot.data!;
+                                final users = usersIndex[index];
+                                final isCurrentUser =
+                                    FirebaseAuth.instance.currentUser!.uid !=
+                                        users.id;
+
+                                return isCurrentUser
+                                    ? GetBuilder<PostsContoller>(
+                                        id: users.id, // Unique ID for each user
+                                        builder: (controller) {
+                                          bool isFollowing = controller
+                                                  .currentUser.value?.following
+                                                  .contains(users.id) ??
+                                              false;
+
+                                          return Column(
+                                            children: [
+                                              Padding(
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 10.0,
+                                                    vertical: 5.h),
+                                                child: CircleAvatar(
+                                                  backgroundImage:
+                                                      CachedNetworkImageProvider(
+                                                          users.userAvatar),
+                                                  radius: 25.w,
+                                                ),
+                                              ),
+                                              Text(
+                                                users.name,
+                                                style: TextStyle(
+                                                    fontSize: 14.sp,
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                              TextButton(
+                                                onPressed: () {
+                                                  controller.toggleFollowUser(
+                                                      users.id, isFollowing);
+                                                  // No need to call setState here; GetBuilder will update automatically
+                                                },
+                                                style: TextButton.styleFrom(
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            20),
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  isFollowing
+                                                      ? 'Following'
+                                                      : 'Follow',
+                                                  style: const TextStyle(
+                                                    color: Colors.black,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      )
+                                    : const SizedBox();
+                              },
+                            ),
+                          ),
+                        )
+                      ],
+                    );
+                  },
+                ),
+
+                SizedBox(
+                  height: 0.55.sh,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16.0),
+                    itemCount: posts.length,
+                    itemBuilder: (context, index) {
+                      PostModel post = posts[index];
+                      return post.status == PostStatus.approved
+                          ? ActivityPost(
+                              post: post,
+                              users: _users,
+                            )
+                          : SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ActivityPost extends StatefulWidget {
+  final PostModel post;
+  final List<UserModel> users;
+
+  const ActivityPost({super.key, required this.post, required this.users});
+
+  @override
+  State<ActivityPost> createState() => _ActivityPostState();
+}
+
+class _ActivityPostState extends State<ActivityPost> {
+  final PostsContoller postsController = Get.find<PostsContoller>();
+
+  @override
+  Widget build(BuildContext context) {
+    // Check if the current user has liked or disliked the post
+    bool isLiked =
+        widget.post.likes.contains(postsController.currentUser.value?.id);
+    bool isDisliked =
+        widget.post.dislikes.contains(postsController.currentUser.value?.id);
+
+    return GestureDetector(
+      onTap: () {
+        Get.to(() => PostDetails(postId: widget.post.id));
+      },
+      child: RepaintBoundary(
+        // Prevent unnecessary repaints for each card
+        child: Card(
+          color: Colors.white,
+          elevation: 2,
+          margin: EdgeInsets.symmetric(vertical: 8.0.h),
+          child: Padding(
+            padding: EdgeInsets.all(12.0.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Post Header with Follow Button
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      backgroundImage: CachedNetworkImageProvider(
+                        widget.post.userAvatar,
+                        // Adding the cacheKey ensures it won't reload unnecessarily
+                        cacheKey: widget.post.userAvatar,
+                      ),
+                      radius: 25.w,
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            FirebaseAuth.instance.currentUser!.uid !=
+                                    widget.post.userId
+                                ? widget.post.userName
+                                : 'You',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16.sp),
+                          ),
+                          const Text(
+                            "in general",
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Add popup menu for post options
+                    if (FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
+                      PopupMenuButton<String>(
+                        icon: Icon(Icons.more_vert),
+                        onSelected: (value) async {
+                          if (value == 'report') {
+                            // Show report dialog
+                            showDialog(
+                              context: context,
+                              builder: (context) => ReportDialog(
+                                contentId: widget.post.id,
+                                contentType: 'post',
+                                reportedUserId: widget.post.userId,
+                              ),
+                            );
+                          } else if (value == 'block') {
+                            // Get the moderation controller and block the user
+                            final ModerationController moderationController = Get.find<ModerationController>();
+                            await moderationController.blockUser(widget.post.userId);
+                          }
+                        },
+                        itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                          const PopupMenuItem<String>(
+                            value: 'report',
+                            child: Row(
+                              children: [
+                                Icon(Icons.report_problem, color: Colors.orange),
+                                SizedBox(width: 8),
+                                Text('Report Post'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem<String>(
+                            value: 'block',
+                            child: Row(
+                              children: [
+                                Icon(Icons.block, color: Colors.red),
+                                SizedBox(width: 8),
+                                Text('Block User'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+                SizedBox(height: 16.h),
+                // Post Content
+                Text(
+                  widget.post.content,
+                  style: TextStyle(fontSize: 14.sp),
+                ),
+                SizedBox(height: 16.h),
+                // Likes, Dislikes, and Comments Overview
+                SizedBox(height: 10.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StreamBuilder<PostModel>(
+                          stream:
+                              postsController.getPostStreamById(widget.post.id),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(child: SizedBox());
+                            }
+
+                            if (snapshot.hasError) {
+                              return Center(
+                                  child: Text('Error: ${snapshot.error}'));
+                            }
+
+                            if (!snapshot.hasData) {
+                              return const Center(
+                                  child: Text('No post data found.'));
+                            }
+
+                            final post = snapshot.data!;
+                            List<String> likeUserIds = post.likes;
+
+                            return StreamBuilder<List<Map<String, String>>>(
+                              stream: postsController
+                                  .getLastTwoLikersInfo(likeUserIds),
+                              builder: (context, snapshot) {
+                                if (snapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return Text(
+                                    "Liked by",
+                                    style: TextStyle(
+                                        fontSize: 12.sp, color: Colors.grey),
+                                  ); // Show loading spinner while fetching
+                                }
+                                List<Map<String, String>> likersInfo =
+                                    snapshot.data!;
+                                return Row(
+                                  children: [
+                                    likersInfo.isNotEmpty
+                                        ? Row(
+                                            children: [
+                                              Text(
+                                                'Liked by',
+                                                style: TextStyle(
+                                                    fontSize: 12.sp,
+                                                    color: Colors.grey),
+                                              ),
+                                              SizedBox(
+                                                width: 10.w,
+                                              ),
+                                              Wrap(
+                                                spacing:
+                                                    8.0, // Adjust spacing between avatars
+                                                children:
+                                                    likersInfo.map((liker) {
+                                                  return Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      CircleAvatar(
+                                                        backgroundImage:
+                                                            CachedNetworkImageProvider(
+                                                                liker[
+                                                                    'avatar']!,
+                                                                // CacheKey optimization to prevent reloads
+                                                                cacheKey: liker[
+                                                                    'avatar']!),
+                                                        radius: 10.w,
+                                                      ),
+                                                      SizedBox(
+                                                          height:
+                                                              4.0), // Add some space between avatar and name
+                                                      Text(
+                                                        liker['name']!,
+                                                        style: TextStyle(
+                                                          fontSize: 12.sp,
+                                                          color: Colors.grey,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                }).toList(),
+                                              ),
+                                            ],
+                                          )
+                                        : const SizedBox(),
+                                  ],
+                                );
+                              },
+                            );
+                          }),
+                    ),
+                  ],
+                ),
+                // Like, Dislike, and Comment Buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            postsController.likePost(widget.post.id);
+                          },
+                          child: Image.asset(
+                            './assets/images/like.png',
+                            width: 16.w,
+                            height: 16.h,
+                            color: isLiked ? Colors.blue : Colors.black,
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        GestureDetector(
+                          onTap: () {
+                            postsController.dislikePost(widget.post.id);
+                          },
+                          child: Image.asset(
+                            './assets/images/dislike.png',
+                            width: 16.w,
+                            height: 16.h,
+                            color: isDisliked ? Colors.red : Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            Get.to(() => PostDetails(postId: widget.post.id));
+                          },
+                          child: Image.asset(
+                            './assets/images/comment.png',
+                            width: 16.w,
+                            height: 16.h,
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        Text(
+                          widget.post.comments.length.toString(),
+                          style: TextStyle(fontSize: 10.sp),
+                        )
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
