@@ -36,7 +36,7 @@ void main() async {
   Get.put(ModerationController());
 
   await AppData.shared.loadFromSharedPreferences();
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -53,7 +53,7 @@ class MyApp extends StatelessWidget {
             theme: ThemeData(
               primarySwatch: Colors.blue,
               primaryColor: AppColors.primary,
-              colorScheme: ColorScheme.light(
+              colorScheme: const ColorScheme.light(
                 primary: AppColors.primary,
                 secondary: AppColors.secondary,
                 error: AppColors.error,
@@ -68,7 +68,7 @@ class MyApp extends StatelessWidget {
                   color: AppColors.text,
                 ),
               ),
-              buttonTheme: ButtonThemeData(
+              buttonTheme: const ButtonThemeData(
                 buttonColor: AppColors.primary,
                 textTheme: ButtonTextTheme.primary,
               ),
@@ -88,12 +88,12 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             initialRoute: '/',
             getPages: [
-              GetPage(name: '/', page: () => AuthPage()),
-              GetPage(name: '/blocked-users', page: () => BlockedUsersScreen()),
-              GetPage(name: '/account-deletion', page: () => AccountDeletionScreen()),
-              GetPage(name: '/support', page: () => SupportScreen()),
+              GetPage(name: '/', page: () => const AuthPage()),
+              GetPage(name: '/blocked-users', page: () => const BlockedUsersScreen()),
+              GetPage(name: '/account-deletion', page: () => const AccountDeletionScreen()),
+              GetPage(name: '/support', page: () => const SupportScreen()),
             ],
-            home: AuthPage());
+            home: const AuthPage());
       },
     );
   }

@@ -205,7 +205,7 @@ class ProfileController extends GetxController {
         bool isEmailVerified = false;
 
         while (!isEmailVerified) {
-          await Future.delayed(Duration(seconds: 5)); // Poll every 5 seconds
+          await Future.delayed(const Duration(seconds: 5)); // Poll every 5 seconds
           await _auth.currentUser!
               .reload(); // Reload the user to get updated info
 
@@ -366,7 +366,7 @@ class ProfileController extends GetxController {
         },
         "refId": "201100135772", // Optional, can be a unique reference ID
         "subscriptionId":
-            "${userModel.value!.subscriptionId}", // The subscription ID to check status
+            userModel.value!.subscriptionId, // The subscription ID to check status
       }
     };
     if (userModel.value!.email != "abuzar178@gmail.com" &&
@@ -401,7 +401,7 @@ class ProfileController extends GetxController {
         return "Error";
       }
     } else {
-      log("test user detected not changing status " + userModel.value!.email);
+      log("test user detected not changing status ${userModel.value!.email}");
       return "test";
     }
   }

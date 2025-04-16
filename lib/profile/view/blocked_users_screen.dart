@@ -8,7 +8,7 @@ import 'package:swappin_numbers/frat_houuse/models/moderation_model.dart';
 import 'package:swappin_numbers/auth/model/User_model.dart';
 
 class BlockedUsersScreen extends StatelessWidget {
-  const BlockedUsersScreen({Key? key}) : super(key: key);
+  const BlockedUsersScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +85,7 @@ class BlockedUsersScreen extends StatelessWidget {
                       backgroundImage: userAvatar.isNotEmpty 
                           ? NetworkImage(userAvatar) 
                           : null,
-                      child: userAvatar.isEmpty ? Icon(Icons.person) : null,
+                      child: userAvatar.isEmpty ? const Icon(Icons.person) : null,
                     ),
                     title: Text(userName),
                     subtitle: Column(

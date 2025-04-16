@@ -20,6 +20,8 @@ import 'package:http/http.dart' as http;
 import '../controller/profile_controller.dart';
 
 class ProfileDetailScreen extends StatefulWidget {
+  const ProfileDetailScreen({super.key});
+
   @override
   State<ProfileDetailScreen> createState() => _ProfileDetailScreenState();
 }
@@ -49,7 +51,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
   // Remove _otpController from here
 
-  PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
+  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
   String phonecode = "+92";
   final ProfileController profileController = Get.find<ProfileController>();
 
@@ -71,12 +73,12 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
   void _showOTPBottomSheet(BuildContext context, String verificationId) {
     // Define a local controller within the bottom sheet
-    final TextEditingController _localOtpController = TextEditingController();
+    final TextEditingController localOtpController = TextEditingController();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(20),
         ),
@@ -89,11 +91,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              const Text(
                 "Enter the 6-digit OTP",
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               PinCodeTextField(
                 appContext: context,
                 length: 6,
@@ -111,9 +113,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   activeColor: Colors.blue,
                   selectedColor: Colors.blue,
                 ),
-                animationDuration: Duration(milliseconds: 300),
+                animationDuration: const Duration(milliseconds: 300),
                 enableActiveFill: true,
-                controller: _localOtpController,
+                controller: localOtpController,
                 onCompleted: (value) {},
                 onChanged: (value) {
                   print(value);
@@ -122,10 +124,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   return true; // Allow paste
                 },
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () {
-                  String otp = _localOtpController.text;
+                  String otp = localOtpController.text;
                   if (otp.length == 6) {
                     confirmPhoneNumber(verificationId, otp);
                     print("OTP Verified: $otp");
@@ -134,7 +136,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     Get.snackbar("Error", "Invalid OTP");
                   }
                 },
-                child: Text("Verify OTP"),
+                child: const Text("Verify OTP"),
               ),
             ],
           ),
@@ -149,10 +151,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('Re-authenticate'),
+          title: const Text('Re-authenticate'),
           content: TextField(
             obscureText: true,
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               labelText: 'Current Password',
             ),
             onChanged: (value) {
@@ -164,7 +166,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               onPressed: () {
                 Navigator.of(context).pop(); // Cancel
               },
-              child: Text('Cancel'),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () {
@@ -174,7 +176,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   Get.snackbar('Error', 'Please enter your current password.');
                 }
               },
-              child: Text('Confirm'),
+              child: const Text('Confirm'),
             ),
           ],
         );
@@ -394,7 +396,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                             child: GestureDetector(
                               onTap: _pickImage,
                               child: Container(
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.primaryButtonColor,
                                 ),
@@ -515,8 +517,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       // Start phone verification before updating profile
                       if (_initialPhoneNumber != _phoneController.text) {
                         startPhoneVerification(
-                            '${phonecode + _phoneController.text}');
-                        log('${phonecode + _phoneController.text}');
+                            phonecode + _phoneController.text);
+                        log(phonecode + _phoneController.text);
                         log(_initialPhoneNumber);
                       } else {
                         _handleProfileUpdate();
@@ -627,7 +629,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       });
                       log(phonecode);
                     },
-                    selectorConfig: SelectorConfig(
+                    selectorConfig: const SelectorConfig(
                       selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
                       showFlags: true,
                     ),
@@ -636,11 +638,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     selectorTextStyle: TextStyle(fontSize: 14.sp),
                     initialValue: _initialNumber,
                     formatInput: false,
-                    inputDecoration: InputDecoration(
+                    inputDecoration: const InputDecoration(
                       border: InputBorder.none,
                       hintText: '',
                     ),
-                    keyboardType: TextInputType.numberWithOptions(
+                    keyboardType: const TextInputType.numberWithOptions(
                       signed: true,
                       decimal: true,
                     ),
@@ -664,7 +666,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 // Telephone Icon
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10.0.r),
-                  child: Icon(Icons.phone),
+                  child: const Icon(Icons.phone),
                 ),
               ],
             ),
@@ -710,7 +712,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 borderRadius: BorderRadius.circular(8.r),
               ),
               hintText: 'Select Gender',
-              suffixIcon: Icon(Icons.arrow_drop_down),
+              suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
           ),
         ),
@@ -756,7 +758,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               child: TextField(
                 controller: _dobController,
                 decoration: InputDecoration(
-                  suffixIcon: Icon(Icons.calendar_today_outlined),
+                  suffixIcon: const Icon(Icons.calendar_today_outlined),
                   hintText: 'Select your date of birth',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8.r),

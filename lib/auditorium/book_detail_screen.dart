@@ -22,7 +22,7 @@ class BookDetailScreen extends StatefulWidget {
   final String bookUrl;
   final String userId;
 
-  BookDetailScreen({
+  const BookDetailScreen({
     super.key,
     required this.id,
     required this.image,
@@ -75,12 +75,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Purchase Required'),
-          content: Text('You need to buy this book before viewing it.'),
+          title: const Text('Purchase Required'),
+          content: const Text('You need to buy this book before viewing it.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('OK'),
+              child: const Text('OK'),
             ),
           ],
         ),

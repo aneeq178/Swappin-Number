@@ -21,7 +21,7 @@ import '../profile/controller/profile_controller.dart';
 import '../stripe/view/subscription_screen.dart';
 
 class DeanOfficeNoActivity extends StatefulWidget {
-  DeanOfficeNoActivity({super.key});
+  const DeanOfficeNoActivity({super.key});
 
   @override
   State<DeanOfficeNoActivity> createState() => _DeanOfficeNoActivityState();
@@ -86,7 +86,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -116,10 +116,10 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
 
   @override
   Widget build(BuildContext context) {
-    final String googleUrl = "https://www.smartcredit.com/?PID=38584";
+    const String googleUrl = "https://www.smartcredit.com/?PID=38584";
     return Scaffold(
       appBar: AppBar(
-        title: Text('Upload PDF'),
+        title: const Text('Upload PDF'),
       ),
       body: isLoading
           ? Center(
@@ -136,7 +136,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                       size: 100,
                       color: Colors.grey[400],
                     ),
-                    SizedBox(height: 20),
+                    const SizedBox(height: 20),
                     const Text(
                       'No recent activity here',
                       style: TextStyle(
@@ -144,7 +144,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     const Text(
                       'Signup to Crdit to see your reports',
                       style: TextStyle(
@@ -152,7 +152,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                         color: Colors.grey,
                       ),
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     const Text(
                       'OR',
                       style: TextStyle(
@@ -160,7 +160,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                         color: Colors.grey,
                       ),
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     const Text(
                       'Upload PDF',
                       style: TextStyle(
@@ -168,7 +168,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                         color: Colors.grey,
                       ),
                     ),
-                    SizedBox(height: 40),
+                    const SizedBox(height: 40),
                     Container(
                       // decoration: ,
                       child: ElevatedButton(
@@ -202,7 +202,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 40),
+                    const SizedBox(height: 40),
                     Container(
                       // decoration: ,
                       child: ElevatedButton(
@@ -222,7 +222,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                               },
                             );
                             await AppData.shared.loadFromSharedPreferences();
-                            Get.offAll(CustomNavBar());
+                            Get.offAll(const CustomNavBar());
                           } else {
                             _showConfirmationDialog();
                           }

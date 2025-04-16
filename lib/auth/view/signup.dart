@@ -15,15 +15,17 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/eula_dialog.dart';
 
 class SignUpScreen extends StatefulWidget {
+  const SignUpScreen({super.key});
+
   @override
   _SignUpScreenState createState() => _SignUpScreenState();
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _controller = TextEditingController();
-  PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
+  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
   String _phoneNumber = '+92';
-  String _phone = '';
+  final String _phone = '';
   final authController = Get.put(AuthController());
   @override
   void initState() {
@@ -119,7 +121,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -148,7 +150,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -172,7 +174,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 "Enter your Phone number. We will send you a confirmation code there",
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Color(0xFF5A5555),
+                  color: const Color(0xFF5A5555),
                 ),
               ),
               SizedBox(height: 130.h),
@@ -207,7 +209,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             // log(number.isoCode.toString());
                           },
 
-                          selectorConfig: SelectorConfig(
+                          selectorConfig: const SelectorConfig(
                             selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
                             showFlags: true,
                           ),
@@ -217,12 +219,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           initialValue: _initialNumber,
                           // textFieldController: _controller,
                           formatInput: false,
-                          inputDecoration: InputDecoration(
+                          inputDecoration: const InputDecoration(
                             border: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             hintText: '',
                           ),
-                          keyboardType: TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             signed: true,
                             decimal: true,
                           ),
@@ -269,7 +271,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       signUp(_controller.text);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('You must accept the EULA to continue')),
+                        const SnackBar(content: Text('You must accept the EULA to continue')),
                       );
                     }
                   },
@@ -287,7 +289,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: "Already Have an Account? ",
-                    style: TextStyle(color: Color(0xFF5A5555), fontSize: 14.sp),
+                    style: TextStyle(color: const Color(0xFF5A5555), fontSize: 14.sp),
                     children: [
                       TextSpan(
                         text: 'Login',

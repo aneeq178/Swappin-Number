@@ -118,7 +118,7 @@ class _MyCartScreenState extends State<MyCartScreen> {
                             );
                           },
                         ),
-                        Spacer(), // This will push the total price section to the bottom
+                        const Spacer(), // This will push the total price section to the bottom
                         Padding(
                           padding: EdgeInsets.all(18.w),
                           child: Column(
@@ -160,13 +160,13 @@ class _MyCartScreenState extends State<MyCartScreen> {
                               ElevatedButton(
                                 onPressed: handleBuyNow,
                                 style: ButtonStyle(
-                                  backgroundColor: MaterialStateProperty.all(
+                                  backgroundColor: WidgetStateProperty.all(
                                       AppColors.primaryButtonColor),
-                                  padding: MaterialStateProperty.all(
+                                  padding: WidgetStateProperty.all(
                                     EdgeInsets.symmetric(vertical: 16.h),
                                   ),
-                                  minimumSize: MaterialStateProperty.all(
-                                      Size(double.infinity, 0)),
+                                  minimumSize: WidgetStateProperty.all(
+                                      const Size(double.infinity, 0)),
                                 ),
                                 child: Text(
                                   "Buy Now",

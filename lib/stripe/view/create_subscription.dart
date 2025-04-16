@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class SubscriptionScreen extends StatefulWidget {
+  const SubscriptionScreen({super.key});
+
   @override
   _SubscriptionScreenState createState() => _SubscriptionScreenState();
 }
@@ -111,7 +113,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final responseData = json.decode(response.body);
         if (responseData['messages']['resultCode'] == 'Ok') {
           print(
-              "Subscription canceled successfully." + responseData.toString());
+              "Subscription canceled successfully.$responseData");
         } else {
           print(
               "Error canceling subscription: ${responseData['messages']['message'][0]['text']}");
@@ -238,7 +240,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Recurring Payment"),
+        title: const Text("Recurring Payment"),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -246,33 +248,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (isLoading) Center(child: CircularProgressIndicator()),
+            if (isLoading) const Center(child: CircularProgressIndicator()),
             if (!isLoading)
               ElevatedButton(
                 onPressed: createSubscription,
-                child: Text("Create Subscription"),
+                child: const Text("Create Subscription"),
               ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             if (message.isNotEmpty)
               Text(
                 message,
-                style: TextStyle(color: Colors.black, fontSize: 16),
+                style: const TextStyle(color: Colors.black, fontSize: 16),
               ),
             ElevatedButton(
               onPressed: cancelSubscription,
-              child: Text("cancel Subscription"),
+              child: const Text("cancel Subscription"),
             ),
             ElevatedButton(
               onPressed: getSubscriptionStatus,
-              child: Text("get status Subscription"),
+              child: const Text("get status Subscription"),
             ),
             ElevatedButton(
               onPressed: getSubscriptionDetails,
-              child: Text("get detail Subscription"),
+              child: const Text("get detail Subscription"),
             ),
             ElevatedButton(
               onPressed: getUnsettledTransactionList,
-              child: Text("get Unsettled Subscription"),
+              child: const Text("get Unsettled Subscription"),
             ),
           ],
         ),

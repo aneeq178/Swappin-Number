@@ -23,7 +23,7 @@ class _CreatePostState extends State<CreatePost> {
   final PostsContoller firebaseController = Get.find<PostsContoller>();
   final TextEditingController _postController = TextEditingController();
   String dropdownValue = 'Anyone';
-  FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
   String avatar = '';
   String name = '';
   void getUserById() async {
@@ -105,7 +105,7 @@ class _CreatePostState extends State<CreatePost> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -186,7 +186,7 @@ class _CreatePostState extends State<CreatePost> {
                   if (firebaseController.currentUser.value == null) {
                     return CircleAvatar(
                       radius: 20.w,
-                      backgroundImage: NetworkImage(
+                      backgroundImage: const NetworkImage(
                           'https://via.placeholder.com/150'), // Placeholder image
                     );
                   } else {

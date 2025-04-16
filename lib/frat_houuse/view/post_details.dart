@@ -18,40 +18,44 @@ class PostDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PostsContoller firebaseController = Get.find<PostsContoller>();
-    final ModerationController moderationController = Get.find<ModerationController>();
-    final TextEditingController _commentController = TextEditingController();
+    final ModerationController moderationController =
+        Get.find<ModerationController>();
+    final TextEditingController commentController = TextEditingController();
     final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.iconTheme.color, size: 24.sp),
+          icon:
+              Icon(Icons.arrow_back, color: theme.iconTheme.color, size: 24.sp),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.report_problem_outlined, color: theme.colorScheme.error, size: 24.sp),
+            icon: Icon(Icons.report_problem_outlined,
+                color: theme.colorScheme.error, size: 24.sp),
             onPressed: () async {
               // Get the post first to get userId
               PostModel? post = await firebaseController.getPostById(postId);
-              if (post != null) {
-                // Show report dialog
-                showDialog(
-                  context: context,
-                  builder: (context) => ReportDialog(
-                    contentId: postId,
-                    contentType: 'post',
-                    reportedUserId: post.userId,
-                  ),
-                );
-              } else {
-                Get.snackbar('Error', 'Could not find post information.');
+              if (post == null) {
+                Get.snackbar('Error', 'Post not found');
+                return;
               }
+              // Show report dialog
+              showDialog(
+                context: context,
+                builder: (context) => ReportDialog(
+                  contentId: postId,
+                  contentType: 'post',
+                  reportedUserId: post.userId,
+                ),
+              );
             },
           ),
           IconButton(
-            icon: Icon(Icons.notifications, color: theme.colorScheme.error, size: 24.sp),
+            icon: Icon(Icons.notifications,
+                color: theme.colorScheme.error, size: 24.sp),
             onPressed: () {
               // Handle notification action
             },
@@ -75,7 +79,8 @@ class PostDetails extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.block, size: 48.sp, color: theme.colorScheme.error),
+                    Icon(Icons.block,
+                        size: 48.sp, color: theme.colorScheme.error),
                     SizedBox(height: 16.h),
                     Text(
                       'This post is from a blocked user',
@@ -85,18 +90,20 @@ class PostDetails extends StatelessWidget {
                     SizedBox(height: 8.h),
                     Text(
                       'You won\'t see content from blocked users',
-                      style: TextStyle(fontSize: 14.sp, color: theme.textTheme.bodyMedium?.color),
+                      style: TextStyle(
+                          fontSize: 14.sp,
+                          color: theme.textTheme.bodyMedium?.color),
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: 24.h),
                     ElevatedButton(
                       onPressed: () => Get.back(),
-                      child: Text('Go Back'),
+                      child: const Text('Go Back'),
                     ),
                     SizedBox(height: 16.h),
                     TextButton(
                       onPressed: () => Get.toNamed('/blocked-users'),
-                      child: Text('Manage Blocked Users'),
+                      child: const Text('Manage Blocked Users'),
                     ),
                   ],
                 ),
@@ -107,7 +114,7 @@ class PostDetails extends StatelessWidget {
           }
 
           if (!snapshot.hasData) {
-            return Center(child: Text('No post data found.'));
+            return const Center(child: Text('No post data found.'));
           }
 
           final post = snapshot.data!;
@@ -165,7 +172,7 @@ class PostDetails extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Divider(),
+                      const Divider(),
                       SizedBox(height: 16.h),
 
                       Text(
@@ -182,15 +189,15 @@ class PostDetails extends StatelessWidget {
                             },
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.thumb_up,
-                                  color: theme.colorScheme.primary, size: 16.sp),
+                                Icon(Icons.thumb_up,
+                                    color: theme.colorScheme.primary,
+                                    size: 16.sp),
                                 SizedBox(width: 4.sp),
                                 Text(
                                   '${post.likes.length} likes',
                                   style: TextStyle(
-                                    color: theme.textTheme.bodySmall?.color,
-                                    fontSize: 12.sp),
+                                      color: theme.textTheme.bodySmall?.color,
+                                      fontSize: 12.sp),
                                 ),
                               ],
                             ),
@@ -268,31 +275,33 @@ class PostDetails extends StatelessWidget {
                               comment: comment,
                               controller: firebaseController,
                             );
-                          }).toList(),
+                          }),
                           SizedBox(height: 20.h),
                           // Add Comment Field
                           Row(
                             children: [
                               Expanded(
                                 child: TextField(
-                                  controller: _commentController,
+                                  controller: commentController,
                                   decoration: InputDecoration(
                                     hintText: 'Add a comment...',
                                     hintStyle: TextStyle(fontSize: 14.sp),
-                                    border: OutlineInputBorder(),
+                                    border: const OutlineInputBorder(),
                                   ),
                                 ),
                               ),
                               SizedBox(width: 10.w),
                               IconButton(
-                                icon: Icon(Icons.send, color: theme.colorScheme.primary, size: 20.sp),
+                                icon: Icon(Icons.send,
+                                    color: theme.colorScheme.primary,
+                                    size: 20.sp),
                                 onPressed: () {
                                   String commentText =
-                                      _commentController.text.trim();
+                                      commentController.text.trim();
                                   if (commentText.isNotEmpty) {
                                     firebaseController.addComment(
                                         post.id, commentText);
-                                    _commentController.clear();
+                                    commentController.clear();
                                   } else {
                                     Get.snackbar(
                                         'Error', 'Comment cannot be empty.');
@@ -321,11 +330,11 @@ class CommentWidget extends StatefulWidget {
   final PostsContoller controller;
 
   const CommentWidget({
-    Key? key,
+    super.key,
     required this.postId,
     required this.comment,
     required this.controller,
-  }) : super(key: key);
+  });
 
   @override
   _CommentWidgetState createState() => _CommentWidgetState();
@@ -415,7 +424,7 @@ class _CommentWidgetState extends State<CommentWidget> {
                       reply: reply,
                       controller: widget.controller,
                     );
-                  }).toList(),
+                  }),
                   SizedBox(height: 10.h),
                   // Add Reply Field
                   Row(
@@ -426,13 +435,14 @@ class _CommentWidgetState extends State<CommentWidget> {
                           decoration: InputDecoration(
                             hintText: 'Add a reply...',
                             hintStyle: TextStyle(fontSize: 12.sp),
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
                       SizedBox(width: 5.w),
                       IconButton(
-                        icon: Icon(Icons.send, color: theme.colorScheme.primary, size: 20.sp),
+                        icon: Icon(Icons.send,
+                            color: theme.colorScheme.primary, size: 20.sp),
                         onPressed: () {
                           String replyText = _replyController.text.trim();
                           if (replyText.isNotEmpty) {
@@ -462,12 +472,12 @@ class ReplyWidget extends StatefulWidget {
   final PostsContoller controller;
 
   const ReplyWidget({
-    Key? key,
+    super.key,
     required this.postId,
     required this.parentCommentId,
     required this.reply,
     required this.controller,
-  }) : super(key: key);
+  });
 
   @override
   _ReplyWidgetState createState() => _ReplyWidgetState();

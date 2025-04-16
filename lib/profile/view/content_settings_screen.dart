@@ -5,7 +5,7 @@ import '../controller/profile_controller.dart';
 import '../../common/custom_loading_indicator.dart';
 
 class ContentSettingsScreen extends StatefulWidget {
-  const ContentSettingsScreen({Key? key}) : super(key: key);
+  const ContentSettingsScreen({super.key});
 
   @override
   State<ContentSettingsScreen> createState() => _ContentSettingsScreenState();
@@ -39,7 +39,7 @@ class _ContentSettingsScreenState extends State<ContentSettingsScreen> {
       ),
       body: Obx(() {
         if (profileController.isLoading.value) {
-          return Center(child: CustomLoadingIndicator(size: 25));
+          return const Center(child: CustomLoadingIndicator(size: 25));
         }
 
         if (profileController.userModel.value == null) {

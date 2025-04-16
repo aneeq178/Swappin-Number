@@ -21,7 +21,8 @@ class AddNewCardPage extends StatefulWidget {
   final bool Ebook;
 
   const AddNewCardPage(
-      {required this.amount,
+      {super.key,
+      required this.amount,
       required this.annualWithCourses,
       required this.annual,
       required this.occurrences,
@@ -67,7 +68,7 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
 
   Future<void> handleBuyNow() async {
     try {
-      final userId = await FirebaseAuth.instance.currentUser!.uid;
+      final userId = FirebaseAuth.instance.currentUser!.uid;
 
       final String result = await auditoriumController.buyNow(userId);
 
@@ -181,8 +182,8 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
                   'Unknown error';
               throw Exception('Transaction Error: $errorText');
             default:
-              log('Transaction Error: ${transactionResponse.toString()}' +
-                  " response code: " +
+              log('Transaction Error: ${transactionResponse.toString()}'
+                      " response code: " +
                   responseCode.toString());
               throw Exception('Something Went Wrong');
           }
@@ -302,8 +303,7 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
         if (responseData['messages']['resultCode'] == 'Ok') {
-          print(
-              "Subscription canceled successfully." + responseData.toString());
+          print("Subscription canceled successfully.$responseData");
         } else {
           print(
               "Error canceling subscription: ${responseData['messages']['message'][0]['text']}");
@@ -522,8 +522,8 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
   @override
   void initState() {
     // TODO: implement initState
-    log("amount: " + widget.amount.toString());
-    log("Ebook: " + widget.Ebook.toString());
+    log("amount: ${widget.amount}");
+    log("Ebook: ${widget.Ebook}");
     super.initState();
   }
 
@@ -536,7 +536,7 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
           style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -641,22 +641,22 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
                       });
                     },
                   ),
-                  Text('I agree with the '),
+                  const Text('I agree with the '),
                   GestureDetector(
                     onTap: () {
                       // Open Terms & Conditions
                     },
-                    child: Text(
+                    child: const Text(
                       'Terms & Conditions',
                       style: TextStyle(color: AppColors.primaryButtonColor),
                     ),
                   ),
-                  Text(' and '),
+                  const Text(' and '),
                   GestureDetector(
                     onTap: () {
                       // Open Policy
                     },
-                    child: Text(
+                    child: const Text(
                       'Policy',
                       style: TextStyle(color: AppColors.primaryButtonColor),
                     ),
@@ -763,14 +763,12 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
           context: context,
           initialDate: DateTime.now(),
           firstDate: DateTime.now(),
-          lastDate: DateTime.now().add(Duration(days: 365 * 10)),
+          lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
         );
-
-        if (selectedDate != null) {
-          setState(() {
-            controller.text = DateFormat('MM/yy').format(selectedDate);
-          });
-        }
+        if (selectedDate == null) return;
+        setState(() {
+          controller.text = DateFormat('MM/yy').format(selectedDate);
+        });
       },
       child: Container(
         width: 1.sw,
@@ -786,8 +784,8 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
               controller.text.isNotEmpty ? controller.text : 'MM/YY',
               style: TextStyle(fontSize: 14.sp, color: Colors.grey),
             ),
-            Spacer(),
-            Icon(Icons.calendar_today, color: Colors.grey),
+            const Spacer(),
+            const Icon(Icons.calendar_today, color: Colors.grey),
           ],
         ),
       ),

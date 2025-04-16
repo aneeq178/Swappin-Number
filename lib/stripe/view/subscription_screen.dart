@@ -25,7 +25,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         backgroundColor: Colors.transparent,
         actions: [
           IconButton(
-            icon: Icon(Icons.close, color: Colors.black),
+            icon: const Icon(Icons.close, color: Colors.black),
             onPressed: () {
               Navigator.pop(context);
             },
@@ -161,7 +161,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Color(0xFFF4F4F4),
+        color: const Color(0xFFF4F4F4),
         borderRadius: BorderRadius.circular(10.r),
         boxShadow: [
           BoxShadow(

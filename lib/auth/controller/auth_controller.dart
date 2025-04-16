@@ -106,7 +106,7 @@ class AuthController extends GetxController {
             await _auth.signInWithCredential(credential);
             log('User signed in automatically.');
             Get.snackbar('Success', 'Logged in automatically');
-            Get.offAll(CustomNavBar());
+            Get.offAll(const CustomNavBar());
           } catch (e) {
             log('Automatic sign-in failed: $e');
             Get.snackbar('Error', 'Automatic sign-in failed: $e');
@@ -122,7 +122,7 @@ class AuthController extends GetxController {
           Get.snackbar('OTP Sent', 'Please check your phone for the OTP');
           phoneCode.value = phonecode;
           phoneNumber.value = phonenumber;
-          Get.to(OtpScreen(login: false));
+          Get.to(const OtpScreen(login: false));
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           log('Code auto-retrieval timeout. Verification ID: $verificationId');
@@ -146,9 +146,9 @@ class AuthController extends GetxController {
       await _auth.signInWithCredential(credential);
       Get.snackbar('Success', 'Phone number verified successfully');
       if (login) {
-        Get.offAll(CustomNavBar());
+        Get.offAll(const CustomNavBar());
       } else {
-        Get.to(CreateAccount());
+        Get.to(const CreateAccount());
       }
     } catch (e) {
       Get.snackbar('Error', 'Invalid OTP or Verification Failed');
@@ -169,7 +169,7 @@ class AuthController extends GetxController {
         Get.snackbar('Error', 'User does not exist. Please sign up first.');
         return;
       }
-      final fullPhoneNumber = "${phoneCode + phoneNumber}";
+      final fullPhoneNumber = phoneCode + phoneNumber;
       // Proceed with the phone authentication flow
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhoneNumber,
@@ -189,7 +189,7 @@ class AuthController extends GetxController {
         },
       );
 
-      Get.to(OtpScreen(
+      Get.to(const OtpScreen(
         login: true,
       ));
     } catch (e) {
@@ -275,7 +275,7 @@ class AuthController extends GetxController {
           .set(userModel.toMap());
 
       (context, 'Account created and linked successfully!');
-      Get.offAll(CustomNavBar());
+      Get.offAll(const CustomNavBar());
     } on FirebaseAuthException catch (e) {
       Navigator.pop(context);
       Get.snackbar('Error', e.message ?? 'An error occurred during linking');
@@ -310,7 +310,7 @@ class AuthController extends GetxController {
       await FirebaseAuth.instance.signOut();
       Get.snackbar('Logged Out', 'You have successfully logged out.');
 
-      Get.offAll(() => OnBoardingScreens());
+      Get.offAll(() => const OnBoardingScreens());
     } catch (e) {
       Get.snackbar('Error', 'Failed to log out: $e');
     }

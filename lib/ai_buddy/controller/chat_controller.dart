@@ -151,7 +151,7 @@ class ChatController extends GetxController {
   }
 
   Future<String> extractDetailsWithGPT(String creditReport) async {
-    final Dio _dio = Dio();
+    final Dio dio = Dio();
 
     // Prepare the prompt for GPT to extract name, account numbers, and issues
     final prompt = '''
@@ -179,7 +179,7 @@ and make user to extract a persons name not a bank name.
   ''';
 
     try {
-      final response = await _dio.post(
+      final response = await dio.post(
         "$BASE_URL/chat/completions",
         options: Options(
           headers: {

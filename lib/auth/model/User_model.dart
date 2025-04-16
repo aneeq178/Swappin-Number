@@ -126,7 +126,7 @@ class UserModel {
       isSubscribed: isSubscribed ?? this.isSubscribed,
       isSubscribedWithCourses:
           isSubscribedWithCourses ?? this.isSubscribedWithCourses,
-      subscriptionId: SubscriptionId ?? this.subscriptionId,
+      subscriptionId: SubscriptionId ?? subscriptionId,
       booksPurchased: booksPurchased ?? this.booksPurchased,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       contentFilterLevel: contentFilterLevel ?? this.contentFilterLevel,

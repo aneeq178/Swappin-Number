@@ -5,6 +5,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/profile/view/upload_profile_doc.dart'; // Country picker package
 
 class ProofOfResidencyScreen extends StatefulWidget {
+  const ProofOfResidencyScreen({super.key});
+
   @override
   _ProofOfResidencyScreenState createState() => _ProofOfResidencyScreenState();
 }
@@ -22,7 +24,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: true,
-        iconTheme: IconThemeData(color: Colors.black),
+        iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(horizontal: 16.r),
@@ -58,7 +60,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
               'Nationality',
               style: TextStyle(
                 fontSize: 16.sp,
-                color: Color(0xFF35424A),
+                color: const Color(0xFF35424A),
               ),
             ),
             Container(
@@ -66,7 +68,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
               margin: EdgeInsets.symmetric(vertical: 8.h),
               padding: EdgeInsets.symmetric(horizontal: 8.w),
               decoration: BoxDecoration(
-                border: Border.all(color: Color(0xFFC0C4C7), width: 1.w),
+                border: Border.all(color: const Color(0xFFC0C4C7), width: 1.w),
                 borderRadius: BorderRadius.circular(9.r),
               ),
               child: Row(
@@ -87,7 +89,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
                       ),
                     ],
                   ),
-                  Spacer(),
+                  const Spacer(),
                   // Change Button
                   TextButton(
                     onPressed: () {
@@ -160,7 +162,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
                 onPressed: () {
                   Navigator.of(context).pushReplacement(MaterialPageRoute(
                     builder: (context) {
-                      return UploadProfileDocs();
+                      return const UploadProfileDocs();
                     },
                   ));
                 },
@@ -191,7 +193,7 @@ class _ProofOfResidencyScreenState extends State<ProofOfResidencyScreen> {
       margin: EdgeInsets.symmetric(vertical: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 8.w),
       decoration: BoxDecoration(
-        border: Border.all(color: Color(0xFFC0C4C7), width: 1.w),
+        border: Border.all(color: const Color(0xFFC0C4C7), width: 1.w),
         borderRadius: BorderRadius.circular(9.r),
       ),
       child: ListTile(

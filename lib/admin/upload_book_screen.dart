@@ -96,7 +96,7 @@ class _UploadBookScreenState extends State<UploadBookScreen> {
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Book uploaded successfully!'),
           ));
         }
@@ -114,7 +114,7 @@ class _UploadBookScreenState extends State<UploadBookScreen> {
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Please select both a file and a thumbnail')),
+          const SnackBar(content: Text('Please select both a file and a thumbnail')),
         );
       }
     }
@@ -245,7 +245,7 @@ class _UploadBookScreenState extends State<UploadBookScreen> {
               if (file != null) // Show the selected file name
                 Text(
                   'Selected: ${file.name}',
-                  style: TextStyle(color: Colors.black),
+                  style: const TextStyle(color: Colors.black),
                 ),
             ],
           ),

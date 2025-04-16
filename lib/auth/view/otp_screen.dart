@@ -6,7 +6,7 @@ import '../controller/auth_controller.dart';
 
 class OtpScreen extends StatefulWidget {
   final bool login;
-  const OtpScreen({Key? key, required this.login}) : super(key: key);
+  const OtpScreen({super.key, required this.login});
 
   @override
   _OtpScreenState createState() => _OtpScreenState();
@@ -23,18 +23,20 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   void dispose() {
     // Dispose controllers
-    otpControllers.forEach((controller) => controller.dispose());
+    for (var controller in otpControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ScreenUtil.init(context,
-        designSize: Size(375, 812)); // Adjust for screen responsiveness
+        designSize: const Size(375, 812)); // Adjust for screen responsiveness
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Enter OTP'),
+        title: const Text('Enter OTP'),
       ),
       body: Padding(
         padding: EdgeInsets.all(20.w),
@@ -58,7 +60,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 authController.verifyOTP(otp, widget.login);
                 print('Entered OTP: $otp');
               },
-              child: Text('Verify OTP'),
+              child: const Text('Verify OTP'),
             )
           ],
         ),

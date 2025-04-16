@@ -69,7 +69,7 @@ class _PostsFeedState extends State<PostsFeed> {
           }
 
           List<PostModel> posts = snapshot.data!;
-          List<UserModel> _users = [];
+          List<UserModel> users0 = [];
 
           return SingleChildScrollView(
             child: Column(
@@ -86,10 +86,10 @@ class _PostsFeedState extends State<PostsFeed> {
                       return const SizedBox();
                     }
                     if (snapshot.data!.isEmpty) {
-                      return SizedBox();
+                      return const SizedBox();
                     }
 
-                    _users = snapshot.data!;
+                    users0 = snapshot.data!;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,9 +191,9 @@ class _PostsFeedState extends State<PostsFeed> {
                       return post.status == PostStatus.approved
                           ? ActivityPost(
                               post: post,
-                              users: _users,
+                              users: users0,
                             )
-                          : SizedBox.shrink();
+                          : const SizedBox.shrink();
                     },
                   ),
                 ),
@@ -277,7 +277,7 @@ class _ActivityPostState extends State<ActivityPost> {
                     // Add popup menu for post options
                     if (FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
                       PopupMenuButton<String>(
-                        icon: Icon(Icons.more_vert),
+                        icon: const Icon(Icons.more_vert),
                         onSelected: (value) async {
                           if (value == 'report') {
                             // Show report dialog
@@ -401,7 +401,7 @@ class _ActivityPostState extends State<ActivityPost> {
                                                                     'avatar']!),
                                                         radius: 10.w,
                                                       ),
-                                                      SizedBox(
+                                                      const SizedBox(
                                                           height:
                                                               4.0), // Add some space between avatar and name
                                                       Text(

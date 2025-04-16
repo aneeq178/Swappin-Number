@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 class EulaDialog extends StatefulWidget {
   final Function(bool) onAccepted;
 
-  const EulaDialog({Key? key, required this.onAccepted}) : super(key: key);
+  const EulaDialog({super.key, required this.onAccepted});
 
   @override
   State<EulaDialog> createState() => _EulaDialogState();
@@ -38,11 +38,11 @@ class _EulaDialogState extends State<EulaDialog> {
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
+              child: const SingleChildScrollView(
+                padding: EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
                       "PLEASE READ THIS END USER LICENSE AGREEMENT CAREFULLY BEFORE USING THE APPLICATION.",
                       style: TextStyle(fontWeight: FontWeight.bold),
@@ -122,7 +122,7 @@ class _EulaDialogState extends State<EulaDialog> {
                 ),
                 Expanded(
                   child: RichText(
-                    text: TextSpan(
+                    text: const TextSpan(
                       style: TextStyle(color: Colors.black),
                       children: [
                         TextSpan(

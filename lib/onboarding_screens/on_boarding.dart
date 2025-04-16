@@ -86,7 +86,7 @@ class _OnBoardingScreensState extends State<OnBoardingScreens> {
                       if (index < pages.length - 1) {
                         _pageController.animateToPage(
                           index + 1,
-                          duration: Duration(milliseconds: 300),
+                          duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut,
                         );
                       } else {
@@ -188,7 +188,7 @@ class PositionedBottomContent extends StatelessWidget {
           vector
               ? Positioned(
                   top: 25.h, // 25 logical pixels scaled
-                  child: Container(
+                  child: SizedBox(
                     height: 0.55.sh,
                     width: 1.sw,
                     child: Image.asset(
@@ -258,7 +258,7 @@ class PositionedBottomContent extends StatelessWidget {
                       borderRadius: BorderRadius.circular(100.r),
                       child: Row(
                         children: [
-                          Text(
+                          const Text(
                             'Go Next',
                             style: TextStyle(color: Colors.white),
                           ),
@@ -285,7 +285,7 @@ class PositionedBottomContent extends StatelessWidget {
                             .primaryButtonColor, // Change color if last page
                     onPressed: onPressed,
                     borderRadius: BorderRadius.circular(100.r),
-                    child: Text(
+                    child: const Text(
                       'Get Started',
                       style: TextStyle(color: Colors.white),
                     ),
@@ -305,7 +305,7 @@ class PositionedBottomContent extends StatelessWidget {
               child: Text(
                 'Skip',
                 style: TextStyle(
-                    color: Color(0xFF8080808C),
+                    color: const Color(0xff8080808c),
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w500),
               ),

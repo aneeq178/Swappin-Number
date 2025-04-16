@@ -8,6 +8,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/credit_report.dart';
 
 class LoginEmailScreen extends StatefulWidget {
+  const LoginEmailScreen({super.key});
+
   @override
   State<LoginEmailScreen> createState() => _LoginEmailScreenState();
 }
@@ -32,8 +34,8 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 40),
-            Text(
+            const SizedBox(height: 40),
+            const Text(
               "Welcome back",
               style: TextStyle(
                 fontSize: 28,
@@ -41,7 +43,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
                 color: Colors.black,
               ),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               "Enter your email associated with your Swappin Numbers Academy Accademy",
               style: TextStyle(
@@ -50,7 +52,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
               ),
             ),
             SizedBox(height: 20.h),
-            Text(
+            const Text(
               "Email Address",
               style: TextStyle(color: Color(0xFF5A5555)),
             ),
@@ -64,7 +66,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
                 controller: emailController,
                 decoration: InputDecoration(
                   // labelText: "Email Address",
-                  suffixIcon: Icon(Icons.email_outlined),
+                  suffixIcon: const Icon(Icons.email_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8.0),
                   ),

@@ -50,7 +50,7 @@ class PaymentMethodScreen extends StatelessWidget {
               balance: '\$290.00',
               isSelected: false,
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             InkWell(
               onTap: () {
                 // Add New Payment Method action
@@ -65,9 +65,9 @@ class PaymentMethodScreen extends StatelessWidget {
                     padding: EdgeInsets.all(8.0.r),
                     child: Row(
                       children: [
-                        Icon(Icons.add),
+                        const Icon(Icons.add),
                         SizedBox(width: 8.w),
-                        Text('Add New'),
+                        const Text('Add New'),
                       ],
                     ),
                   ),
@@ -119,12 +119,12 @@ class PaymentMethodScreen extends StatelessWidget {
                       // Handle checkbox change
                     },
                   ),
-                  Text('I agree with the '),
+                  const Text('I agree with the '),
                   GestureDetector(
                     onTap: () {
                       // Open Terms & Conditions
                     },
-                    child: Text(
+                    child: const Text(
                       'Terms & Conditions',
                       style: TextStyle(color: AppColors.primaryButtonColor),
                     ),
@@ -180,7 +180,7 @@ class PaymentCard extends StatelessWidget {
   final String balance;
   final bool isSelected;
 
-  PaymentCard({
+  const PaymentCard({super.key, 
     required this.imagePath,
     required this.title,
     required this.balance,

@@ -11,8 +11,7 @@ import 'model/course_model.dart';
 class CourseMaterialScreen extends StatefulWidget {
   final String courseId;
 
-  const CourseMaterialScreen({required this.courseId, Key? key})
-      : super(key: key);
+  const CourseMaterialScreen({required this.courseId, super.key});
 
   @override
   State<CourseMaterialScreen> createState() => _CourseMaterialScreenState();
@@ -38,9 +37,9 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
   }
 
   Future<CourseModel?> getCourseDetails(String courseId) async {
-    final _firestore = FirebaseFirestore.instance;
+    final firestore = FirebaseFirestore.instance;
     try {
-      final doc = await _firestore.collection('courses').doc(courseId).get();
+      final doc = await firestore.collection('courses').doc(courseId).get();
       if (doc.exists) {
         return CourseModel.fromFirestore(doc.data()!, doc.id);
       }
@@ -187,7 +186,7 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
         future: _courseDetails,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator());
           } else if (snapshot.hasError) {
             return Center(child: Text("Error: ${snapshot.error}"));
           } else if (!snapshot.hasData || snapshot.data == null) {
@@ -298,14 +297,14 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
                                       ),
                                     ),
                                   )
-                                : Center(child: CircularProgressIndicator())
+                                : const Center(child: CircularProgressIndicator())
                             : checkFileType(_selectedFileUrl!) == "isImage"
                                 ? Image.network(
                                     _selectedFileUrl!,
                                     loadingBuilder:
                                         (context, child, loadingProgress) {
                                       if (loadingProgress == null) return child;
-                                      return Center(
+                                      return const Center(
                                           child: CircularProgressIndicator());
                                     },
                                     errorBuilder: (context, error, stackTrace) {
@@ -320,8 +319,8 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
                   Padding(
                     padding: EdgeInsets.all(10.w),
                     child: ElevatedButton.icon(
-                      style: ButtonStyle(
-                          backgroundColor: MaterialStatePropertyAll(
+                      style: const ButtonStyle(
+                          backgroundColor: WidgetStatePropertyAll(
                               AppColors.primaryButtonColor)),
                       icon: const Icon(
                         Icons.arrow_back,

@@ -5,7 +5,7 @@ import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 
 class AccountDeletionScreen extends StatefulWidget {
-  const AccountDeletionScreen({Key? key}) : super(key: key);
+  const AccountDeletionScreen({super.key});
 
   @override
   State<AccountDeletionScreen> createState() => _AccountDeletionScreenState();
@@ -36,7 +36,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
         elevation: 0,
       ),
       body: _isLoading 
-        ? Center(child: CircularProgressIndicator())
+        ? const Center(child: CircularProgressIndicator())
         : SingleChildScrollView(
           padding: EdgeInsets.all(16.w),
           child: Column(
@@ -97,7 +97,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
               TextField(
                 controller: _passwordController,
                 obscureText: true,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Confirm Password',
                   hintText: 'Enter your current password',
                   border: OutlineInputBorder(),
@@ -248,21 +248,21 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
     bool confirmDelete = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Are you absolutely sure?'),
-        content: Text(
+        title: const Text('Are you absolutely sure?'),
+        content: const Text(
           'This action is permanent and cannot be undone. All your data will be permanently deleted.'
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Cancel'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
-            child: Text('Yes, Delete My Account'),
+            child: const Text('Yes, Delete My Account'),
           ),
         ],
       ),
@@ -281,7 +281,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
         Get.snackbar(
           'Account Deleted', 
           'Your account has been successfully deleted.',
-          duration: Duration(seconds: 5),
+          duration: const Duration(seconds: 5),
         );
       } catch (e) {
         setState(() {

@@ -13,6 +13,8 @@ import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import '../model/post_grid_model.dart';
 
 class DisputeLetterScreen extends StatefulWidget {
+  const DisputeLetterScreen({super.key});
+
   @override
   _DisputeLetterScreenState createState() => _DisputeLetterScreenState();
 }
@@ -21,7 +23,7 @@ class _DisputeLetterScreenState extends State<DisputeLetterScreen> {
   File? _selectedFile;
   bool _isLoading = false;
   String? _responseMessage;
-  String? _disputeText =
+  final String? _disputeText =
       "Dear Credit Bureau,\n\nThis is a dispute letter regarding my credit report.\n\nSincerely,\nJohn Doe";
 
   Future<void> _pickFile() async {
@@ -42,7 +44,7 @@ class _DisputeLetterScreenState extends State<DisputeLetterScreen> {
       pageFormat: PdfPageFormat.letter, // Standard letter size 8.5x11
       build: (pw.Context context) {
         return pw.Center(
-          child: pw.Text(content, style: pw.TextStyle(fontSize: 12)),
+          child: pw.Text(content, style: const pw.TextStyle(fontSize: 12)),
         );
       },
     ));
@@ -117,7 +119,7 @@ class _DisputeLetterScreenState extends State<DisputeLetterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Send Dispute Letter'),
+        title: const Text('Send Dispute Letter'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -125,7 +127,7 @@ class _DisputeLetterScreenState extends State<DisputeLetterScreen> {
           children: [
             ElevatedButton(
               onPressed: _pickFile,
-              child: Text('Select PDF File (optional)'),
+              child: const Text('Select PDF File (optional)'),
             ),
             if (_selectedFile != null)
               Padding(
@@ -137,7 +139,7 @@ class _DisputeLetterScreenState extends State<DisputeLetterScreen> {
                   _isLoading ? null : () => _sendDisputeLetter(recipientId),
               child: _isLoading
                   ? CustomLoadingIndicator(size: 25.w)
-                  : Text('Send to Credit Bureau'),
+                  : const Text('Send to Credit Bureau'),
             ),
             if (_responseMessage != null)
               Padding(

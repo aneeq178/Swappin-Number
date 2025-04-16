@@ -143,7 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                         child: GestureDetector(
                           onTap: () {
-                            Get.to(CustomNavBar());
+                            Get.to(const CustomNavBar());
                           },
                           child: const ListTile(
                             leading: Icon(Icons.dashboard),
@@ -167,7 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       // ),
                       GestureDetector(
                         onTap: () {
-                          Get.to(PostsFeed(
+                          Get.to(const PostsFeed(
                             isAutomaticallyImplyLeading: true,
                           ));
                         },
@@ -209,7 +209,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => MembershipScreen(),
+                            builder: (context) => const MembershipScreen(),
                           ));
                         },
                         child: const ListTile(
@@ -290,7 +290,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                       ),
                       ListTile(
-                        leading: Icon(Icons.edit_document),
+                        leading: const Icon(Icons.edit_document),
                         title: const Text('Term of Services',
                             style: TextStyle(color: Colors.black54)),
                         trailing: const Icon(Icons.arrow_forward_ios),
@@ -303,7 +303,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                       ),
                       ListTile(
-                        leading: Icon(Icons.delete_forever),
+                        leading: const Icon(Icons.delete_forever),
                         title: const Text('Delete Account',
                             style: TextStyle(color: Colors.redAccent)),
                         trailing: const Icon(Icons.arrow_forward_ios),
@@ -312,7 +312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                       ),
                       ListTile(
-                        leading: Icon(Icons.logout),
+                        leading: const Icon(Icons.logout),
                         title: const Text('Logout',
                             style: TextStyle(color: Colors.black54)),
                         trailing: const Icon(Icons.arrow_forward_ios),

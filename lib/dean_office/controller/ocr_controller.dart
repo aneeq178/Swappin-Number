@@ -14,7 +14,7 @@ class OCRController {
 
   Future<String> performOCR(File imageFile) async {
     final inputImage = InputImage.fromFile(imageFile);
-    String _recognizedText = "";
+    String recognizedText0 = "";
 
     final textRecognizer = GoogleMlKit.vision.textRecognizer();
     final recognizedText = await textRecognizer.processImage(inputImage);
@@ -22,13 +22,13 @@ class OCRController {
 
     List<List<String>> tableData = organizeTextInRows(recognizedText.blocks);
 
-    _recognizedText = tableData.map((row) => row.join(" | ")).join("\n");
+    recognizedText0 = tableData.map((row) => row.join(" | ")).join("\n");
 
-    String rawText = _recognizedText;
+    String rawText = recognizedText0;
 
     rawTextList.add(rawText);
     print('======================================');
-    print(_recognizedText);
+    print(recognizedText0);
 
     return rawText;
   }
@@ -90,7 +90,7 @@ class OCRController {
 
     // Process each page in the PDF
 
-    print('PAGE COUNT IS ${pageCount}');
+    print('PAGE COUNT IS $pageCount');
     for (int i = 1; i < pageCount; i++) {
       final page = await pdfDocument.getPage(i);
 

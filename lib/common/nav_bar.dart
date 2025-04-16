@@ -2,20 +2,15 @@ import 'package:curved_labeled_navigation_bar/curved_navigation_bar.dart';
 import 'package:curved_labeled_navigation_bar/curved_navigation_bar_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:swappin_numbers/add_book.dart';
-import 'package:swappin_numbers/admin/admin_content_upload_screen.dart';
-import 'package:swappin_numbers/admin/admin_posts_screen.dart';
 // import 'package:swappin_numbers/admin/view/admin_posts_screen.dart';
 import 'package:swappin_numbers/ai_buddy/view/welcome_chat.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/auditorium/auditorium_home.dart';
 import 'package:swappin_numbers/dean_office/dean_no_activity_screen.dart';
-import 'package:swappin_numbers/dean_office/view/credit_report.dart';
 import 'package:swappin_numbers/dean_office/view/further_credit_report.dart';
 import 'package:swappin_numbers/frat_houuse/view/posts_feed.dart';
 import 'package:swappin_numbers/profile/view/profile_screen.dart';
-import 'package:swappin_numbers/profile/view/profile_detail_screen.dart';
 
 class CustomNavBar extends StatefulWidget {
   const CustomNavBar({super.key});

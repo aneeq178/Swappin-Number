@@ -24,7 +24,7 @@ class _CustomDrawerState extends State<CustomDrawer> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Drawer(
-        backgroundColor: Color(0xFFB6CBFF),
+        backgroundColor: const Color(0xFFB6CBFF),
         child: Column(
           children: [
             const SizedBox(
@@ -44,7 +44,7 @@ class _CustomDrawerState extends State<CustomDrawer> {
                   ListTile(
                     textColor: Colors.black,
                     iconColor: Colors.black,
-                    tileColor: Color(0xFFB6CBFF),
+                    tileColor: const Color(0xFFB6CBFF),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     onTap: () {
                       if (chatController.previousChat.isEmpty) {
@@ -79,9 +79,9 @@ class _CustomDrawerState extends State<CustomDrawer> {
                                       chatController.previousChat[index]
                                   ? Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? Color(0xFFB6CBFF)
+                                      ? const Color(0xFFB6CBFF)
                                       : Colors.white
-                                  : Color(0xFFB6CBFF),
+                                  : const Color(0xFFB6CBFF),
                               onTap: () {
                                 print(chatController.previousChat[index]);
                                 chatController.selectedChat.value =

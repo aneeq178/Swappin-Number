@@ -16,6 +16,8 @@ import '../../constants/colors.dart';
 import '../onboarding_screens/on_boarding.dart';
 
 class AdminUploadContentScreen extends StatefulWidget {
+  const AdminUploadContentScreen({super.key});
+
   @override
   _AdminUploadContentScreenState createState() =>
       _AdminUploadContentScreenState();
@@ -27,7 +29,7 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
       await FirebaseAuth.instance.signOut();
       Navigator.of(context).push(MaterialPageRoute(
         builder: (context) {
-          return OnBoardingScreens();
+          return const OnBoardingScreens();
         },
       ));
       log('User logged out successfully');
@@ -40,7 +42,7 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Upload Content'),
+        title: const Text('Upload Content'),
         leading: Builder(
           builder: (context) {
             return IconButton(
@@ -103,7 +105,7 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                 size: 100,
                 color: Colors.grey[400],
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               const Text(
                 'Upload Content',
                 style: TextStyle(
@@ -111,12 +113,12 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              SizedBox(height: 40),
+              const SizedBox(height: 40),
               Container(
                 // decoration: ,
                 child: ElevatedButton(
                   onPressed: () {
-                    Get.to(() => UploadBookScreen());
+                    Get.to(() => const UploadBookScreen());
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryButtonColor,
@@ -134,12 +136,12 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 40),
+              const SizedBox(height: 40),
               Container(
                 // decoration: ,
                 child: ElevatedButton(
                   onPressed: () {
-                    Get.to(() => UploadCourseScreen());
+                    Get.to(() => const UploadCourseScreen());
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryButtonColor,

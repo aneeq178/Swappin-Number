@@ -4,7 +4,7 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 class BookPdfViewer extends StatelessWidget {
   final String pdfUrl;
 
-  const BookPdfViewer({required this.pdfUrl, Key? key}) : super(key: key);
+  const BookPdfViewer({required this.pdfUrl, super.key});
 
   @override
   Widget build(BuildContext context) {

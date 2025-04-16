@@ -15,15 +15,17 @@ import 'package:swappin_numbers/constants/colors.dart';
 import '../controller/auth_controller.dart';
 
 class LoginPhoneScreen extends StatefulWidget {
+  const LoginPhoneScreen({super.key});
+
   @override
   _LoginPhoneScreenState createState() => _LoginPhoneScreenState();
 }
 
 class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   final TextEditingController _controller = TextEditingController();
-  PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
+  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
   String _phoneNumber = '+92';
-  String _phone = '';
+  final String _phone = '';
   final authController = Get.put(AuthController());
   @override
   void initState() {
@@ -117,7 +119,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -170,7 +172,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                 "Enter your Phone number associated with your Swappin Numbers Academy Accademy",
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Color(0xFF5A5555),
+                  color: const Color(0xFF5A5555),
                 ),
               ),
               SizedBox(height: 10.h),
@@ -202,7 +204,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                             _phoneNumber = number.phoneNumber ?? '';
                             // log(number.isoCode.toString());
                           },
-                          selectorConfig: SelectorConfig(
+                          selectorConfig: const SelectorConfig(
                             selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
                             showFlags: true,
                           ),
@@ -212,12 +214,12 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                           initialValue: _initialNumber,
                           // textFieldController: _controller,
                           formatInput: false,
-                          inputDecoration: InputDecoration(
+                          inputDecoration: const InputDecoration(
                             border: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             hintText: '',
                           ),
-                          keyboardType: TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             signed: true,
                             decimal: true,
                           ),
@@ -282,7 +284,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10.0.r),
-                    child: Text('or'),
+                    child: const Text('or'),
                   ),
                   SizedBox(
                     width: 0.4.sw,
@@ -306,7 +308,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                   width: 1.sw,
                   height: 52.h,
                   decoration: BoxDecoration(
-                      border: Border.all(width: 1, color: Color(0xFFE3E3E3)),
+                      border: Border.all(width: 1, color: const Color(0xFFE3E3E3)),
                       borderRadius: BorderRadius.circular(8.r)),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -332,7 +334,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: "Don't Have an Account? ",
-                    style: TextStyle(color: Color(0xFF5A5555), fontSize: 14.sp),
+                    style: TextStyle(color: const Color(0xFF5A5555), fontSize: 14.sp),
                     children: [
                       TextSpan(
                         text: 'Sign Up',

@@ -9,6 +9,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/credit_dispute_letter.dart';
 
 class DisputeDetailsScreen extends StatefulWidget {
+  const DisputeDetailsScreen({super.key});
+
   @override
   State<DisputeDetailsScreen> createState() => _DisputeDetailsScreenState();
 }
@@ -388,12 +390,12 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
               Center(
                 child: Text('Dispute Details',
                     style:
-                        TextStyle(fontSize: 24.sp, color: Color(0xFF425D9F))),
+                        TextStyle(fontSize: 24.sp, color: const Color(0xFF425D9F))),
               ),
               SizedBox(height: 24.h),
               ListView.builder(
                 shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 itemCount: accounts.length,
                 itemBuilder: (context, index) {
                   return Column(
@@ -407,7 +409,7 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
                           if (accounts.length > 1)
                             IconButton(
                               icon:
-                                  Icon(Icons.remove_circle, color: Colors.red),
+                                  const Icon(Icons.remove_circle, color: Colors.red),
                               onPressed: () => _removeAccount(index),
                             ),
                         ],

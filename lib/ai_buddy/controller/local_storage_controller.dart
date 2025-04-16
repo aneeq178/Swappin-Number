@@ -36,7 +36,10 @@ class LocalStorageController {
 
   Future<List<Message>> getChat(String key) async {
     String? storedChatJson = prefs?.getString(key);
-    if (storedChatJson != null && storedChatJson.isNotEmpty) {
+    if (storedChatJson == null) {
+      return [];
+    }
+    if (storedChatJson.isNotEmpty) {
       List<dynamic> storedChatList = jsonDecode(storedChatJson);
       List<Message> chatList = storedChatList.map((item) {
         Map<String, dynamic> itemMap = Map<String, dynamic>.from(item);

@@ -92,17 +92,17 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (BuildContext context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Wrap(
             children: <Widget>[
               ListTile(
-                leading: Icon(Icons.photo_library),
-                title: Text('Pick from Gallery'),
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Pick from Gallery'),
                 onTap: _chooseImageFromGallery,
               ),
               ListTile(
-                leading: Icon(Icons.camera_alt),
-                title: Text('Take a Photo'),
+                leading: const Icon(Icons.camera_alt),
+                title: const Text('Take a Photo'),
                 onTap: _chooseImageFromCamera,
               ),
             ],
@@ -198,7 +198,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       child: Text(
                                           'Select a chat to start from recent'),
                                     )
-                                  : Container(
+                                  : SizedBox(
                                       width: 1.sw,
                                       height: 1.sh,
                                       child: Column(
@@ -263,12 +263,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                                                         1 -
                                                                         index]
                                                                     .content,
-                                                                style: TextStyle(
+                                                                style: const TextStyle(
                                                                     color: AppColors
                                                                         .neutralText),
                                                                 onTap: () {
                                                                   // Clear any text selection
-                                                                  final selection =
+                                                                  const selection =
                                                                       TextSelection.collapsed(
                                                                           offset:
                                                                               0);
@@ -403,12 +403,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                                                             1 -
                                                                             index]
                                                                         .content,
-                                                                    style: TextStyle(
+                                                                    style: const TextStyle(
                                                                         color: AppColors
                                                                             .neutralText),
                                                                     onTap: () {
                                                                       // Clear any text selection
-                                                                      final selection =
+                                                                      const selection =
                                                                           TextSelection.collapsed(
                                                                               offset: 0);
                                                                       final renderEditable =
@@ -465,12 +465,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                             height: 48.h,
                                             padding: EdgeInsets.all(5.r),
                                             decoration: BoxDecoration(
-                                                color: Color(0xFFF5F5F5),
+                                                color: const Color(0xFFF5F5F5),
                                                 borderRadius: BorderRadius.all(
                                                     Radius.circular(20.r)),
                                                 border: Border.all(
                                                     width: 1.w,
-                                                    color: Color(0xFFF5F5F5))),
+                                                    color: const Color(0xFFF5F5F5))),
                                             child: Row(
                                               mainAxisAlignment:
                                                   MainAxisAlignment
@@ -483,7 +483,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 // SizedBox(
                                                 //   width: 1.w,
                                                 // ),
-                                                Container(
+                                                SizedBox(
                                                   width: 0.5.sw,
                                                   height: 48.h,
                                                   child: Align(
@@ -506,7 +506,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 ),
                                                 Obx(
                                                   () => loading.value
-                                                      ? CustomLoadingIndicator(
+                                                      ? const CustomLoadingIndicator(
                                                           size: 20)
                                                       : Container(
                                                           decoration:
@@ -580,12 +580,12 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (BuildContext context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Wrap(
             children: <Widget>[
               ListTile(
-                leading: Icon(Icons.report_problem),
-                title: Text('Report Message'),
+                leading: const Icon(Icons.report_problem),
+                title: const Text('Report Message'),
                 onTap: () {
                   Navigator.pop(context);
                   _showReportDialog(context, index);
@@ -644,8 +644,8 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Report Message'),
-          content: Container(
+          title: const Text('Report Message'),
+          content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
               shrinkWrap: true,

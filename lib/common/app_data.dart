@@ -49,24 +49,24 @@ class AppData {
     String? equifaxScoreTemp = prefs.getString('equifaxScore');
     date = prefs.getString('savedDate');
 
-    print('OOO === ${equifaxScoreTemp}');
-    print('OOO === ${equifaxScoreTemp}');
+    print('OOO === $equifaxScoreTemp');
+    print('OOO === $equifaxScoreTemp');
 
-    print('OOO === ${equifaxScoreTemp}');
+    print('OOO === $equifaxScoreTemp');
 
-    if (transunionScoreTemp == null || transunionScoreTemp.contains("can't")) {
+    if (transunionScoreTemp?.contains("can't") ?? false) {
       transunionScore = "Can't be \ncalculated";
     } else {
       transunionScore = transunionScoreTemp;
     }
 
-    if (experianScoreTemp == null || experianScoreTemp.contains("can't")) {
+    if (experianScoreTemp?.contains("can't") ?? false) {
       experianScore = "Can't be \ncalculated";
     } else {
       experianScore = experianScoreTemp;
     }
 
-    if (equifaxScoreTemp == null || equifaxScoreTemp.contains("can't")) {
+    if (equifaxScoreTemp?.contains("can't") ?? false) {
       equifaxScore = "Can't be \ncalculated";
     } else {
       equifaxScore = equifaxScoreTemp;

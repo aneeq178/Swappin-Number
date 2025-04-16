@@ -80,7 +80,7 @@ class _UploadProfileDocsState extends State<UploadProfileDocs> {
                     children: [
                       Icon(Icons.upload_file, size: 50.w, color: Colors.grey),
                       SizedBox(height: 8.h),
-                      Text(
+                      const Text(
                           'Click to Upload\nPdf, Doc or PowerPoint File (max 2GB)',
                           textAlign: TextAlign.center),
                     ],
@@ -98,8 +98,8 @@ class _UploadProfileDocsState extends State<UploadProfileDocs> {
                   final file = files[index];
                   return ListTile(
                     leading: file.file.extension == 'png'
-                        ? Icon(Icons.image, color: Colors.blue)
-                        : Icon(Icons.insert_drive_file, color: Colors.blue),
+                        ? const Icon(Icons.image, color: Colors.blue)
+                        : const Icon(Icons.insert_drive_file, color: Colors.blue),
                     title: Text(file.file.name),
                     subtitle: LinearProgressIndicator(
                       value: file.progress,
@@ -123,7 +123,7 @@ class _UploadProfileDocsState extends State<UploadProfileDocs> {
                   },
                   child: SizedBox(
                     width: 0.7.sw,
-                    child: Text(
+                    child: const Text(
                       'I agree with the Terms & Conditions and Policy',
                       style: TextStyle(decoration: TextDecoration.underline),
                     ),

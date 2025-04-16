@@ -25,7 +25,7 @@ class _PostsFeedState extends State<AdminPostsFeed> {
       await FirebaseAuth.instance.signOut();
       Navigator.of(context).push(MaterialPageRoute(
         builder: (context) {
-          return OnBoardingScreens();
+          return const OnBoardingScreens();
         },
       ));
       log('User logged out successfully');
@@ -135,7 +135,7 @@ class _ActivityPostState extends State<ActivityPost> {
   final AdminController adminController = Get.find<AdminController>();
   @override
   void initState() {
-    log('status =======' + widget.postModel.status.toString());
+    log('status =======${widget.postModel.status}');
     super.initState();
   }
 
@@ -181,22 +181,22 @@ class _ActivityPostState extends State<ActivityPost> {
               ),
               const SizedBox(height: 16),
               widget.postModel.status == PostStatus.approved
-                  ? Align(
+                  ? const Align(
                       alignment: Alignment.centerRight,
                       child: Text(
                         'Approved',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: Colors.green,
                             fontSize: 16),
                       ),
                     )
                   : widget.postModel.status == PostStatus.rejected
-                      ? Align(
+                      ? const Align(
                           alignment: Alignment.centerRight,
                           child: Text(
                             'Rejected',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.red,
                                 fontSize: 16),

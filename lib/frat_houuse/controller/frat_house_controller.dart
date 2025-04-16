@@ -1,6 +1,5 @@
 import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../auth/model/User_model.dart';
@@ -97,16 +96,6 @@ class PostsContoller extends GetxController {
   Stream<List<PostModel>> getPostsStream() {
     // Get the current user's ID
     String? currentUserId = _auth.currentUser?.uid;
-    
-    if (currentUserId == null) {
-      // If no user is logged in, return all posts
-      return _firestore
-          .collection('posts')
-          .orderBy('createdAt', descending: true)
-          .snapshots()
-          .map((query) =>
-              query.docs.map((doc) => PostModel.fromMap(doc.data())).toList());
-    }
     
     // Use asyncMap to first fetch blocked users, then filter posts
     return _firestore
@@ -509,13 +498,6 @@ class PostsContoller extends GetxController {
     // Get current user ID
     String? currentUserId = _auth.currentUser?.uid;
     
-    if (currentUserId == null) {
-      // If no user is logged in, return all users
-      return _firestore.collection('users').snapshots().map((query) {
-        return query.docs.map((doc) => UserModel.fromMap(doc.data())).toList();
-      });
-    }
-    
     // Use asyncMap to first fetch blocked users, then filter users list
     return _firestore
         .collection('users')
@@ -620,16 +602,6 @@ class PostsContoller extends GetxController {
 
   Stream<PostModel> getPostStreamById(String postId) {
     String? currentUserId = _auth.currentUser?.uid;
-    
-    if (currentUserId == null) {
-      // If no user is logged in, return the post without blocking checks
-      return _firestore.collection('posts').doc(postId).snapshots().map((doc) {
-        if (doc.exists && doc.data() != null) {
-          return PostModel.fromMap(doc.data()!);
-        }
-        throw Exception('Post not found');
-      });
-    }
     
     // Stream transformer to check if post is from a blocked user
     return _firestore.collection('posts').doc(postId).snapshots()

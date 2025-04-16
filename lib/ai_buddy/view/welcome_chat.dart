@@ -77,7 +77,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -146,7 +146,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                     height: 270.h,
                     padding: EdgeInsets.all(15.w),
                     decoration: BoxDecoration(
-                      image: DecorationImage(
+                      image: const DecorationImage(
                           image: AssetImage('assets/images/ai_1.png'),
                           fit: BoxFit.contain),
                       borderRadius: BorderRadius.circular(12.r),
@@ -226,7 +226,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                           if (postsContoller.currentUser.value!.isSubscribed &
                               postsContoller
                                   .currentUser.value!.isSubscribedWithCourses) {
-                            Get.to(() => ChatScreen());
+                            Get.to(() => const ChatScreen());
                           } else {
                             _showConfirmationDialog();
                           }
@@ -239,7 +239,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                           if (postsContoller.currentUser.value!.isSubscribed &
                               postsContoller
                                   .currentUser.value!.isSubscribedWithCourses) {
-                            Get.to(GPTImageSearchScreen());
+                            Get.to(const GPTImageSearchScreen());
                           } else {
                             _showConfirmationDialog();
                           }
@@ -296,7 +296,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                             .currentUser.value!.isSubscribedWithCourses) {
                       Navigator.of(context).push(MaterialPageRoute(
                         builder: (context) {
-                          return ChatScreen();
+                          return const ChatScreen();
                         },
                       ));
                     } else {
@@ -356,7 +356,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
           height: 119.h,
           padding: EdgeInsets.all(10.r),
           decoration: BoxDecoration(
-              color: Color(0xFFEFEFEF),
+              color: const Color(0xFFEFEFEF),
               borderRadius: BorderRadius.circular(12.r)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

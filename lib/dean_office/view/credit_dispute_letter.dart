@@ -30,7 +30,7 @@ class CreditDisputeLetterScreen extends StatefulWidget {
   final String CivilCase;
   final String demand;
   final List<Map<String, dynamic>> accounts;
-  CreditDisputeLetterScreen({
+  const CreditDisputeLetterScreen({super.key, 
     required this.letter, // Required as a parameter
     required this.name,
     required this.accountNumber,
@@ -104,7 +104,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
         automaticallyImplyLeading: true,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.white,
-        title: Text('Credit Dispute Letter'),
+        title: const Text('Credit Dispute Letter'),
       ),
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: 20.0.r),
@@ -116,7 +116,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
                 child: _isLoading
                     ? Padding(
                         padding: EdgeInsets.all(300.0.r),
-                        child: Center(),
+                        child: const Center(),
                       )
                     : Text(
                         _generatedLetter.isNotEmpty
@@ -140,7 +140,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
                   ),
                   onPressed: _isLoading ? null : _regenerateLetter,
                   child: _isLoading
-                      ? CustomLoadingIndicator(
+                      ? const CustomLoadingIndicator(
                           size: 30,
                         )
                       : Row(
@@ -273,7 +273,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
 
     // Explicitly set the size to US Letter (8.5 x 11 inches)
     final pageFormat =
-        PdfPageFormat(612, 792) // 612 x 792 points for 8.5 x 11 inches
+        const PdfPageFormat(612, 792) // 612 x 792 points for 8.5 x 11 inches
             .copyWith(
       marginTop: 36.0, // 0.5 inch margin (36 points)
       marginBottom: 36.0,
@@ -290,7 +290,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
 
     final font = await PdfGoogleFonts.openSansRegular();
     final lines = content.split('\n');
-    final lineHeight = 20.0; // Line height in points
+    const lineHeight = 20.0; // Line height in points
     final linesPerPage =
         ((pageFormat.height - pageFormat.marginTop - pageFormat.marginBottom) /
                 lineHeight)

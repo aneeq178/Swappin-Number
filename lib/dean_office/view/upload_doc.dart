@@ -17,6 +17,8 @@ import 'package:get/get_connect/http/src/multipart/form_data.dart'
     as get_form_data; // Alias GetX FormData imports
 
 class UploadDocumentScreen extends StatefulWidget {
+  const UploadDocumentScreen({super.key});
+
   @override
   _UploadDocumentScreenState createState() => _UploadDocumentScreenState();
 }
@@ -78,7 +80,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       pageFormat: PdfPageFormat.letter, // Standard letter size 8.5x11
       build: (pw.Context context) {
         return pw.Center(
-          child: pw.Text(content, style: pw.TextStyle(fontSize: 12)),
+          child: pw.Text(content, style: const pw.TextStyle(fontSize: 12)),
         );
       },
     ));
@@ -155,7 +157,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         scrolledUnderElevation: 0,
-        title: Text(
+        title: const Text(
           'Send Dispute',
         ),
       ),
@@ -244,7 +246,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                       children: [
                         Icon(Icons.upload_file, size: 50.w, color: Colors.grey),
                         SizedBox(height: 8.h),
-                        Text('Click to Upload', textAlign: TextAlign.center),
+                        const Text('Click to Upload', textAlign: TextAlign.center),
                       ],
                     ),
                   ),
@@ -260,8 +262,8 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                     final file = files[index];
                     return ListTile(
                       leading: file.file.extension == 'png'
-                          ? Icon(Icons.image, color: Colors.blue)
-                          : Icon(Icons.insert_drive_file, color: Colors.blue),
+                          ? const Icon(Icons.image, color: Colors.blue)
+                          : const Icon(Icons.insert_drive_file, color: Colors.blue),
                       title: Text(file.file.name),
                     );
                   },
@@ -281,7 +283,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                     },
                     child: SizedBox(
                       width: 0.7.sw,
-                      child: Text(
+                      child: const Text(
                         'I agree with the Terms & Conditions and Policy',
                         style: TextStyle(decoration: TextDecoration.underline),
                       ),
@@ -296,9 +298,9 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                 child: ElevatedButton(
                   style: ButtonStyle(
                     backgroundColor: !_isLoading
-                        ? MaterialStateProperty.all(
+                        ? WidgetStateProperty.all(
                             AppColors.primaryButtonColor)
-                        : MaterialStateProperty.all(Colors.grey.shade100),
+                        : WidgetStateProperty.all(Colors.grey.shade100),
                   ),
                   onPressed: _sendDisputeLetter,
                   child: _isLoading

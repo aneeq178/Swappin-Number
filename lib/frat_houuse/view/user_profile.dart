@@ -7,7 +7,7 @@ import '../controller/moderation_controller.dart';
 class UserProfileScreen extends StatefulWidget {
   final String userId;
 
-  const UserProfileScreen({Key? key, required this.userId}) : super(key: key);
+  const UserProfileScreen({super.key, required this.userId});
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
@@ -34,7 +34,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     try {
       // Load user data
-      user = (await _postsController.getUserById(widget.userId)) as UserModel?;
+      user = (await _postsController.getUserById(widget.userId));
       
       // Check if following
       if (_postsController.currentUser.value != null && user != null) {
@@ -90,7 +90,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('You will no longer see posts or comments from this user.'),
+              const Text('You will no longer see posts or comments from this user.'),
               const SizedBox(height: 16),
               TextField(
                 controller: reasonController,

@@ -5,6 +5,8 @@ import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
 
 class AnalyticsScreen extends StatefulWidget {
+  const AnalyticsScreen({super.key});
+
   @override
   _AnalyticsScreenState createState() => _AnalyticsScreenState();
 }
@@ -19,21 +21,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       appBar: AppBar(
         scrolledUnderElevation: 0, 
         backgroundColor: Colors.white,
-        title: Text('Analytics'),
+        title: const Text('Analytics'),
         leading: IconButton(
-          icon: Icon(Icons.cancel_outlined),
+          icon: const Icon(Icons.cancel_outlined),
           onPressed: () {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder:(context) => CustomNavBar(),));
+            Navigator.pushReplacement(context, MaterialPageRoute(builder:(context) => const CustomNavBar(),));
           },
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.notifications_on_outlined),
+            icon: const Icon(Icons.notifications_on_outlined),
             onPressed: () {},
           ),
           Padding(
             padding: EdgeInsets.all(8.0.r),
-            child: CircleAvatar(
+            child: const CircleAvatar(
               backgroundImage: NetworkImage('https://via.placeholder.com/150'),
             ),
           ),
@@ -83,7 +85,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     width: 80.w,
                     height: 30.h,
                     decoration: BoxDecoration(
-                        color: Color(0xFFA4F4E7),
+                        color: const Color(0xFFA4F4E7),
                         borderRadius: BorderRadius.circular(50.r)),
                     child: Center(
                         child: Text(
@@ -106,7 +108,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                             color: !isWeekSelected
-                                ? Color(0xFFF36621)
+                                ? const Color(0xFFF36621)
                                 : Colors.black)),
                   ),
                   SizedBox(width: 40.w),
@@ -119,7 +121,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                             color: isWeekSelected
-                                ? Color(0xFFF36621)
+                                ? const Color(0xFFF36621)
                                 : Colors.black)),
                   ),
                 ],
@@ -135,22 +137,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         PieChartData(
                           sections: [
                             PieChartSectionData(
-                              color: Color(0xFFE4626F),
+                              color: const Color(0xFFE4626F),
                               value: 40,
                               title: '',
                             ),
                             PieChartSectionData(
-                              color: Color(0xFF15B097),
+                              color: const Color(0xFF15B097),
                               value: 30,
                               title: '',
                             ),
                             PieChartSectionData(
-                              color: Color(0xFF425D9F),
+                              color: const Color(0xFF425D9F),
                               value: 30,
                               title: '',
                             ),
                             PieChartSectionData(
-                              color: Color(0xFFF36621),
+                              color: const Color(0xFFF36621),
                               value: 10,
                               title: '',
                             ),
@@ -255,7 +257,7 @@ class TransactionTile extends StatelessWidget {
   final int points;
   final Color color;
 
-  const TransactionTile({
+  const TransactionTile({super.key, 
     required this.label,
     required this.date,
     required this.points,
@@ -285,7 +287,7 @@ class TransactionTile extends StatelessWidget {
       trailing: Text(
         '$points Points',
         style: TextStyle(
-          color: points < 0 ? Color(0xFFE4626F) : Color(0xFF15B097),
+          color: points < 0 ? const Color(0xFFE4626F) : const Color(0xFF15B097),
           fontWeight: FontWeight.bold,
           fontSize: 18.sp,
         ),

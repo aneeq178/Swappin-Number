@@ -10,6 +10,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import '../../onboarding_screens/on_boarding.dart';
 
 class StatsScreen extends StatefulWidget {
+  const StatsScreen({super.key});
+
   @override
   State<StatsScreen> createState() => _StatsScreenState();
 }
@@ -20,7 +22,7 @@ class _StatsScreenState extends State<StatsScreen> {
       await FirebaseAuth.instance.signOut();
       Navigator.of(context).push(MaterialPageRoute(
         builder: (context) {
-          return OnBoardingScreens();
+          return const OnBoardingScreens();
         },
       ));
       log('User logged out successfully');
@@ -36,14 +38,14 @@ class _StatsScreenState extends State<StatsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         scrolledUnderElevation: 0,
-        title: Text('Statics', style: TextStyle(color: Colors.black)),
+        title: const Text('Statics', style: TextStyle(color: Colors.black)),
         elevation: 0,
         actions: [
           IconButton(
-            icon: Icon(Icons.notifications_none, color: Colors.black),
+            icon: const Icon(Icons.notifications_none, color: Colors.black),
             onPressed: () {},
           ),
-          CircleAvatar(
+          const CircleAvatar(
             backgroundColor: Colors.grey,
             child: Icon(Icons.person, color: Colors.white),
           ),
@@ -207,14 +209,14 @@ class _StatsScreenState extends State<StatsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildAnalyticsItem('45674', 'Active Users', Color(0xFF15B097),
-                    Color(0xFFA4F4E7)),
+                _buildAnalyticsItem('45674', 'Active Users', const Color(0xFF15B097),
+                    const Color(0xFFA4F4E7)),
                 _buildAnalyticsItem(
-                    '345', 'Courses Purchased', Colors.blue, Color(0xFFA7E3FF)),
+                    '345', 'Courses Purchased', Colors.blue, const Color(0xFFA7E3FF)),
                 _buildAnalyticsItem(
-                    '56', 'Videos Purchased', Colors.orange, Color(0xFFFFD396)),
+                    '56', 'Videos Purchased', Colors.orange, const Color(0xFFFFD396)),
                 _buildAnalyticsItem(
-                    '\$1,567', 'Income', Color(0xFFEDA145), Color(0xFFFFEB9A)),
+                    '\$1,567', 'Income', const Color(0xFFEDA145), const Color(0xFFFFEB9A)),
               ],
             ),
             SizedBox(height: 16.h),
@@ -377,7 +379,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 8.sp, color: Color(0xFF898384)),
+            style: TextStyle(fontSize: 8.sp, color: const Color(0xFF898384)),
           ),
         ],
       ),
@@ -385,7 +387,7 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildDonutChart() {
-    return Container(
+    return SizedBox(
       height: 0.2.sh,
       // width: 1.sw,
       child: PieChart(

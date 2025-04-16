@@ -6,6 +6,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/write_dispute.dart';
 
 class FurtherCreditReport extends StatefulWidget {
+  const FurtherCreditReport({super.key});
+
   @override
   State<FurtherCreditReport> createState() => _FurtherCreditReportState();
 }
@@ -80,7 +82,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
 
             SizedBox(height: 24.h),
 
-            Container(
+            SizedBox(
               height: 300.h,
               child: TabBarView(
                 controller: _tabController,
@@ -194,7 +196,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
             SizedBox(height: 16.h),
 
             // Factors effecting your credit
-            Container(
+            SizedBox(
               width: 1.sw,
               // height: 0.1.sh,
 

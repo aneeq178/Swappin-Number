@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 class CustomLineChart extends StatelessWidget {
-  const CustomLineChart({required this.isShowingMainData});
+  const CustomLineChart({super.key, required this.isShowingMainData});
 
   final bool isShowingMainData;
 
@@ -53,11 +53,11 @@ class CustomLineChart extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: bottomTitlesMonthly,
         ),
-      leftTitles: AxisTitles(
+      leftTitles: const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
-          topTitles: AxisTitles(
+          topTitles: const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
-          rightTitles:  AxisTitles(
+          rightTitles:  const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
       );
 
@@ -65,11 +65,11 @@ class CustomLineChart extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: bottomTitlesWeekly,
         ),
-        leftTitles: AxisTitles(
+        leftTitles: const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
-          topTitles: AxisTitles(
+          topTitles: const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
-          rightTitles:  AxisTitles(
+          rightTitles:  const AxisTitles(
           sideTitles:  SideTitles(showTitles: false),),
       );
 

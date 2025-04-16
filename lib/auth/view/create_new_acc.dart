@@ -46,7 +46,7 @@ class _CreateAccountState extends State<CreateAccount> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20.r),
-                      boxShadow: [
+                      boxShadow: const [
                         BoxShadow(
                           color: Colors.black26,
                           blurRadius: 10,
@@ -70,7 +70,7 @@ class _CreateAccountState extends State<CreateAccount> {
                             "Create your account to save your progress",
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: Color(0xFF5A5555),
+                              color: const Color(0xFF5A5555),
                             ),
                           ),
                           SizedBox(height: 24.h),
@@ -89,7 +89,7 @@ class _CreateAccountState extends State<CreateAccount> {
                               controller: _fullNameController,
                               decoration: InputDecoration(
                                 // labelText: 'Full Name',
-                                suffixIcon: Icon(Icons.person_outline),
+                                suffixIcon: const Icon(Icons.person_outline),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8.r),
                                 ),
@@ -112,7 +112,7 @@ class _CreateAccountState extends State<CreateAccount> {
                               controller: _emailController,
                               decoration: InputDecoration(
                                 // labelText: 'Email Address',
-                                suffixIcon: Icon(Icons.email_outlined),
+                                suffixIcon: const Icon(Icons.email_outlined),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8.r),
                                 ),
@@ -163,7 +163,7 @@ class _CreateAccountState extends State<CreateAccount> {
                             children: [
                               Checkbox(
                                 // checkColor: AppColors.primaryButtonColor,
-                                fillColor: WidgetStatePropertyAll(
+                                fillColor: const WidgetStatePropertyAll(
                                     AppColors.primaryButtonColor),
                                 value: _termsAccepted,
                                 onChanged: (bool? value) {
@@ -235,11 +235,11 @@ class _CreateAccountState extends State<CreateAccount> {
                                     }
                                   : null,
                               style: ButtonStyle(
-                                backgroundColor: MaterialStateProperty.all(
+                                backgroundColor: WidgetStateProperty.all(
                                     _termsAccepted
                                         ? AppColors.primaryButtonColor
                                         : Colors.grey),
-                                shape: MaterialStateProperty.all<
+                                shape: WidgetStateProperty.all<
                                     RoundedRectangleBorder>(
                                   RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8.r),
@@ -261,13 +261,13 @@ class _CreateAccountState extends State<CreateAccount> {
                               text: TextSpan(
                                 text: "Already Have an Account? ",
                                 style: TextStyle(
-                                  color: Color(0xFF5A5555),
+                                  color: const Color(0xFF5A5555),
                                   fontSize: 14.sp,
                                 ),
                                 children: [
                                   TextSpan(
                                     text: 'Login',
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       color: Colors.orange,
                                       decoration: TextDecoration.underline,
                                       fontWeight: FontWeight.w600,

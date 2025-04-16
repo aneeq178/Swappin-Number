@@ -149,7 +149,7 @@ class _AuditoriumState extends State<Auditorium> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.primaryButtonColor),
+                      side: const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -398,7 +398,7 @@ class PopularSearchCard extends StatelessWidget {
         }, SetOptions(merge: true));
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Book purchased successfully!')),
+          const SnackBar(content: Text('Book purchased successfully!')),
         );
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -536,14 +536,14 @@ class PopularSearchCard extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10.w),
                   child: Text(
-                    "Title: " + title,
+                    "Title: $title",
                     style:
                         TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10.0.w),
-                  child: Text("Author: " + author),
+                  child: Text("Author: $author"),
                 ),
               ],
             ),

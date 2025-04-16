@@ -207,7 +207,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
                       value: thumbnailProgress / 100,
                       minHeight: 8,
                       backgroundColor: Colors.grey[200],
-                      valueColor: AlwaysStoppedAnimation(Colors.green),
+                      valueColor: const AlwaysStoppedAnimation(Colors.green),
                     ),
                     SizedBox(height: 8.h),
                     Text('Thumbnail Progress: ${thumbnailProgress.toInt()}%'),
@@ -235,7 +235,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
                         value: file.progress / 100,
                         minHeight: 8,
                         backgroundColor: Colors.grey[200],
-                        valueColor: AlwaysStoppedAnimation(Colors.blue),
+                        valueColor: const AlwaysStoppedAnimation(Colors.blue),
                       ),
                       SizedBox(height: 16.h),
                     ],
@@ -257,7 +257,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
                           children: [
                             CustomLoadingIndicator(size: 25.w),
                             SizedBox(width: 12.w),
-                            Text('Uploading...'),
+                            const Text('Uploading...'),
                           ],
                         )
                       : const Text('Upload Course'),

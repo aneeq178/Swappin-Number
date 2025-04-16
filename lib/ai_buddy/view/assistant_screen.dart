@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class OpenAIService {
-  String _apiKey =
+  final String _apiKey =
       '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';
   final String _baseUrl = 'https://api.openai.com/v1';
 
@@ -59,7 +59,7 @@ class OpenAIService {
 class AssistantScreen extends StatefulWidget {
   final String assistantId; // Pass your assistant ID here
 
-  AssistantScreen({required this.assistantId});
+  const AssistantScreen({super.key, required this.assistantId});
 
   @override
   _AssistantScreenState createState() => _AssistantScreenState();
@@ -69,7 +69,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final OpenAIService _openAIService = OpenAIService();
   String _threadId = '';
   String _response = '';
-  TextEditingController _controller = TextEditingController();
+  final TextEditingController _controller = TextEditingController();
 
   @override
   void initState() {
@@ -109,26 +109,26 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Chat with Assistant'),
+        title: const Text('Chat with Assistant'),
       ),
       body: Padding(
-        padding: EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: _controller,
-              decoration: InputDecoration(labelText: 'Ask a question'),
+              decoration: const InputDecoration(labelText: 'Ask a question'),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             ElevatedButton(
               onPressed: () => _sendMessage(),
-              child: Text('Send'),
+              child: const Text('Send'),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             Text(
               'Response: $_response',
-              style: TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: 16),
             ),
           ],
         ),

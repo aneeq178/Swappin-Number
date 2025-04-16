@@ -17,6 +17,8 @@ import 'package:swappin_numbers/dean_office/view/line_chart.dart';
 import '../../constants/colors.dart';
 
 class CreditReportScreen extends StatefulWidget {
+  const CreditReportScreen({super.key});
+
   @override
   _CreditReportScreenState createState() => _CreditReportScreenState();
 }
@@ -68,7 +70,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                           'Updated on ${AppData.shared.date}\nPostGrid Score Analytics',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 14.sp, color: Color(0xFF898384))),
+                              fontSize: 14.sp, color: const Color(0xFF898384))),
                     ],
                   ),
                 ),
@@ -89,7 +91,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                             color: !showMonthly
-                                ? Color(0xFFF36621)
+                                ? const Color(0xFFF36621)
                                 : Colors.black)),
                   ),
                   SizedBox(width: 20.w),
@@ -102,7 +104,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w700,
                             color: showMonthly
-                                ? Color(0xFFF36621)
+                                ? const Color(0xFFF36621)
                                 : Colors.black)),
                   ),
                 ],
@@ -154,7 +156,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                 child: ListTile(
                   leading: CircleAvatar(
                       radius: 20.r,
-                      backgroundColor: Color(0xFFEEEEEE),
+                      backgroundColor: const Color(0xFFEEEEEE),
                       child: Image.asset(
                         'assets/images/space_ship.png',
                         fit: BoxFit.contain,
@@ -179,7 +181,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                   style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xFF898384))),
+                      color: const Color(0xFF898384))),
               Card(
                 color: Colors.white,
                 child: ListTile(
@@ -187,11 +189,11 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                     children: [
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 10.0.r),
-                        child: Icon(Icons.calendar_month_outlined),
+                        child: const Icon(Icons.calendar_month_outlined),
                       ),
                       Padding(
                         padding: EdgeInsets.all(10.0.r),
-                        child: Text('June - Jul 2024'),
+                        child: const Text('June - Jul 2024'),
                       ),
                     ],
                   ),
@@ -200,7 +202,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                     style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w400,
-                        color: Color(0xFF898384)),
+                        color: const Color(0xFF898384)),
                   ),
                   trailing: SizedBox(
                     width: 100.w,
@@ -209,7 +211,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                       children: [
                         Icon(
                           Icons.arrow_upward,
-                          color: Color(0xFFF36621),
+                          color: const Color(0xFFF36621),
                           size: 25.r,
                         ),
                         Text(
@@ -217,7 +219,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w400,
-                            color: Color(0xFFF36621),
+                            color: const Color(0xFFF36621),
                           ),
                         )
                       ],
@@ -238,7 +240,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                 child: ListTile(
                   leading: CircleAvatar(
                       radius: 20.r,
-                      backgroundColor: Color(0xFFEEEEEE),
+                      backgroundColor: const Color(0xFFEEEEEE),
                       child: Image.asset(
                         'assets/images/error.png',
                         fit: BoxFit.contain,
@@ -255,9 +257,9 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
                     style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w400,
-                        color: Color(0xFF898384)),
+                        color: const Color(0xFF898384)),
                   ),
-                  trailing: Icon(Icons.arrow_forward_ios),
+                  trailing: const Icon(Icons.arrow_forward_ios),
                 ),
               ),
 
@@ -300,24 +302,24 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
   // Monthly data points
   List<FlSpot> _getMonthlySpots() {
     return [
-      FlSpot(0, 1.2),
-      FlSpot(1, 1.5),
-      FlSpot(2, 1.7),
-      FlSpot(3, 1.8),
-      FlSpot(4, 2.2),
-      FlSpot(5, 2.5),
+      const FlSpot(0, 1.2),
+      const FlSpot(1, 1.5),
+      const FlSpot(2, 1.7),
+      const FlSpot(3, 1.8),
+      const FlSpot(4, 2.2),
+      const FlSpot(5, 2.5),
     ];
   }
 
   // Weekly data points
   List<FlSpot> _getWeeklySpots() {
     return [
-      FlSpot(0, 0.8),
-      FlSpot(1, 1.3),
-      FlSpot(2, 1.5),
-      FlSpot(3, 1.7),
-      FlSpot(4, 2),
-      FlSpot(5, 2.2),
+      const FlSpot(0, 0.8),
+      const FlSpot(1, 1.3),
+      const FlSpot(2, 1.5),
+      const FlSpot(3, 1.7),
+      const FlSpot(4, 2),
+      const FlSpot(5, 2.2),
     ];
   }
 
@@ -329,7 +331,7 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
       getTitlesWidget: (value, meta) {
         const months = ['June', 'July', 'Aug', 'Sep', 'Oct', 'Nov'];
         return Text(months[value.toInt()],
-            style: TextStyle(color: Colors.black));
+            style: const TextStyle(color: Colors.black));
       },
     );
   }

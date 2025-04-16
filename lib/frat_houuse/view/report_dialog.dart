@@ -9,11 +9,11 @@ class ReportDialog extends StatefulWidget {
   final String reportedUserId;
 
   const ReportDialog({
-    Key? key,
+    super.key,
     required this.contentId,
     required this.contentType,
     required this.reportedUserId,
-  }) : super(key: key);
+  });
 
   @override
   State<ReportDialog> createState() => _ReportDialogState();
