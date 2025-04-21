@@ -1,13 +1,20 @@
 import 'dart:developer';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
+import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
+import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 
 import '../../common/admin_nav_bar.dart';
 import '../../common/custom_loading_indicator.dart';
@@ -15,7 +22,7 @@ import '../model/User_model.dart';
 
 class AuthController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseAuth _auth = FirebaseAuth.instance;
   var verificationId = ''.obs;
   var phoneCode = ''.obs;
   var phoneNumber = ''.obs;
@@ -96,17 +103,43 @@ class AuthController extends GetxController {
   Future<void> signUpWithPhone(String phonenumber, String phonecode) async {
     log('Attempting to verify phone number: $phonenumber and code: $phonecode');
     try {
+      // Reset Firebase Auth completely
+      await _resetFirebaseAuth();
+    
+      // First check if user with this phone number already exists
+      final userDocs = await _firestore
+          .collection('users')
+          .where('phoneNumber', isEqualTo: phonecode + phonenumber)
+          .get();
+          
+      // If user already exists, redirect to login
+      if (userDocs.docs.isNotEmpty) {
+        Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+        Get.to(const OtpScreen(login: true));
+        return;
+      }
+      
       log('verifying...');
       await _auth.verifyPhoneNumber(
         phoneNumber: phonecode + phonenumber,
-        timeout: const Duration(seconds: 10),
+        timeout: const Duration(seconds: 60),  // Increased timeout
         verificationCompleted: (PhoneAuthCredential credential) async {
           log('Verification completed with credential: $credential');
           try {
             await _auth.signInWithCredential(credential);
             log('User signed in automatically.');
-            Get.snackbar('Success', 'Logged in automatically');
-            Get.offAll(const CustomNavBar());
+            // Check if user exists in Firestore and direct accordingly
+            final userDoc = await _firestore
+                .collection('users')
+                .doc(_auth.currentUser!.uid)
+                .get();
+            
+            if (userDoc.exists) {
+              Get.snackbar('Success', 'Logged in automatically');
+              Get.offAll(const CustomNavBar());
+            } else {
+              Get.to(const CreateAccount());
+            }
           } catch (e) {
             log('Automatic sign-in failed: $e');
             Get.snackbar('Error', 'Automatic sign-in failed: $e');
@@ -120,8 +153,8 @@ class AuthController extends GetxController {
           log('Code sent. Verification ID: $verificationId');
           this.verificationId.value = verificationId;
           Get.snackbar('OTP Sent', 'Please check your phone for the OTP');
-          phoneCode.value = phonecode;
-          phoneNumber.value = phonenumber;
+          this.phoneCode.value = phonecode;
+          this.phoneNumber.value = phonenumber;
           Get.to(const OtpScreen(login: false));
         },
         codeAutoRetrievalTimeout: (String verificationId) {
@@ -139,61 +172,134 @@ class AuthController extends GetxController {
   // Function to verify the OTP
   Future<void> verifyOTP(String otpCode, bool login) async {
     try {
+      log('Verifying OTP: $otpCode, login: $login');
+      
+      // Validate OTP length
+      if (otpCode.length != 6) {
+        Get.snackbar('Error', 'Please enter a valid 6-digit OTP');
+        return;
+      }
+      
+      // Perform a full reset of Firebase Auth
+      await _resetFirebaseAuth();
+      
+      log('Setting up credentials with verification ID: ${verificationId.value}');
+      
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
         verificationId: verificationId.value,
         smsCode: otpCode,
       );
-      await _auth.signInWithCredential(credential);
-      Get.snackbar('Success', 'Phone number verified successfully');
-      if (login) {
-        Get.offAll(const CustomNavBar());
-      } else {
-        Get.to(const CreateAccount());
+      
+      // Sign in with the credential
+      log('Attempting to sign in with credential');
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+      log('Sign in successful, user: ${user?.uid}');
+      
+      // Force refresh auth state to ensure UI updates properly
+      await forceRefreshAuthState();
+      
+      if (user != null) {
+        // Check if user exists in Firestore
+        final userDoc = await _firestore.collection('users').doc(user.uid).get();
+        log('User document exists: ${userDoc.exists}');
+        
+        if (login) {
+          // Login flow
+          if (userDoc.exists) {
+            // User exists, go to home screen
+            Get.snackbar('Success', 'Logged in successfully');
+            
+            // Force refresh the profile controller to load the correct user data
+            final profileController = Get.find<ProfileController>();
+            await profileController.fetchUser();
+            
+            Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
+          } else {
+            // User doesn't exist in database yet
+            Get.snackbar('Error', 'Account not found. Please sign up first.');
+            // Sign out since the account doesn't exist in our database
+            await _auth.signOut();
+            Get.offAll(() => const SignUpScreen(), predicate: (_) => false);
+          }
+        } else {
+          // Signup flow
+          if (userDoc.exists) {
+            // User already exists, redirect to home
+            Get.snackbar('Success', 'Logged in successfully');
+            
+            // Force refresh the profile controller to load the correct user data
+            final profileController = Get.find<ProfileController>();
+            await profileController.fetchUser();
+            
+            Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
+          } else {
+            // New user, go to create account
+            Get.snackbar('Success', 'Phone number verified successfully');
+            Get.to(() => const CreateAccount());
+          }
+        }
       }
     } catch (e) {
+      log('OTP verification error: $e');
       Get.snackbar('Error', 'Invalid OTP or Verification Failed');
     }
   }
 
   Future<void> loginSignUpWithPhone(
       String phoneCode, String phoneNumber) async {
-    log(phoneNumber);
+    log('Login attempt with phone: $phoneNumber and code: $phoneCode');
     try {
-      // Check if the user exists in Firestore (you need to set this up for your app)
-      final userDoc = await FirebaseFirestore.instance
+      final fullPhoneNumber = phoneCode + phoneNumber;
+      
+      // Reset Firebase Auth completely 
+      await _resetFirebaseAuth();
+      
+      // Check if the user exists in Firestore
+      final userDocs = await _firestore
           .collection('users')
-          .where('phoneNumber', isEqualTo: phoneNumber)
+          .where('phoneNumber', isEqualTo: fullPhoneNumber)
           .get();
+          
       // If user does not exist, show an error message and return
-      if (userDoc.docs.isEmpty) {
-        Get.snackbar('Error', 'User does not exist. Please sign up first.');
+      if (userDocs.docs.isEmpty) {
+        Get.snackbar('Account Not Found', 'No account found with this phone number. Please sign up first.');
         return;
       }
-      final fullPhoneNumber = phoneCode + phoneNumber;
+      
       // Proceed with the phone authentication flow
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhoneNumber,
+        timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
-          await _auth.signInWithCredential(credential);
-          Get.snackbar('Success', 'Logged in automatically');
+          try {
+            await _auth.signInWithCredential(credential);
+            Get.snackbar('Success', 'Logged in automatically');
+            Get.offAll(const CustomNavBar());
+          } catch (e) {
+            log('Automatic login failed: $e');
+            Get.snackbar('Error', 'Automatic login failed: $e');
+          }
         },
         verificationFailed: (FirebaseAuthException e) {
-          Get.snackbar('Error', e.message!);
+          log('Login verification failed: ${e.code} - ${e.message}');
+          Get.snackbar('Error', e.message ?? 'Phone verification failed');
         },
         codeSent: (String verificationId, int? resendToken) {
           this.verificationId.value = verificationId;
+          this.phoneCode.value = phoneCode;
+          this.phoneNumber.value = phoneNumber;
           Get.snackbar('OTP Sent', 'Please check your phone for the OTP');
+          Get.to(const OtpScreen(login: true));
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           this.verificationId.value = verificationId;
+          log('OTP auto-retrieval timed out');
         },
       );
-
-      Get.to(const OtpScreen(
-        login: true,
-      ));
     } catch (e) {
-      Get.snackbar('Error', 'Failed to sign in: $e');
+      log('Error during phone login: $e');
+      Get.snackbar('Error', 'Failed to login: $e');
     }
   }
 
@@ -289,9 +395,16 @@ class AuthController extends GetxController {
     }
 
     try {
+      // Reset Firebase Auth completely
+      await _resetFirebaseAuth();
+    
       UserCredential userCredential = await FirebaseAuth.instance
           .signInWithEmailAndPassword(email: email, password: password);
 
+      // Force refresh profile data
+      final profileController = Get.find<ProfileController>();
+      await profileController.fetchUser();
+      
       if (userCredential.user != null &&
           userCredential.user!.email == 'admin@admin.com') {
         Get.offAll(() => const AdminNavBar());
@@ -305,14 +418,202 @@ class AuthController extends GetxController {
     }
   }
 
+  // Add a new method to force refresh the auth state
+  Future<void> forceRefreshAuthState() async {
+    log('Forcing auth state refresh');
+    try {
+      // Get current user
+      final currentUser = _auth.currentUser;
+      
+      if (currentUser != null) {
+        // Try to refresh the token
+        await currentUser.reload();
+        log('User reloaded: ${currentUser.uid}');
+      }
+      
+      // Cancel and restart all auth listeners
+      final stateListener = _auth.authStateChanges().listen((user) {
+        log('Auth state changed: ${user?.uid ?? 'null'}');
+      });
+      await stateListener.cancel();
+      
+      // Force UI update through Get
+      update();
+    } catch (e) {
+      log('Error refreshing auth state: $e');
+    }
+  }
+
+  // Method to clear app cache and shared preferences
+  Future<void> clearAppCache() async {
+    log('Clearing app cache and preferences');
+    try {
+      // Clear shared preferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      log('Shared preferences cleared');
+
+      // Clear the app's temp and cache directories
+      final tempDir = await getTemporaryDirectory();
+      if (tempDir.existsSync()) {
+        tempDir.listSync().forEach((FileSystemEntity entity) {
+          try {
+            if (entity.existsSync()) {
+              entity.deleteSync(recursive: true);
+            }
+          } catch (e) {
+            log('Error deleting cache file: $e');
+          }
+        });
+        log('Temp directory cleared');
+      }
+
+      // Clear application documents directory (be careful with this)
+      final appDocDir = await getApplicationDocumentsDirectory();
+      if (appDocDir.existsSync()) {
+        // Only delete cache-related files, not all documents
+        final cacheFiles = appDocDir.listSync().where((entity) => 
+          entity.path.contains('cache') || 
+          entity.path.contains('firebase') ||
+          entity.path.contains('auth')
+        );
+        
+        for (var entity in cacheFiles) {
+          try {
+            if (entity.existsSync()) {
+              entity.deleteSync(recursive: true);
+            }
+          } catch (e) {
+            log('Error deleting document cache: $e');
+          }
+        }
+        log('Document cache cleared');
+      }
+      
+      log('App cache cleared successfully');
+    } catch (e) {
+      log('Error clearing cache: $e');
+    }
+  }
+
+  // Complete reset of Firebase Auth state with cache clearing
+  Future<void> _resetFirebaseAuth() async {
+    log('Performing Firebase Auth reset');
+    
+    try {
+      // Clear app cache first
+      await clearAppCache();
+      
+      // Sign out any current user
+      if (_auth.currentUser != null) {
+        await _auth.signOut();
+      }
+      
+      // Instead of deleting the app (which causes errors), create a fresh FirebaseAuth instance
+      _auth = FirebaseAuth.instance;
+      
+      // Force refresh all listeners
+      _auth.authStateChanges();
+      _auth.idTokenChanges();
+      _auth.userChanges();
+      
+      log('Firebase Auth reset complete');
+    } catch (e) {
+      log('Error during Firebase Auth reset: $e');
+    }
+  }
+
+  // Modify the logOut method to use _resetFirebaseAuth
   void logOut() async {
     try {
-      await FirebaseAuth.instance.signOut();
+      log('Starting logout process with complete reset');
+      
+      // Store current user ID to check in case it persists
+      final String? currentUserId = _auth.currentUser?.uid;
+      
+      // Complete Firebase Auth reset
+      await _resetFirebaseAuth();
+      
+      // Double-check if same user is still logged in
+      if (_auth.currentUser != null && _auth.currentUser?.uid == currentUserId) {
+        log('WARNING: User still logged in after reset, forcing manual signout');
+        await _auth.signOut();
+      }
+      
+      // Delete any remnant Firebase Auth files
+      await clearSpecificAuthCacheFiles();
+      
+      // Show logout success message
       Get.snackbar('Logged Out', 'You have successfully logged out.');
-
-      Get.offAll(() => const OnBoardingScreens());
+      
+      // Add a short delay to ensure the UI updates and message is shown
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      // Force a complete navigation stack clear and go to onboarding
+      Get.offAll(() => const OnBoardingScreens(), predicate: (_) => false);
+      
+      log('User logged out successfully');
     } catch (e) {
+      log('Error during logout: $e');
       Get.snackbar('Error', 'Failed to log out: $e');
+    }
+  }
+  
+  // Method to target specific Firebase Auth cache files
+  Future<void> clearSpecificAuthCacheFiles() async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final cacheDir = await getTemporaryDirectory();
+      
+      // List of file patterns related to Firebase Auth
+      final patterns = [
+        'com.google.firebase.auth',
+        'FirebaseAuthBlob',
+        'firebase_auth',
+        'oauth_token',
+        'google_sign_in',
+        'frc:',
+        '.token'
+      ];
+      
+      // Check app directory for auth files
+      if (appDir.existsSync()) {
+        await _deleteMatchingFiles(appDir, patterns);
+      }
+      
+      // Check temp/cache directory for auth files
+      if (cacheDir.existsSync()) {
+        await _deleteMatchingFiles(cacheDir, patterns);
+      }
+      
+      log('Auth-specific cache files cleared');
+    } catch (e) {
+      log('Error clearing auth cache files: $e');
+    }
+  }
+  
+  // Helper method to delete files matching patterns
+  Future<void> _deleteMatchingFiles(Directory directory, List<String> patterns) async {
+    try {
+      await for (final entity in directory.list(recursive: true)) {
+        if (entity is File) {
+          for (final pattern in patterns) {
+            if (entity.path.toLowerCase().contains(pattern.toLowerCase())) {
+              try {
+                if (entity.existsSync()) {
+                  await entity.delete();
+                  log('Deleted auth cache file: ${entity.path}');
+                }
+              } catch (e) {
+                log('Error deleting specific file: $e');
+              }
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      log('Error scanning directory: $e');
     }
   }
 }

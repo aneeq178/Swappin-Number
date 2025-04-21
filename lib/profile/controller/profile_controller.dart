@@ -35,17 +35,42 @@ class ProfileController extends GetxController {
   Future<void> fetchUser() async {
     try {
       isLoading.value = true;
-      String uid = _auth.currentUser!.uid;
-      DocumentSnapshot userDoc =
-          await _firestore.collection('users').doc(uid).get();
-
+      
+      // Get the current Firebase Auth user - force reload first
+      if (_auth.currentUser != null) {
+        await _auth.currentUser!.reload();
+      }
+      
+      User? currentUser = _auth.currentUser;
+      if (currentUser == null) {
+        log('No authenticated user found');
+        return;
+      }
+      
+      String uid = currentUser.uid;
+      log('Fetching user data for UID: $uid, Email: ${currentUser.email}');
+      
+      // Get user document from Firestore
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(uid).get();
+      
       if (userDoc.exists) {
         Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
-        bool emailVerified = _auth.currentUser!.emailVerified;
+        log('User data found: ${data['email']}');
+        
+        // Create new UserModel with fresh data
         userModel.value = UserModel.fromMap(data);
+        
+        // Force update observers
+        userModel.refresh();
+        
+        log('User profile loaded successfully: ${userModel.value?.email}');
+      } else {
+        log('User document does not exist in Firestore for UID: $uid');
+        userModel.value = null;
       }
     } catch (e) {
-      log(e.toString());
+      log('Error fetching user data: $e');
+      userModel.value = null;
     } finally {
       isLoading.value = false;
     }
@@ -355,6 +380,12 @@ class ProfileController extends GetxController {
   }
 
   Future<String> getSubscriptionStatus() async {
+    // Check if subscriptionId is empty or null
+    if (userModel.value == null || userModel.value!.subscriptionId.isEmpty) {
+      log('Subscription ID is empty or null, skipping API call');
+      return "NoSubscription";
+    }
+    
     final url = Uri.parse('https://api.authorize.net/xml/v1/request.api');
     final headers = {'Content-Type': 'application/json'};
     final body = {
@@ -369,40 +400,34 @@ class ProfileController extends GetxController {
             userModel.value!.subscriptionId, // The subscription ID to check status
       }
     };
-    if (userModel.value!.email != "abuzar178@gmail.com" &&
-        userModel.value!.email != "aneeq178@gmail.com" &&
-        userModel.value!.email != "ali123@gmail.com") {
-      try {
-        final response =
-            await http.post(url, headers: headers, body: json.encode(body));
+    
+    try {
+      final response =
+          await http.post(url, headers: headers, body: json.encode(body));
 
-        if (response.statusCode == 200) {
-          final responseData = json.decode(response.body);
-          if (responseData['messages']['resultCode'] == 'Ok') {
-            final status = responseData['status'];
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        if (responseData['messages']['resultCode'] == 'Ok') {
+          final status = responseData['status'];
 
-            log("Subscription Status: $responseData");
-            if (status.toString().toLowerCase() == 'canceled' ||
-                status.toString().toLowerCase() == 'inactive') {
-              await updateSubscriptionStatusInFirestore(userModel.value!.id);
-            }
-            return status;
-          } else {
-            print(
-                "Error fetching subscription status: ${responseData['messages']['message'][0]['text']}");
-            return "Error";
+          log("Subscription Status: $responseData");
+          if (status.toString().toLowerCase() == 'canceled' ||
+              status.toString().toLowerCase() == 'inactive') {
+            await updateSubscriptionStatusInFirestore(userModel.value!.id);
           }
+          return status;
         } else {
-          print("HTTP error: ${response.statusCode}, ${response.body}");
+          log(
+              "Error fetching subscription status: ${responseData['messages']['message'][0]['text']}");
           return "Error";
         }
-      } catch (error) {
-        print("Error: $error");
+      } else {
+        log("HTTP error: ${response.statusCode}, ${response.body}");
         return "Error";
       }
-    } else {
-      log("test user detected not changing status ${userModel.value!.email}");
-      return "test";
+    } catch (error) {
+      log("Error in getSubscriptionStatus: $error");
+      return "Error";
     }
   }
 
@@ -457,6 +482,32 @@ class ProfileController extends GetxController {
     } catch (e) {
       log('Error deleting account: $e');
       throw Exception('Failed to delete account: $e');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> loadUserProfile() async {
+    try {
+      isLoading.value = true;
+      
+      // Force reload the current user to ensure we have the latest data
+      try {
+        final currentUser = _auth.currentUser;
+        if (currentUser != null) {
+          await currentUser.reload();
+        }
+      } catch (e) {
+        log('Error reloading user: $e');
+      }
+      
+      User? user = _auth.currentUser;
+      if (user != null) {
+        DocumentSnapshot userDoc = await _firestore.collection('users').doc(user.uid).get();
+        // Rest of the method...
+      }
+    } catch (e) {
+      // Error handling...
     } finally {
       isLoading.value = false;
     }

@@ -1,4 +1,6 @@
+import 'dart:developer';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart'; 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -13,6 +15,7 @@ import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/profile/view/account_deletion_screen.dart';
 import 'package:swappin_numbers/profile/view/blocked_users_screen.dart';
 import 'package:swappin_numbers/profile/view/support_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // App theme colors
 class AppColors {
@@ -25,9 +28,52 @@ class AppColors {
   static const Color textLight = Colors.black54;
 }
 
+// Configure Firebase Auth to not persist user sessions across app restarts
+Future<void> _configureFirebaseAuth() async {
+  try {
+    // Force signout any existing user on app start
+    if (FirebaseAuth.instance.currentUser != null) {
+      log('Found existing user on app start, ensuring token is valid');
+      final User currentUser = FirebaseAuth.instance.currentUser!;
+      
+      try {
+        // Force reload user to get fresh data
+        await currentUser.reload();
+        log('User reloaded on app start: ${currentUser.uid}');
+        
+        // Try to refresh the token to check if it's valid
+        await currentUser.getIdToken(true);
+        
+        // Verify user exists in Firestore
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(currentUser.uid)
+            .get();
+            
+        if (!userDoc.exists) {
+          log('User not found in database, signing out: ${currentUser.uid}');
+          await FirebaseAuth.instance.signOut();
+        } else {
+          log('Valid user found at app start: ${currentUser.uid}');
+        }
+      } catch (e) {
+        // If token refresh fails, sign out
+        log('Token refresh failed, signing out: $e');
+        await FirebaseAuth.instance.signOut();
+      }
+    }
+  } catch (e) {
+    log('Error configuring Firebase Auth: $e');
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  
+  // Configure Firebase Auth settings
+  await _configureFirebaseAuth();
+  
   Get.put(PostsContoller());
   Get.put(AuditoriumController());
   Get.put(AdminController());

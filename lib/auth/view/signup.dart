@@ -28,6 +28,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final String _phone = '';
   final authController = Get.put(AuthController());
   @override
+  
   void initState() {
     // TODO: implement initState
     // _phoneNumber=_initialNumber.phoneNumber.toString();
@@ -264,16 +265,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 height: 52.h,
                 child: CupertinoButton(
                   color: AppColors.primaryButtonColor,
-                  onPressed: () async {
-                    // Show EULA before sign up
-                    bool eulaAccepted = await EulaHelper.showEulaDialog(context);
-                    if (eulaAccepted) {
-                      signUp(_controller.text);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('You must accept the EULA to continue')),
-                      );
-                    }
+                  onPressed: () {
+                    // Directly call signup without EULA check
+                    signUp(_controller.text);
                   },
                   child: Text(
                     'Sign Up',

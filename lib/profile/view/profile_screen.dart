@@ -33,10 +33,28 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final ProfileController profileController = Get.put(ProfileController());
+  
+  @override
+  void initState() {
+    super.initState();
+    // Force refresh user data on profile screen load
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshUserData();
+    });
+  }
+  
+  Future<void> _refreshUserData() async {
+    try {
+      log('Manually refreshing user data in profile screen');
+      await profileController.fetchUser();
+    } catch (e) {
+      log('Error refreshing user data: $e');
+    }
+  }
+  
   @override
   Widget build(BuildContext context) {
-    // Initialize ProfileController
-    final ProfileController profileController = Get.put(ProfileController());
     final AuthController auth = Get.find<AuthController>();
 
     final userId = FirebaseAuth.instance.currentUser!.uid;
