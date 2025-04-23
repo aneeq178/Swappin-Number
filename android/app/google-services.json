@@ -61,11 +61,51 @@
           }
         },
         {
+          "client_id": "664061505585-86gooa0mcjv94516eog5ds5ekei5a875.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "98d6ab78a42fad440dbae857e299de665c8f4efb"
+          }
+        },
+        {
+          "client_id": "664061505585-eqmf51f58figvblcjphblunfpi3rfk7o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "9051bfba269b441bce37863a6e691840c2fdb27b"
+          }
+        },
+        {
+          "client_id": "664061505585-jne2qij7j3t13cs572cccf1o3hq7n80q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "976480d9275df7f1d51d5290def5023bf10d30fb"
+          }
+        },
+        {
           "client_id": "664061505585-kqe041i0kcc2repd3p113mlclb201mf8.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.swappin.numbers",
             "certificate_hash": "d71c902d8a67a28c533b933a822fb803a68f1904"
+          }
+        },
+        {
+          "client_id": "664061505585-ourejcmld32e04qa2a64jgdg604e99p1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "fd2f75a21b4221841566879644a9c51670cc869e"
+          }
+        },
+        {
+          "client_id": "664061505585-v2ft12njrlkmevb9d39lk2sq1pokcncp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "b1fc108d1b7dc17f44b7c1e28cd4557e4304c46e"
           }
         }
       ],

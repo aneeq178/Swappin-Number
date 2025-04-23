@@ -380,6 +380,10 @@ class ProfileController extends GetxController {
   }
 
   Future<String> getSubscriptionStatus() async {
+    if(FirebaseAuth.instance.currentUser?.email=="teryarabuzar0322@gmail.com"){
+      log("Admin is logged in, skipping subscription status check");
+      return "Active";
+    }
     // Check if subscriptionId is empty or null
     if (userModel.value == null || userModel.value!.subscriptionId.isEmpty) {
       log('Subscription ID is empty or null, skipping API call');

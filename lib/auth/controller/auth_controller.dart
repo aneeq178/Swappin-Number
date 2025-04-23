@@ -128,6 +128,11 @@ class AuthController extends GetxController {
           try {
             await _auth.signInWithCredential(credential);
             log('User signed in automatically.');
+            
+            // Store registration start time in SharedPreferences
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('registration_started', DateTime.now().toIso8601String());
+            
             // Check if user exists in Firestore and direct accordingly
             final userDoc = await _firestore
                 .collection('users')
@@ -267,6 +272,27 @@ class AuthController extends GetxController {
         return;
       }
       
+      // Check if the user exists but has incomplete registration
+      bool hasIncompleteRegistration = false;
+      for (final doc in userDocs.docs) {
+        final userData = doc.data();
+        if (userData['email'] == null || userData['email'] == '') {
+          hasIncompleteRegistration = true;
+          break;
+        }
+      }
+      
+      if (hasIncompleteRegistration) {
+        // User exists but registration is incomplete
+        log('Found user with incomplete registration');
+        Get.snackbar('Registration Incomplete', 'Please complete your account setup by adding an email and password');
+        this.phoneCode.value = phoneCode;
+        this.phoneNumber.value = phoneNumber;
+        
+        // Proceed with verification to let them complete registration
+        // The AuthPage will detect this and redirect to CreateAccount
+      }
+      
       // Proceed with the phone authentication flow
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhoneNumber,
@@ -379,6 +405,10 @@ class AuthController extends GetxController {
           .collection('users')
           .doc(currentUser.uid)
           .set(userModel.toMap());
+          
+      // Clear registration tracking since it's now complete
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('registration_started');
 
       (context, 'Account created and linked successfully!');
       Get.offAll(const CustomNavBar());
@@ -614,6 +644,58 @@ class AuthController extends GetxController {
       }
     } catch (e) {
       log('Error scanning directory: $e');
+    }
+  }
+
+  // New method to check if a user has a pending incomplete registration for too long
+  Future<bool> checkIncompleteRegistration() async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) return false;
+      
+      // If user has no email, they're likely in the middle of registration
+      if (currentUser.email == null || currentUser.email!.isEmpty) {
+        log('User has no email linked, checking creation time');
+        
+        // Get user metadata
+        final metadata = currentUser.metadata;
+        final creationTime = metadata.creationTime;
+        
+        if (creationTime != null) {
+          // Calculate how long the user has been in this state
+          final now = DateTime.now();
+          final difference = now.difference(creationTime);
+          
+          // If user has been in incomplete registration for more than 1 hour, consider it abandoned
+          if (difference.inHours > 1) {
+            log('User registration incomplete for more than 1 hour, forcing sign out');
+            await _auth.signOut();
+            Get.snackbar('Session Expired', 'Please sign up again to complete your registration');
+            return true;
+          } else {
+            // Check Firestore to see if they've started but not completed registration
+            final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+            
+            if (!userDoc.exists) {
+              // They have phone auth but no Firestore document at all
+              log('User authenticated but no Firestore document exists');
+              return true;
+            } else if (userDoc.exists) {
+              final userData = userDoc.data();
+              // Check if email is missing or empty in Firestore
+              if (userData != null && (userData['email'] == null || userData['email'] == '')) {
+                log('User has Firestore document but incomplete data');
+                return true;
+              }
+            }
+          }
+        }
+      }
+      
+      return false;
+    } catch (e) {
+      log('Error checking incomplete registration: $e');
+      return false;
     }
   }
 }

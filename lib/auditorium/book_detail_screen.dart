@@ -63,29 +63,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   void onBookImageClick() async {
     log("onBookImageClick");
-    final purchased = await isBookPurchased(widget.id);
-    setState(() {
-      isPurchased = purchased;
-    });
-    if (purchased) {
+   
       Navigator.of(context).push(MaterialPageRoute(
-        builder: (context) => BookPdfViewer(pdfUrl: widget.bookUrl),
+        builder: (context) => BookPdfViewer(pdfUrl: widget.bookUrl, bookName: widget.title),
       ));
-    } else {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Purchase Required'),
-          content: const Text('You need to buy this book before viewing it.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
+    
   }
 
   @override
@@ -131,7 +113,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   child: Container(
                     decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20.r)),
-                    height: 230.h, // Responsive height
+                    height: 0.3.sh,
+                    width: 0.6.sw, // Responsive height
                     child: CachedNetworkImage(
                       fit: BoxFit.cover,
                       imageUrl: widget.image,
@@ -167,14 +150,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                           SizedBox(width: 8.w), // Responsive spacing
                         ],
                       ),
-                      SizedBox(height: 8.h), // Responsive spacing
-                      const Text(
-                        'In Stock',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      // SizedBox(height: 8.h), // Responsive spacing
+                      // const Text(
+                      //   'In Stock',
+                      //   style: TextStyle(
+                      //     color: Colors.green,
+                      //     fontWeight: FontWeight.bold,
+                      //   ),
+                      // ),
                       SizedBox(height: 16.h), // Responsive spacing
                       Text(
                         'Category: Literature & Fictions',
@@ -233,7 +216,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             Align(
               alignment: Alignment.bottomRight,
               child: Container(
-                width: 0.5.sw, // Responsive width
+                width: 0.42.sw, // Responsive width
                 decoration: BoxDecoration(
                   gradient: AppColors.primaryButtonGradient,
                   borderRadius:
@@ -280,24 +263,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             SizedBox(height: 16.h), // Responsive spacing
 
             // Price Section
-            Row(
-              children: [
-                Text(
-                  'New Price: ',
-                  style: TextStyle(
-                    fontSize: 14.sp, // Responsive font size
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  '${widget.price}\$',
-                  style: TextStyle(
-                    fontSize: 14.sp, // Responsive font size
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ),
+            // Row(
+            //   children: [
+            //     Text(
+            //       'New Price: ',
+            //       style: TextStyle(
+            //         fontSize: 14.sp, // Responsive font size
+            //         fontWeight: FontWeight.bold,
+            //       ),
+            //     ),
+            //     Text(
+            //       '${widget.price}\$',
+            //       style: TextStyle(
+            //         fontSize: 14.sp, // Responsive font size
+            //         color: Colors.black,
+            //       ),
+            //     ),
+            //   ],
+            // ),
             SizedBox(height: 24.h), // Responsive spacing
 
             // Add to Cart Button
@@ -312,11 +295,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ),
                 child: ElevatedButton(
                   onPressed: () {
-                    if (isPurchased) {
+                
                       onBookImageClick();
-                    } else {
-                      AuditoriumController.addToCart(widget.id);
-                    }
+                    
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
@@ -329,16 +310,17 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.add_shopping_cart,
-                        size: 20.r, // Responsive icon size
-                        color: Colors.white,
-                      ),
+                      // Icon(
+                      //   Icons.add_shopping_cart,
+                      //   size: 20.r, // Responsive icon size
+                      //   color: Colors.white,
+                      // ),
                       SizedBox(width: 10.w), // Responsive spacing
                       Text(
-                        isPurchased ? "View Book" : 'Add to Cart',
+                       "View Book" ,
                         style: TextStyle(
-                          fontSize: 12.sp, // Responsive font size
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold, // Responsive font size
                           color: Colors.white,
                         ),
                       ),

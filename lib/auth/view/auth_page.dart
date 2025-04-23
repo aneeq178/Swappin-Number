@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
+import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/common/admin_nav_bar.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
@@ -56,20 +57,38 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
         await user.reload();
         log('User reloaded: ${user.uid}');
         
+        // Check for stale/abandoned registrations
+        final isIncompleteRegistration = await authController.checkIncompleteRegistration();
+        
+        if (isIncompleteRegistration) {
+          log('Found incomplete registration, user will be redirected or signed out');
+          return;
+        }
+        
+        // Check if the user has a proper email (not just phone auth)
+        if (user.email == null || user.email!.isEmpty) {
+          log('User has no email linked, likely incomplete signup');
+          
+          // Check if the user exists in Firestore with proper data
+          final userDoc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+              
+          if (!userDoc.exists || (userDoc.exists && (userDoc.data()?['email'] == null || userDoc.data()?['email'] == ''))) {
+            log('User document does not exist or incomplete in Firestore, redirecting to CreateAccount');
+            
+            // If the user has not completed registration, redirect to CreateAccount
+            // We'll do this in the build method to avoid navigation during async operation
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              Get.offAll(() => const CreateAccount());
+            });
+            return;
+          }
+        }
+        
         // Verify the token is still valid
         await user.getIdToken(true);
-        
-        // Check if user exists in Firestore
-        final userDoc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-            
-        // If user doesn't exist in Firestore, force sign out
-        if (!userDoc.exists) {
-          log('User exists in auth but not in Firestore, signing out');
-          await FirebaseAuth.instance.signOut();
-        }
         
         // Force UI update
         if (mounted) setState(() {});
@@ -97,6 +116,24 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
                   if (user != null) {
                     await user.reload();
                     log('User data refreshed on auth page build');
+                    
+                    // Check if the user has email linked - if not, they need to complete account setup
+                    if (user.email == null || user.email!.isEmpty) {
+                      log('User authenticated but has no email, checking Firestore');
+                      
+                      // Check if user exists in Firestore with complete data
+                      final userDoc = await FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(user.uid)
+                          .get();
+                          
+                      if (!userDoc.exists || (userDoc.exists && (userDoc.data()?['email'] == null || userDoc.data()?['email'] == ''))) {
+                        log('Detected user with incomplete registration, redirecting to CreateAccount');
+                        // User authenticated with phone but hasn't completed registration
+                        Get.offAll(() => const CreateAccount());
+                        return;
+                      }
+                    }
                   }
                 } catch (e) {
                   log('Error reloading user data: $e');
@@ -109,7 +146,13 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
               if (user != null && user.email == 'admin@admin.com') {
                 return const AdminNavBar();
               } else if (user != null) {
-                return const CustomNavBar();
+                // Only show main navigation if user has email linked or complete account
+                if (user.email != null && user.email!.isNotEmpty) {
+                  return const CustomNavBar();
+                } else {
+                  // Show loading while we check Firestore in the microtask
+                  return Center(child: CustomLoadingIndicator(size: 25.w));
+                }
               }
             } else {
               return const OnBoardingScreens();

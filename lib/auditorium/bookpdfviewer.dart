@@ -3,8 +3,9 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 class BookPdfViewer extends StatelessWidget {
   final String pdfUrl;
+  final String bookName;
 
-  const BookPdfViewer({required this.pdfUrl, super.key});
+  const BookPdfViewer({required this.pdfUrl, required this.bookName, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +13,7 @@ class BookPdfViewer extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PDF Viewer'),
+        title: Text(bookName),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {

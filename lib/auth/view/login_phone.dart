@@ -23,8 +23,8 @@ class LoginPhoneScreen extends StatefulWidget {
 
 class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   final TextEditingController _controller = TextEditingController();
-  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'PK');
-  String _phoneNumber = '+92';
+  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'US');
+  String _phoneNumber = '+1';
   final String _phone = '';
   final authController = Get.put(AuthController());
   @override
@@ -233,7 +233,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                           controller: _controller,
                           decoration: InputDecoration(
                             border: InputBorder.none,
-                            hintText: '3122278737',
+                            hintText: '4151234567',
                             hintStyle: TextStyle(
                               fontSize: 14.sp,
                             ),
