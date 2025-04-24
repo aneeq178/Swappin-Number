@@ -72,6 +72,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
 
     try {
       String regeneratedLetter = await chatController.sendMessageGPT(
+        hasAccountData: widget.accounts.isNotEmpty,
         name: widget.name,
         accountNumber: widget.accountNumber,
         creditReport: widget.natureOfDispute,

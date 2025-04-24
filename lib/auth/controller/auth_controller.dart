@@ -263,7 +263,7 @@ class AuthController extends GetxController {
       // Check if the user exists in Firestore
       final userDocs = await _firestore
           .collection('users')
-          .where('phoneNumber', isEqualTo: fullPhoneNumber)
+          .where('phoneNumber', isEqualTo: phoneNumber)
           .get();
           
       // If user does not exist, show an error message and return
@@ -410,7 +410,7 @@ class AuthController extends GetxController {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('registration_started');
 
-      (context, 'Account created and linked successfully!');
+      Get.snackbar('Success', 'Account created successfully!');
       Get.offAll(const CustomNavBar());
     } on FirebaseAuthException catch (e) {
       Navigator.pop(context);

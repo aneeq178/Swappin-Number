@@ -219,6 +219,7 @@ and make user to extract a persons name not a bank name.
   }
 
   Future<String> sendMessageGPT({
+    required bool hasAccountData,
     required String name,
     required String accountNumber,
     required String creditReport,
@@ -675,8 +676,9 @@ and make user to extract a persons name not a bank name.
 //there are 20 account numbers in the credit report you must fetch them all
     // Construct GPT prompt
     String message = "";
-
-    if (accounts.isNotEmpty) {
+    // log(creditReport);
+    log(accounts.first['accountNumber']);
+    if (hasAccountData && accounts.first['accountNumber'] != null) {
       message = '''
 You are a legal assistant tasked with generating a formal credit dispute letter.  
 *IMPORTANT:*  
@@ -845,7 +847,7 @@ Never Start with your limitations or with formals explaining the user what to do
         ),
         data: {
           "model": 'gpt-4o',
-          'max_tokens': 7000,
+          'max_tokens': 15000,
           "temperature": 0,
           "messages": [
             {

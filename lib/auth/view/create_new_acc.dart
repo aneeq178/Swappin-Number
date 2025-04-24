@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/constants/colors.dart';
+import 'package:swappin_numbers/profile/view/privacy_policy.dart';
+import 'package:swappin_numbers/profile/view/terms_and_conditions.dart';
 
 import 'login_phone.dart';
 
@@ -192,6 +194,7 @@ class _CreateAccountState extends State<CreateAccount> {
                                         recognizer: TapGestureRecognizer()
                                           ..onTap = () {
                                             // Navigate to Terms & Condition page
+                                            Navigator.push(context, MaterialPageRoute(builder: (context)=>TermsOfService()));
                                           },
                                       ),
                                       const TextSpan(
@@ -210,7 +213,8 @@ class _CreateAccountState extends State<CreateAccount> {
                                         ),
                                         recognizer: TapGestureRecognizer()
                                           ..onTap = () {
-                                            // Navigate to Privacy Policy page
+                                            // Naviganav=te to Privacy Policy page
+                                            Navigator.push(context, MaterialPageRoute(builder: (context)=>PrivacyPolicyScreen()));
                                           },
                                       ),
                                     ],

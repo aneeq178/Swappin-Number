@@ -304,12 +304,14 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
   }
 
   void _generateLetter() async {
-    // Form validation
-    for (var account in accounts) {
-      if (account['creditorName']!.text.isEmpty ||
-          account['accountNumber']!.text.isEmpty) {
-        Get.snackbar("Error", "Please fill all required fields");
-        return;
+    // Form validation - skip if credit report data exists
+    if (AppData.shared.rawTextList.isEmpty || AppData.shared.rawTextList.toString().trim() == '[]') {
+      for (var account in accounts) {
+        if (account['creditorName']!.text.isEmpty ||
+            account['accountNumber']!.text.isEmpty) {
+          Get.snackbar("Error", "Please fill all required fields");
+          return;
+        }
       }
     }
 
@@ -321,16 +323,57 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
           'creditorName': account['creditorName']!.text,
           'accountNumber': account['accountNumber']!.text,
           'disputeReason': account['selectedAccountType'] ?? '',
-          'FCRA': account['selectedFCRASection']!,
-          'Metro2': account['selectedMetro2Section']!,
-          'CivilCase': account['selectedCivilCaseLaw']!,
-          'demand': account['selectedDemands']!,
+          'FCRA': account['selectedFCRASection'] ?? '',
+          'Metro2': account['selectedMetro2Section'] ?? '',
+          'CivilCase': account['selectedCivilCaseLaw'] ?? '',
+          'demand': account['selectedDemands'] ?? '',
         };
       }).toList();
 
+      log("Account details: $accountDetails");
+      log("First creditor name: '${accountDetails.first['creditorName']}'");
+      log("First account number: '${accountDetails.first['accountNumber']}'");
+      
+      // Improved check for non-empty account data
+      bool hasAccountData = false;
+      for (var account in accountDetails) {
+        if (account['creditorName'].toString().trim().isNotEmpty || 
+            account['accountNumber'].toString().trim().isNotEmpty) {
+          hasAccountData = true;
+          break;
+        }
+      }
+      
+      log("Has account data: $hasAccountData");
+
+      // Get default values for the letter
+      String nameToUse = '';
+      String accountNumberToUse = '';
+      String disputeReasonToUse = '';
+      String fcraToUse = '';
+      String demandToUse = '';
+      String civilCaseToUse = '';
+      String metro2ToUse = '';
+      
+      if (hasAccountData) {
+        var firstAccount = accountDetails.firstWhere(
+            (account) => account['creditorName'].toString().trim().isNotEmpty || 
+                         account['accountNumber'].toString().trim().isNotEmpty,
+            orElse: () => accountDetails.first);
+            
+        nameToUse = firstAccount['creditorName'];
+        accountNumberToUse = firstAccount['accountNumber'];
+        disputeReasonToUse = firstAccount['disputeReason'];
+        fcraToUse = firstAccount['FCRA'];
+        demandToUse = firstAccount['demand'];
+        civilCaseToUse = firstAccount['CivilCase'];
+        metro2ToUse = firstAccount['Metro2'];
+      }
+
       final generatedLetter = await chatController.sendMessageGPT(
-        name: '',
-        accountNumber: '',
+        hasAccountData: hasAccountData,
+        name: nameToUse,
+        accountNumber: accountNumberToUse,
         accounts: accountDetails,
         creditReport: AppData.shared.rawTextList.toString(),
         address: '',
@@ -345,22 +388,22 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
         MaterialPageRoute(
           builder: (context) => CreditDisputeLetterScreen(
             accounts: accountDetails,
-            name: accountDetails.first['creditorName']!,
-            accountNumber: accountDetails.first['accountNumber']!,
+            name: nameToUse,
+            accountNumber: accountNumberToUse,
             bankName: '',
             address: '',
             zipCode: '',
             emailAddress: '',
-            disputeReason: accountDetails.first['disputeReason']!,
+            disputeReason: disputeReasonToUse,
             natureOfDispute: AppData.shared.rawTextList.toString(),
             otherReason: '',
             date:
                 "${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}",
             letter: generatedLetter,
-            FCRA: accountDetails.first['FCRA']!,
-            demand: accountDetails.first['demand']!,
-            CivilCase: accountDetails.first['CivilCase']!,
-            Metro2: accountDetails.first['Metro2']!,
+            FCRA: fcraToUse,
+            demand: demandToUse,
+            CivilCase: civilCaseToUse,
+            Metro2: metro2ToUse,
           ),
         ),
       );
@@ -393,6 +436,29 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
                         TextStyle(fontSize: 24.sp, color: const Color(0xFF425D9F))),
               ),
               SizedBox(height: 24.h),
+              // Add notification about direct generation
+              if (AppData.shared.rawTextList.isNotEmpty && AppData.shared.rawTextList.toString() != '[]')
+                Container(
+                  padding: EdgeInsets.all(12.r),
+                  margin: EdgeInsets.only(bottom: 16.h),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info, color: Colors.blue),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          'Credit report data detected. You can generate a dispute directly without adding account details.',
+                          style: TextStyle(fontSize: 14.sp),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
