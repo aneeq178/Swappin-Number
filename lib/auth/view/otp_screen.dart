@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:swappin_numbers/auth/view/login_phone.dart';
+import 'package:swappin_numbers/auth/view/signup.dart';
 
 import '../controller/auth_controller.dart';
 
@@ -34,35 +36,71 @@ class _OtpScreenState extends State<OtpScreen> {
     ScreenUtil.init(context,
         designSize: const Size(375, 812)); // Adjust for screen responsiveness
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Enter OTP'),
-      ),
-      body: Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Please enter the 6-digit OTP code sent to your phone',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16.sp),
-            ),
-            SizedBox(height: 40.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(6, (index) => _buildOtpBox(index)),
-            ),
-            SizedBox(height: 40.h),
-            ElevatedButton(
-              onPressed: () {
-                String otp = otpValues.join('');
-                authController.verifyOTP(otp, widget.login);
-                print('Entered OTP: $otp');
-              },
-              child: const Text('Verify OTP'),
-            )
-          ],
+    return WillPopScope(
+      // Prevent back navigation that might allow bypassing OTP verification
+      onWillPop: () async {
+        // Show dialog asking if user wants to cancel authentication
+        bool shouldPop = await showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Cancel Authentication?'),
+            content: const Text('Are you sure you want to cancel the OTP verification?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('No'),
+              ),
+              TextButton(
+                onPressed: () {
+                  // Navigate to appropriate screen based on login flag
+                  if (widget.login) {
+                    // Go back to phone login screen
+                    Get.off(() => const LoginPhoneScreen());
+                  } else {
+                    // Go back to signup screen
+                    Get.off(() => const SignUpScreen());
+                  }
+                },
+                child: const Text('Yes'),
+              ),
+            ],
+          ),
+        ) ?? false;
+        return shouldPop;
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Enter OTP'),
+        ),
+        body: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Please enter the 6-digit OTP code sent to your phone',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16.sp),
+              ),
+              SizedBox(height: 40.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(6, (index) => _buildOtpBox(index)),
+              ),
+              SizedBox(height: 40.h),
+              ElevatedButton(
+                onPressed: () {
+                  String otp = otpValues.join('');
+                  if (otp.length == 6) {
+                    authController.verifyOTP(otp, widget.login);
+                  } else {
+                    Get.snackbar('Error', 'Please enter a valid 6-digit OTP');
+                  }
+                },
+                child: const Text('Verify OTP'),
+              )
+            ],
+          ),
         ),
       ),
     );

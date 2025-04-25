@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swappin_numbers/auth/view/create_new_acc.dart';
+import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
@@ -109,13 +110,13 @@ class AuthController extends GetxController {
       // First check if user with this phone number already exists
       final userDocs = await _firestore
           .collection('users')
-          .where('phoneNumber', isEqualTo: phonecode + phonenumber)
+          .where('phoneNumber', isEqualTo: phonenumber)
           .get();
           
       // If user already exists, redirect to login
       if (userDocs.docs.isNotEmpty) {
         Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
-        Get.to(const OtpScreen(login: true));
+        Get.to(() => const LoginPhoneScreen());
         return;
       }
       
@@ -126,25 +127,33 @@ class AuthController extends GetxController {
         verificationCompleted: (PhoneAuthCredential credential) async {
           log('Verification completed with credential: $credential');
           try {
+            // First sign in with the credential
             await _auth.signInWithCredential(credential);
             log('User signed in automatically.');
             
-            // Store registration start time in SharedPreferences
+            // Check if user exists in Firestore and direct accordingly
+            final userDocs = await _firestore
+                .collection('users')
+                .where('phoneNumber', isEqualTo: phonenumber)
+                .get();
+                
+            // If this is an existing user trying to sign up again
+            if (userDocs.docs.isNotEmpty) {
+              Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+              // Sign out from the current session
+              await _auth.signOut();
+              // Redirect to login screen
+              Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
+              return;
+            }
+            
+            // For new users, continue with registration
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('registration_started', DateTime.now().toIso8601String());
             
-            // Check if user exists in Firestore and direct accordingly
-            final userDoc = await _firestore
-                .collection('users')
-                .doc(_auth.currentUser!.uid)
-                .get();
-            
-            if (userDoc.exists) {
-              Get.snackbar('Success', 'Logged in automatically');
-              Get.offAll(const CustomNavBar());
-            } else {
-              Get.to(const CreateAccount());
-            }
+            // Since we already checked if the user exists in the Firestore collection before,
+            // we can assume this is a new user registration
+            Get.to(() => const CreateAccount());
           } catch (e) {
             log('Automatic sign-in failed: $e');
             Get.snackbar('Error', 'Automatic sign-in failed: $e');
@@ -230,14 +239,10 @@ class AuthController extends GetxController {
         } else {
           // Signup flow
           if (userDoc.exists) {
-            // User already exists, redirect to home
-            Get.snackbar('Success', 'Logged in successfully');
-            
-            // Force refresh the profile controller to load the correct user data
-            final profileController = Get.find<ProfileController>();
-            await profileController.fetchUser();
-            
-            Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
+            // User already exists, redirect to login
+            Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+            await _auth.signOut();
+            Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
           } else {
             // New user, go to create account
             Get.snackbar('Success', 'Phone number verified successfully');
@@ -266,9 +271,10 @@ class AuthController extends GetxController {
           .where('phoneNumber', isEqualTo: phoneNumber)
           .get();
           
-      // If user does not exist, show an error message and return
+      // If user does not exist, show an error message and redirect to signup
       if (userDocs.docs.isEmpty) {
         Get.snackbar('Account Not Found', 'No account found with this phone number. Please sign up first.');
+        Get.to(() => const SignUpScreen());
         return;
       }
       
@@ -288,20 +294,31 @@ class AuthController extends GetxController {
         Get.snackbar('Registration Incomplete', 'Please complete your account setup by adding an email and password');
         this.phoneCode.value = phoneCode;
         this.phoneNumber.value = phoneNumber;
-        
-        // Proceed with verification to let them complete registration
-        // The AuthPage will detect this and redirect to CreateAccount
       }
       
-      // Proceed with the phone authentication flow
+      // Proceed with the phone authentication flow - always require OTP
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhoneNumber,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
           try {
             await _auth.signInWithCredential(credential);
-            Get.snackbar('Success', 'Logged in automatically');
-            Get.offAll(const CustomNavBar());
+            
+            // Even with automatic verification, ensure user exists in database
+            final user = _auth.currentUser;
+            if (user != null) {
+              final userDoc = await _firestore.collection('users').doc(user.uid).get();
+              
+              if (userDoc.exists) {
+                Get.snackbar('Success', 'Logged in automatically');
+                Get.offAll(() => const CustomNavBar());
+              } else {
+                // User authenticated but no Firestore record exists
+                Get.snackbar('Error', 'Account information missing. Please sign up first.');
+                await _auth.signOut();
+                Get.offAll(() => const SignUpScreen());
+              }
+            }
           } catch (e) {
             log('Automatic login failed: $e');
             Get.snackbar('Error', 'Automatic login failed: $e');
@@ -316,7 +333,7 @@ class AuthController extends GetxController {
           this.phoneCode.value = phoneCode;
           this.phoneNumber.value = phoneNumber;
           Get.snackbar('OTP Sent', 'Please check your phone for the OTP');
-          Get.to(const OtpScreen(login: true));
+          Get.to(() => const OtpScreen(login: true));
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           this.verificationId.value = verificationId;
