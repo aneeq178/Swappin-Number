@@ -440,28 +440,85 @@ class AuthController extends GetxController {
       Get.snackbar("Error", "Email and password cannot be empty.");
       return;
     }
-
     try {
       // Reset Firebase Auth completely
       await _resetFirebaseAuth();
-    
-      UserCredential userCredential = await FirebaseAuth.instance
+      await _auth
           .signInWithEmailAndPassword(email: email, password: password);
+      log('Login successful for email: $email');
 
-      // Force refresh profile data
-      final profileController = Get.find<ProfileController>();
-      await profileController.fetchUser();
-      
-      if (userCredential.user != null &&
-          userCredential.user!.email == 'admin@admin.com') {
-        Get.offAll(() => const AdminNavBar());
-      } else {
-        Get.offAll(() => const CustomNavBar());
+      try {
+        log('Fetching user data...');
+        DocumentSnapshot userDoc = await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .get();
+
+        if (userDoc.exists) {
+          log('User document exists, mapping data...');
+          UserModel userModel =
+              UserModel.fromMap(userDoc.data() as Map<String, dynamic>);
+          log('User model created: ${userModel.toString()}');
+          Get.offAll(() => const CustomNavBar());
+        } else {
+          log('User document does not exist for UID: ${_auth.currentUser!.uid}');
+          Get.snackbar('Error', 'User data not found. Please contact support.');
+          await _auth.signOut();
+        }
+      } catch (e) {
+        log('Error fetching user data: $e');
+        Get.snackbar('Error',
+            'Something went wrong while fetching your data. Please try again.');
+        await _auth.signOut();
       }
-
-      Get.snackbar("Success", "Logged in successfully.");
+    } on FirebaseAuthException catch (e) {
+      log('FirebaseAuthException on login: ${e.code} - ${e.message}');
+      if (e.code == 'INVALID_LOGIN_CREDENTIALS' ||
+          e.code == 'invalid-credential' ||
+          e.code == 'user-not-found' ||
+          e.code == 'wrong-password') {
+        Get.snackbar('Error', 'Invalid email or password.');
+      } else {
+        Get.snackbar('Error', e.message ?? 'An error occurred during login.');
+      }
     } catch (e) {
-      Get.snackbar("Error", "Failed to log in: $e");
+      log('Unexpected error during login: $e');
+      Get.snackbar('Error', 'Unexpected error during login. Please try again.');
+    }
+  }
+
+  /// Send password reset email to the user who forgot their password
+  Future<void> forgotPassword(String email) async {
+    if (email.isEmpty) {
+      Get.snackbar("Error", "Email cannot be empty.");
+      return;
+    }
+
+    // Email pattern validation
+    bool isEmailValid =
+        RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
+    if (!isEmailValid) {
+      Get.snackbar("Error", "Please enter a valid email address.");
+      return;
+    }
+
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+      Get.snackbar(
+        'Success',
+        'Password reset email sent. Please check your inbox.',
+        backgroundColor: Colors.green.withOpacity(0.3),
+        colorText: Colors.white,
+        duration: const Duration(seconds: 5),
+      );
+    } catch (e) {
+      log('Error sending password reset email: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to send password reset email. Please try again.',
+        backgroundColor: Colors.red.withOpacity(0.3),
+        colorText: Colors.white,
+      );
     }
   }
 

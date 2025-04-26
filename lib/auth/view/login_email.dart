@@ -18,8 +18,80 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
   final emailController = TextEditingController();
   final passController = TextEditingController();
   bool _passwordVisible = false;
+  final TextEditingController _forgotPasswordEmailController = TextEditingController();
 
   final authController = Get.put(AuthController());
+  
+  // Show forgot password dialog
+  void _showForgotPasswordDialog() {
+    _forgotPasswordEmailController.text = emailController.text;
+    
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text(
+            "Forgot Password",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Enter your email address and we'll send you a link to reset your password.",
+                style: TextStyle(fontSize: 14),
+              ),
+              SizedBox(height: 16.h),
+              TextField(
+                controller: _forgotPasswordEmailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: "Email",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8.0.r),
+                  ),
+                  prefixIcon: const Icon(Icons.email_outlined),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                authController.forgotPassword(_forgotPasswordEmailController.text);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryButtonColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.0.r),
+                ),
+              ),
+              child: const Text(
+                "Send Reset Link",
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _forgotPasswordEmailController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,7 +179,29 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
                 ),
               ),
             ),
-            SizedBox(height: 24.h),
+            // Add Forgot Password button
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _showForgotPasswordDialog,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(50, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  alignment: Alignment.centerRight,
+                ),
+                child: Text(
+                  "Forgot Password?",
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: AppColors.primaryButtonColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 16.h),
             SizedBox(
               width: double.infinity,
               height: 52.h,
