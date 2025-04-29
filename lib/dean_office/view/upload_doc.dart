@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
+import 'package:swappin_numbers/dean_office/controller/dispute_controller.dart';
 import '../../constants/colors.dart';
 import '../model/post_grid_model.dart';
 import 'package:get/get_connect/http/src/multipart/form_data.dart'
@@ -36,16 +37,16 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
 
   Future<void> _pickFiles() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
     );
 
-    if (result != null) {
-      for (var file in result.files) {
-        setState(() {
-          files.add(UploadFile(file: file));
-        });
-        _uploadFile(file);
-      }
+    if (result != null && result.files.isNotEmpty) {
+      setState(() {
+        files.clear(); // Only keep one file at a time for simplicity
+        files.add(UploadFile(file: result.files.first));
+        _selectedFile = File(result.files.first.path!);
+      });
     }
   }
 
@@ -94,58 +95,73 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   }
 
   Future<void> _sendDisputeLetter() async {
-    if (_disputeText == null || _disputeText!.isEmpty) {
-      setState(() {
-        _responseMessage = 'Please enter dispute title and description.';
-      });
+    if (_titleController.text.isEmpty || _descriptionController.text.isEmpty) {
+      Get.snackbar(
+        "Error", 
+        "Please enter both dispute title and description.",
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
+    if (_selectedFile == null) {
+      Get.snackbar(
+        "Error", 
+        "Please upload a PDF document for your dispute.",
+        snackPosition: SnackPosition.BOTTOM,
+      );
       return;
     }
 
     setState(() {
       _isLoading = true;
-      _responseMessage = null;
     });
 
-    final url = Uri.parse('https://api.postgrid.com/print-mail/v1/letters');
-    final headers = {
-      'x-api-key': 'test_sk_nJeyXTtoYFq6dcfTCk3zxT',
-      'Content-Type': 'multipart/form-data'
-    };
+    try {
+      // Create the letter content
+      final letterContent = 'Dear Credit Bureau,\n\n'
+          '${_titleController.text}\n\n${_descriptionController.text}\n\nSincerely,\nJohn Doe';
+      
+      // Use DisputeController to create a new dispute with the uploaded PDF
+      final disputeController = Get.put(DisputeController());
+      final success = await disputeController.createDispute(
+        _titleController.text,
+        _descriptionController.text,
+        letterContent,
+        uploadedPdfFile: _selectedFile,
+      );
 
-    final request = http.MultipartRequest('POST', url);
-    request.headers.addAll(headers);
-
-    request.fields['metadata[test]'] = 'test';
-    request.fields['to'] = "contact_wrgRQUZnoB9hFBAnzZvCzU";
-    request.fields['from'] = 'contact_4sT9zpLTbmTA5Et5xAsbDc';
-
-    // Add the generated PDF file
-    final generatedFile = await _generatePdf(_disputeText!);
-    request.files
-        .add(await http.MultipartFile.fromPath('pdf', generatedFile.path));
-
-    final response = await request.send();
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final responseData = await response.stream.bytesToString();
-      final json = jsonDecode(responseData);
-      final postGridResponse = PostGridResponse.fromJson(json);
-
+      if (success) {
+        Get.snackbar(
+          "Success",
+          "Dispute submitted for review",
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        
+        // Clear form fields
+        _titleController.clear();
+        _descriptionController.clear();
+        setState(() {
+          files.clear();
+          _selectedFile = null;
+        });
+      } else {
+        Get.snackbar(
+          "Error",
+          "Failed to submit dispute. Please try again.",
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      log('Error submitting dispute: $e');
+      Get.snackbar(
+        "Error",
+        "An error occurred: $e",
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
       setState(() {
         _isLoading = false;
-
-        Get.snackbar("Success",
-            "Dispute sent successfully. Status: ${postGridResponse.status}");
-      });
-    } else {
-      final responseBody = await response.stream.bytesToString();
-      log('Failed with status code: ${response.statusCode}');
-      log('Response body: $responseBody');
-      setState(() {
-        _isLoading = false;
-
-        Get.snackbar("Success",
-            "Failed to send dispute. Status code: ${response.statusCode}");
       });
     }
   }

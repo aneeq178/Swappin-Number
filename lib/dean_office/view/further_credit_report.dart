@@ -4,6 +4,7 @@ import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/write_dispute.dart';
+import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 
 class FurtherCreditReport extends StatefulWidget {
   const FurtherCreditReport({super.key});
@@ -367,6 +368,46 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                         backgroundColor: Colors.white,
                         child: Icon(
                           Icons.arrow_outward_rounded,
+                          size: 15.r,
+                        ))
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 16.h),
+
+            // Add a new button for viewing disputes
+            Container(
+              width: 0.5.sw,
+              decoration: BoxDecoration(
+                  gradient: AppColors.primaryButtonGradient,
+                  borderRadius: BorderRadius.circular(100.r)),
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (context) {
+                      return UserDisputesScreen();
+                    },
+                  ));
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.withOpacity(0),
+                  elevation: 0,
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 15.w, vertical: 0.h),
+                ),
+                child: Row(
+                  children: [
+                    Text('My Disputes',
+                        style: TextStyle(fontSize: 12.sp, color: Colors.white)),
+                    SizedBox(
+                      width: 10.w,
+                    ),
+                    CircleAvatar(
+                        radius: 10.r,
+                        backgroundColor: Colors.white,
+                        child: Icon(
+                          Icons.format_list_bulleted,
                           size: 15.r,
                         ))
                   ],

@@ -16,6 +16,11 @@ import 'package:swappin_numbers/profile/view/account_deletion_screen.dart';
 import 'package:swappin_numbers/profile/view/blocked_users_screen.dart';
 import 'package:swappin_numbers/profile/view/support_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:swappin_numbers/admin/admin_content_management_screen.dart';
+import 'package:swappin_numbers/admin/edit_book_screen.dart';
+import 'package:swappin_numbers/admin/edit_course_screen.dart';
+import 'package:swappin_numbers/admin/admin_disputes_screen.dart';
+import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 
 // App theme colors
 class AppColors {
@@ -138,6 +143,11 @@ class MyApp extends StatelessWidget {
               GetPage(name: '/blocked-users', page: () => const BlockedUsersScreen()),
               GetPage(name: '/account-deletion', page: () => const AccountDeletionScreen()),
               GetPage(name: '/support', page: () => const SupportScreen()),
+              GetPage(name: '/admin/content-management', page: () => const AdminContentManagementScreen()),
+              GetPage(name: '/admin/edit-book', page: () => const EditBookScreen()),
+              GetPage(name: '/admin/edit-course', page: () => const EditCourseScreen()),
+              GetPage(name: '/admin/disputes', page: () => const AdminDisputesScreen()),
+              GetPage(name: '/user/disputes', page: () => UserDisputesScreen()),
             ],
             home: const AuthPage());
       },

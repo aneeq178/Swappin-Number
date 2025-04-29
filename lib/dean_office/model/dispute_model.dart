@@ -1,0 +1,117 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum DisputeStatus { pending, approved, rejected }
+
+class DisputeModel {
+  final String id;
+  final String userId;
+  final String userName;
+  final String userAvatar;
+  final String title;
+  final String description;
+  final String letterContent;
+  final Timestamp createdAt;
+  final DisputeStatus status;
+  final String? adminComment;
+  final Timestamp? reviewedAt;
+  final String? reviewedBy;
+  final String? pdfUrl;
+  final String? postGridResponse;
+
+  DisputeModel({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.userAvatar,
+    required this.title,
+    required this.description,
+    required this.letterContent,
+    required this.createdAt,
+    this.status = DisputeStatus.pending,
+    this.adminComment,
+    this.reviewedAt,
+    this.reviewedBy,
+    this.pdfUrl,
+    this.postGridResponse,
+  });
+
+  // Convert DisputeModel to Map for Firestore
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'userId': userId,
+      'userName': userName,
+      'userAvatar': userAvatar,
+      'title': title,
+      'description': description,
+      'letterContent': letterContent,
+      'createdAt': createdAt,
+      'status': status.toString().split('.').last,
+      'adminComment': adminComment,
+      'reviewedAt': reviewedAt,
+      'reviewedBy': reviewedBy,
+      'pdfUrl': pdfUrl,
+      'postGridResponse': postGridResponse,
+    };
+  }
+
+  // Create DisputeModel from Firestore data
+  factory DisputeModel.fromMap(Map<String, dynamic> map) {
+    return DisputeModel(
+      id: map['id'] ?? '',
+      userId: map['userId'] ?? '',
+      userName: map['userName'] ?? '',
+      userAvatar: map['userAvatar'] ?? '',
+      title: map['title'] ?? '',
+      description: map['description'] ?? '',
+      letterContent: map['letterContent'] ?? '',
+      createdAt: map['createdAt'] ?? Timestamp.now(),
+      status: map['status'] != null
+          ? DisputeStatus.values.firstWhere(
+              (e) => e.toString().split('.').last == map['status'],
+              orElse: () => DisputeStatus.pending,
+            )
+          : DisputeStatus.pending,
+      adminComment: map['adminComment'],
+      reviewedAt: map['reviewedAt'],
+      reviewedBy: map['reviewedBy'],
+      pdfUrl: map['pdfUrl'],
+      postGridResponse: map['postGridResponse'],
+    );
+  }
+
+  // Create a copy with updated fields
+  DisputeModel copyWith({
+    String? id,
+    String? userId,
+    String? userName,
+    String? userAvatar,
+    String? title,
+    String? description,
+    String? letterContent,
+    Timestamp? createdAt,
+    DisputeStatus? status,
+    String? adminComment,
+    Timestamp? reviewedAt,
+    String? reviewedBy,
+    String? pdfUrl,
+    String? postGridResponse,
+  }) {
+    return DisputeModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userAvatar: userAvatar ?? this.userAvatar,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      letterContent: letterContent ?? this.letterContent,
+      createdAt: createdAt ?? this.createdAt,
+      status: status ?? this.status,
+      adminComment: adminComment ?? this.adminComment,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      reviewedBy: reviewedBy ?? this.reviewedBy,
+      pdfUrl: pdfUrl ?? this.pdfUrl,
+      postGridResponse: postGridResponse ?? this.postGridResponse,
+    );
+  }
+} 

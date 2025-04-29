@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
+import 'package:swappin_numbers/admin/admin_content_management_screen.dart';
 import 'package:swappin_numbers/admin/upload_book_screen.dart';
 import 'package:swappin_numbers/admin/upload_course_screen.dart';
 import 'package:swappin_numbers/ai_buddy/view/chat_screen.dart';
@@ -85,6 +86,14 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
               title: const Text('Upload'),
               onTap: () {},
             ),
+            ListTile(
+              leading: const Icon(Icons.manage_accounts),
+              title: const Text('Manage Content'),
+              onTap: () {
+                Navigator.pop(context); // Close the drawer
+                Get.to(() => const AdminContentManagementScreen());
+              },
+            ),
             const Spacer(),
             ListTile(
               leading: const Icon(Icons.logout),
@@ -152,6 +161,28 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                   ),
                   child: Text(
                     'UPload Course',
+                    style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 40),
+              Container(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Get.to(() => const AdminContentManagementScreen());
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    minimumSize: Size(double.infinity, 50.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.0.r),
+                    ),
+                  ),
+                  child: Text(
+                    'Manage Content',
                     style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w700,
