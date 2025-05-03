@@ -19,6 +19,7 @@ import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dar
 import 'package:swappin_numbers/frat_houuse/view/posts_feed.dart';
 import 'package:swappin_numbers/profile/view/profile_detail_screen.dart';
 import 'package:swappin_numbers/stripe/view/subscription_screen.dart';
+import '../../constants/colors.dart';
 import '../../dean_office/view/user_disputes_screen.dart';
 import '../controller/profile_controller.dart';
 import 'privacy_policy.dart';
@@ -68,7 +69,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Swappin Number'),
+        title:  Text('Swappin Number',
+            style: TextStyle(
+              color: AppColors.primaryButtonColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 18.sp,
+            )),
       ),
       body: Obx(() {
         if (profileController.isLoading.value) {
@@ -197,32 +203,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           trailing: Icon(Icons.arrow_forward_ios),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => UserDisputesScreen(),
-                          ));
-                        },
-                        child: const ListTile(
-                          leading: Icon(Icons.admin_panel_settings),
-                          title: Text('View Disputes',
-                              style: TextStyle(color: Colors.black54)),
-                          trailing: Icon(Icons.arrow_forward_ios),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => AdminNavBar(),
-                          ));
-                        },
-                        child: const ListTile(
-                          leading: Icon(Icons.add_shopping_cart),
-                          title: Text('Admin',
-                              style: TextStyle(color: Colors.black54)),
-                          trailing: Icon(Icons.arrow_forward_ios),
-                        ),
-                      ),
+                      // GestureDetector(
+                      //   onTap: () {
+                      //     Navigator.of(context).push(MaterialPageRoute(
+                      //       builder: (context) => UserDisputesScreen(),
+                      //     ));
+                      //   },
+                      //   child: const ListTile(
+                      //     leading: Icon(Icons.admin_panel_settings),
+                      //     title: Text('View Disputes',
+                      //         style: TextStyle(color: Colors.black54)),
+                      //     trailing: Icon(Icons.arrow_forward_ios),
+                      //   ),
+                      // ),
+                      // GestureDetector(
+                      //   onTap: () {
+                      //     Navigator.of(context).push(MaterialPageRoute(
+                      //       builder: (context) => AdminNavBar(),
+                      //     ));
+                      //   },
+                      //   child: const ListTile(
+                      //     leading: Icon(Icons.add_shopping_cart),
+                      //     title: Text('Admin',
+                      //         style: TextStyle(color: Colors.black54)),
+                      //     trailing: Icon(Icons.arrow_forward_ios),
+                        // ),
+                      // ),
                       GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(MaterialPageRoute(

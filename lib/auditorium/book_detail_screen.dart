@@ -317,6 +317,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                       // ),
                       SizedBox(width: 10.w), // Responsive spacing
                       Text(
+                        
                        "View Book" ,
                         style: TextStyle(
                           fontSize: 16.sp,
@@ -324,11 +325,15 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                           color: Colors.white,
                         ),
                       ),
+
                     ],
+                    
                   ),
                 ),
               ),
             ),
+                      SizedBox(height: 30.h), // Responsive spacing
+
           ],
         ),
       ),

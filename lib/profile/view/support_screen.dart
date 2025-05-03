@@ -21,7 +21,7 @@ class SupportScreen extends StatelessWidget {
       Get.snackbar(
         'Error',
         'Could not launch email client',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     }
   }
@@ -38,7 +38,7 @@ class SupportScreen extends StatelessWidget {
       Get.snackbar(
         'Error',
         'Could not launch phone app',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     }
   }

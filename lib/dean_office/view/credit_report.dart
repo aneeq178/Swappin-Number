@@ -37,10 +37,11 @@ class _CreditReportScreenState extends State<CreditReportScreen> {
         title: Text(
           'Credit Report',
           style: TextStyle(
-            fontSize: 28.sp,
+            fontSize: 18.sp,
             fontWeight: FontWeight.w700,
           ),
         ),
+                                
         centerTitle: true,
       ),
       body: SingleChildScrollView(

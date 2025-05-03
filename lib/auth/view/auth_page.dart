@@ -143,7 +143,8 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
               log('User is signed in with UID: ${user?.uid}');
               log('User email: ${user?.email}');
 
-              if (user != null && user.email == 'admin@admin.com') {
+              // Check for admin user first
+              if (user != null && user.email != null && user.email == 'admin@admin.com') {
                 return const AdminNavBar();
               } else if (user != null) {
                 // Only show main navigation if user has email linked or complete account

@@ -278,7 +278,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
       Get.snackbar(
         'Error',
         'Please provide a comment for the user',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -296,20 +296,20 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         Get.snackbar(
           'Success',
           'Dispute approved and sent to PostGrid',
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       } else {
         Get.snackbar(
           'Error',
           'Failed to approve dispute',
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       }
     } catch (e) {
       Get.snackbar(
         'Error',
         'An error occurred: $e',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     } finally {
       if (mounted) {
@@ -323,7 +323,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
       Get.snackbar(
         'Error',
         'Please provide a reason for rejection',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -341,20 +341,20 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         Get.snackbar(
           'Success',
           'Dispute rejected',
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       } else {
         Get.snackbar(
           'Error',
           'Failed to reject dispute',
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       }
     } catch (e) {
       Get.snackbar(
         'Error',
         'An error occurred: $e',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     } finally {
       if (mounted) {
@@ -489,29 +489,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   ),
                   
                   SizedBox(height: 16.h),
-                  Text(
-                    'Letter Content',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(16.w),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                    child: Text(
-                      widget.dispute.letterContent,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                  ),
+                 
                   
                   SizedBox(height: 24.h),
                   
@@ -555,7 +533,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                       controller: _commentController,
                       decoration: InputDecoration(
                         labelText: 'Comment for the user',
-                        hintText: 'Provide feedback or reason for approval/rejection',
+                        // hintText: 'Provide feedback or reason for approval/rejection',
+
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8.r),
                         ),

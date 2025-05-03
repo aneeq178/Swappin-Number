@@ -146,7 +146,7 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Signup to Crdit to see your reports',
+                      'Signup to Smart Credit to see your report',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.grey,

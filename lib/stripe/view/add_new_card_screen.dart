@@ -329,7 +329,7 @@ class _AddNewCardPageState extends State<AddNewCardPage> {
         'subscriptionId': subscriptionId,
       };
 
-      if (widget.amount > 900 && widget.annualWithCourses == true) {
+      if (widget.amount > 800 && widget.annualWithCourses == true) {
         updatedFields['isSubscribedWithCourses'] = true;
       }
 

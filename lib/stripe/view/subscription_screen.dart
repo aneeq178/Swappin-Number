@@ -91,40 +91,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ),
               SizedBox(height: 20.h),
               isAllInclusive ? buildAllInclusivePackage() : Container(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      // Privacy policy action
-                    },
-                    child: Text(
-                      "Privacy Policy",
-                      style: TextStyle(
-                          fontSize: 10.sp, color: AppColors.neutralText),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      // Terms of use action
-                    },
-                    child: Text(
-                      "Terms of Use",
-                      style: TextStyle(
-                          fontSize: 10.sp, color: AppColors.neutralText),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5.r),
-                child: Text(
-                  'Lorem ipsum dolor sit amet consectetur. Posuere tellus egestas id consequat pulvinar adipiscing. Ac a morbi proin vitae. Pretium eget sed ac sed dolor diam iaculis. Ac a morbi proin vitae. Pretium eget sed ac sed dolor diam iaculis.',
-                  style:
-                      TextStyle(fontSize: 10.sp, color: AppColors.neutralText),
-                  textAlign: TextAlign.justify,
-                ),
-              ),
+             
+                
               SizedBox(height: 40.h),
               SizedBox(
                 height: 48.h,
@@ -149,7 +117,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 20.h),
+              SizedBox(height: 40.h),
             ],
           ),
         ),
@@ -205,15 +173,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
               "Dispute and remove public records, such as judgments and liens."),
           SizedBox(height: 20.h),
           Text(
-            "Monthly Payment: \$89.99 (sign-up fee waived)",
+            "Monthly Payment: \$97.00 (sign-up fee waived)",
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
           ),
+          SizedBox(height: 10.h),
           Text(
-            "Annual Payment: \$647 (40% off)",
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
-          ),
-          Text(
-            "Annual Payment Including Courses: \$997",
+            "Annual Payment: \$870",
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
           ),
         ],
@@ -264,14 +229,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
             children: [
               ListTile(
                 title: Text(
-                  "Monthly Payment: \$89.99",
+                  "Monthly Payment: \$97.00",
                   style: TextStyle(fontSize: 14.sp),
                 ),
                 onTap: () {
                   Navigator.pop(context);
                   Get.to(const AddNewCardPage(
                     Ebook: false,
-                    amount: 89.99,
+                    amount: 97,
                     annual: false,
                     annualWithCourses: false,
                     occurrences: 11,
@@ -279,33 +244,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   // navigateToPaymentScreen("Monthly Payment: \$89.99");
                 },
               ),
+              
               ListTile(
                 title: Text(
-                  "Annual Payment: \$647",
+                  "Annual Payment Including Courses: \$870",
                   style: TextStyle(fontSize: 14.sp),
                 ),
                 onTap: () {
                   Navigator.pop(context);
                   Get.to(const AddNewCardPage(
                     Ebook: false,
-                    amount: 647,
-                    annual: true,
-                    annualWithCourses: false,
-                    occurrences: 10,
-                  ));
-                  // navigateToPaymentScreen("Annual Payment: \$647");
-                },
-              ),
-              ListTile(
-                title: Text(
-                  "Annual Payment Including Courses: \$997",
-                  style: TextStyle(fontSize: 14.sp),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Get.to(const AddNewCardPage(
-                    Ebook: false,
-                    amount: 997,
+                    amount: 870,
                     annual: true,
                     annualWithCourses: true,
                     occurrences: 10,

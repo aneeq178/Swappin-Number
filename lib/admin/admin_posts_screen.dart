@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:swappin_numbers/admin/controllers/admin_controller.dart';
 import 'package:swappin_numbers/auth/model/User_model.dart';
 import 'package:swappin_numbers/constants/colors.dart';
@@ -76,16 +77,7 @@ class _PostsFeedState extends State<AdminPostsFeed> {
                 color: AppColors.primaryButtonColor,
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.stacked_line_chart),
-              title: const Text('Stats'),
-              onTap: () {},
-            ),
-            ListTile(
-              leading: const Icon(Icons.upload),
-              title: const Text('Upload'),
-              onTap: () {},
-            ),
+           
             const Spacer(),
             ListTile(
               leading: const Icon(Icons.logout),
@@ -103,18 +95,18 @@ class _PostsFeedState extends State<AdminPostsFeed> {
               : SingleChildScrollView(
                   child: Column(
                     children: [
-                      SizedBox(
-                        height: 0.83.sh,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(16.0),
-                          itemCount: snapshot.data?.length,
-                          itemBuilder: (context, index) {
-                            return ActivityPost(
-                              postModel: snapshot.data![index],
-                            );
-                          },
-                        ),
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.all(16.sp),
+                        itemCount: snapshot.data?.length,
+                        itemBuilder: (context, index) {
+                          return ActivityPost(
+                            postModel: snapshot.data![index],
+                          );
+                        },
                       ),
+                      SizedBox(height: 20.h),
                     ],
                   ),
                 );
@@ -177,6 +169,11 @@ class _ActivityPostState extends State<ActivityPost> {
               const SizedBox(height: 16),
               Text(
                 widget.postModel.content,
+                style: const TextStyle(fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                "Posted on: ${DateFormat('MM/dd/yy').format(widget.postModel.createdAt.toDate())}",
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 16),

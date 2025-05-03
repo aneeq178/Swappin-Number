@@ -29,6 +29,7 @@ class CreditDisputeLetterScreen extends StatefulWidget {
   final String Metro2;
   final String CivilCase;
   final String demand;
+  final bool hasAccountData;
   final List<Map<String, dynamic>> accounts;
   const CreditDisputeLetterScreen({super.key, 
     required this.letter, // Required as a parameter
@@ -47,6 +48,7 @@ class CreditDisputeLetterScreen extends StatefulWidget {
     required this.CivilCase,
     required this.demand,
     required this.accounts,
+    required this.hasAccountData,
   });
 
   @override
@@ -72,7 +74,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
 
     try {
       String regeneratedLetter = await chatController.sendMessageGPT(
-        hasAccountData: widget.accounts.isNotEmpty,
+        hasAccountData: widget.hasAccountData,
         name: widget.name,
         accountNumber: widget.accountNumber,
         creditReport: widget.natureOfDispute,

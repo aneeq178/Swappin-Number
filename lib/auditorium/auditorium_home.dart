@@ -149,7 +149,8 @@ class _AuditoriumState extends State<Auditorium> {
                       Navigator.pop(context); // Close the dialog
                     },
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.primaryButtonColor),
+                      side:
+                          const BorderSide(color: AppColors.primaryButtonColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
                       ),
@@ -205,22 +206,25 @@ class _AuditoriumState extends State<Auditorium> {
                         //         : "",
                         //   ),
                         // ),
-                        SizedBox(width: 10.w),
+                        SizedBox(width: 10.w, height: 10.h,),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Swappin number',
-                              style: TextStyle(
-                                color: AppColors.primaryButtonColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15.sp,
+                            Padding(
+                              padding: EdgeInsets.only(top: 10.h),
+                              child: Text(
+                                'Swappin Number',
+                                style: TextStyle(
+                                  color: AppColors.primaryButtonColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18.sp,
+                                ),
                               ),
                             ),
                             // Text(
                             //   postsContoller.currentUser.value!.name,
                             //   style: TextStyle(
-                            //     color: Colors.black,
+                            //     color: Colors.black, 
                             //     fontSize: 14.sp,
                             //     fontWeight: FontWeight.bold,
                             //   ),
@@ -231,17 +235,7 @@ class _AuditoriumState extends State<Auditorium> {
                     ),
                   ),
                   SizedBox(width: 10.w),
-                  IconButton(
-                    icon: const Icon(Icons.shopping_cart),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => MyCartScreen(UserId: userId),
-                        ),
-                      );
-                    },
-                    color: Colors.black,
-                  ),
+                 
                 ],
               ),
               SizedBox(height: 10.h),
@@ -346,8 +340,18 @@ class _AuditoriumState extends State<Auditorium> {
                             child: CachedNetworkImage(
                               imageUrl: course.thumbnailUrl,
                               fit: BoxFit.cover,
-                              errorWidget: (context, url, error) =>
-                                  const Icon(Icons.error),
+                              placeholder: (context, url) => Container(
+                                color: Colors.grey[300],
+                                // child: Center(
+                                //   // child: CircularProgressIndicator(),
+                                // ),
+                              ),
+                              errorWidget: (context, url, error) => Container(
+                                color: Colors.grey[300],
+                                child: Icon(Icons.error_outline, color: Colors.red),
+                              ),
+                              maxHeightDiskCache: 300,
+                              memCacheHeight: 300,
                             ),
                           ),
                         ),
@@ -417,7 +421,7 @@ class PopularSearchCard extends StatelessWidget {
           return Container(
             padding: EdgeInsets.all(20.w),
             height: 0.3.sh,
-            width: 1.sw,
+            width: 0.5.sw,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -493,7 +497,19 @@ class PopularSearchCard extends StatelessWidget {
               height: 140.h,
               child: CachedNetworkImage(
                 imageUrl: image,
-                errorWidget: (context, url, error) => const Icon(Icons.error),
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  color: Colors.grey[300],
+                  // child: Center(
+                  //   child: CircularProgressIndicator(),
+                  // ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  color: Colors.grey[300],
+                  child: Icon(Icons.error_outline, color: Colors.red),
+                ),
+                maxHeightDiskCache: 300,
+                memCacheHeight: 300,
               ),
             ),
           ),
@@ -508,7 +524,16 @@ class PopularSearchCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () {
                       // showBottomSheetWithOptions(context, id);
-                      Get.to(MyCartScreen(UserId: userId));
+                      Get.to(BookDetailScreen(
+                        id: id,
+                        title: title,
+                        author: author,
+                        price: price,
+                        image: image,
+                        description: description,
+                        bookUrl: bookUrl,
+                        userId: userId,
+                      ));
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.pieChartOrange,
@@ -526,19 +551,19 @@ class PopularSearchCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.all(10.w),
-                  child: Text(
-                    '${price.toString()}  \$ ',
-                    style:
-                        TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w),
-                  child: Text(
-                    "Title: $title",
-                    style:
-                        TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+                  child: SizedBox(
+                    width: 100.w,
+                    child: Text(
+                      "Title: $title",
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ),
                 Padding(

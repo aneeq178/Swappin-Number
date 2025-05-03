@@ -99,7 +99,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       Get.snackbar(
         "Error", 
         "Please enter both dispute title and description.",
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -108,7 +108,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       Get.snackbar(
         "Error", 
         "Please upload a PDF document for your dispute.",
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
       return;
     }
@@ -135,7 +135,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         Get.snackbar(
           "Success",
           "Dispute submitted for review",
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
         
         // Clear form fields
@@ -149,7 +149,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         Get.snackbar(
           "Error",
           "Failed to submit dispute. Please try again.",
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       }
     } catch (e) {
@@ -157,7 +157,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       Get.snackbar(
         "Error",
         "An error occurred: $e",
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
       );
     } finally {
       setState(() {

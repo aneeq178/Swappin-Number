@@ -188,7 +188,7 @@ class ProfileController extends GetxController {
       return downloadURL;
     } catch (e) {
       Get.snackbar('Error', 'Failed to upload image.',
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
       log(e.toString());
       return null;
     } finally {
@@ -205,7 +205,7 @@ class ProfileController extends GetxController {
       // Consider handling success in the UI layer
     } catch (e) {
       Get.snackbar('Error', 'Failed to send password reset email.',
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
       log(e.toString());
     } finally {
       isLoading.value = false;

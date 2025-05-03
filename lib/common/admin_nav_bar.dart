@@ -51,24 +51,24 @@ class _AdminNavBarState extends State<AdminNavBar> {
               'assets/images/message.png',
               width: 24.w,
               height: 24.h,
-              color: _page == 1 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 0 ? AppColors.primaryButtonColor : Colors.black,
             ),
             label: 'Content',
             labelStyle: TextStyle(
               fontSize: 10.sp,
-              color: _page == 1 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 0 ? AppColors.primaryButtonColor : Colors.black,
             ),
           ),
           CurvedNavigationBarItem(
             child: Icon(
               Icons.description_outlined,
               size: 24.h,
-              color: _page == 2 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 1 ? AppColors.primaryButtonColor : Colors.black,
             ),
             label: 'Disputes',
             labelStyle: TextStyle(
               fontSize: 10.sp,
-              color: _page == 2 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 1 ? AppColors.primaryButtonColor : Colors.black,
             ),
           ),
           CurvedNavigationBarItem(
@@ -76,12 +76,12 @@ class _AdminNavBarState extends State<AdminNavBar> {
               'assets/images/frat.png',
               width: 24.w,
               height: 24.h,
-              color: _page == 3 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 2 ? AppColors.primaryButtonColor : Colors.black,
             ),
             label: 'Posts',
             labelStyle: TextStyle(
               fontSize: 10.sp,
-              color: _page == 3 ? AppColors.primaryButtonColor : Colors.black,
+              color: _page == 2 ? AppColors.primaryButtonColor : Colors.black,
             ),
           ),
         ],

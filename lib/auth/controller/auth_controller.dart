@@ -20,6 +20,7 @@ import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import '../../common/admin_nav_bar.dart';
 import '../../common/custom_loading_indicator.dart';
 import '../model/User_model.dart';
+import '../view/auth_page.dart';
 
 class AuthController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -265,36 +266,36 @@ class AuthController extends GetxController {
       // Reset Firebase Auth completely 
       await _resetFirebaseAuth();
       
-      // Check if the user exists in Firestore
-      final userDocs = await _firestore
-          .collection('users')
-          .where('phoneNumber', isEqualTo: phoneNumber)
-          .get();
+      // // Check if the user exists in Firestore
+      // final userDocs = await _firestore
+      //     .collection('users')
+      //     .where('phoneNumber', isEqualTo: phoneNumber)
+      //     .get();
           
-      // If user does not exist, show an error message and redirect to signup
-      if (userDocs.docs.isEmpty) {
-        Get.snackbar('Account Not Found', 'No account found with this phone number. Please sign up first.');
-        Get.to(() => const SignUpScreen());
-        return;
-      }
+      // // If user does not exist, show an error message and redirect to signup
+      // if (userDocs.docs.isEmpty) {
+      //   Get.snackbar('Account Not Found', 'No account found with this phone number. Please sign up first.');
+      //   Get.to(() => const SignUpScreen());
+      //   return;
+      // }
       
-      // Check if the user exists but has incomplete registration
-      bool hasIncompleteRegistration = false;
-      for (final doc in userDocs.docs) {
-        final userData = doc.data();
-        if (userData['email'] == null || userData['email'] == '') {
-          hasIncompleteRegistration = true;
-          break;
-        }
-      }
+      // // Check if the user exists but has incomplete registration
+      // bool hasIncompleteRegistration = false;
+      // for (final doc in userDocs.docs) {
+      //   final userData = doc.data();
+      //   if (userData['email'] == null || userData['email'] == '') {
+      //     hasIncompleteRegistration = true;
+      //     break;
+      //   }
+      // }
       
-      if (hasIncompleteRegistration) {
-        // User exists but registration is incomplete
-        log('Found user with incomplete registration');
-        Get.snackbar('Registration Incomplete', 'Please complete your account setup by adding an email and password');
-        this.phoneCode.value = phoneCode;
-        this.phoneNumber.value = phoneNumber;
-      }
+      // if (hasIncompleteRegistration) {
+      //   // User exists but registration is incomplete
+      //   log('Found user with incomplete registration');
+      //   Get.snackbar('Registration Incomplete', 'Please complete your account setup by adding an email and password');
+      //   this.phoneCode.value = phoneCode;
+      //   this.phoneNumber.value = phoneNumber;
+      // }
       
       // Proceed with the phone authentication flow - always require OTP
       await _auth.verifyPhoneNumber(
@@ -459,7 +460,8 @@ class AuthController extends GetxController {
           UserModel userModel =
               UserModel.fromMap(userDoc.data() as Map<String, dynamic>);
           log('User model created: ${userModel.toString()}');
-          Get.offAll(() => const CustomNavBar());
+          Get.snackbar('Success', 'Logged in successfully');
+          Get.offAll(() => const AuthPage());
         } else {
           log('User document does not exist for UID: ${_auth.currentUser!.uid}');
           Get.snackbar('Error', 'User data not found. Please contact support.');

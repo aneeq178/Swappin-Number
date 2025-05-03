@@ -86,10 +86,10 @@ class PostsContoller extends GetxController {
       await _firestore.collection('posts').doc(postId).set(post.toMap());
       Get.back();
       Get.snackbar('Success', 'Post created successfully',
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
     } catch (e) {
       Get.snackbar('Error', 'Failed to create post: $e',
-          snackPosition: SnackPosition.BOTTOM);
+          snackPosition: SnackPosition.TOP);
     }
   }
 

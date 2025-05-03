@@ -691,7 +691,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         ),
         SizedBox(
           width: 1.sw,
-          height: 48.h,
+          height: 50.h,
           child: DropdownButtonFormField<String>(
             value: _genderController.text.isNotEmpty
                 ? _genderController.text
@@ -712,7 +712,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 borderRadius: BorderRadius.circular(8.r),
               ),
               hintText: 'Select Gender',
-              suffixIcon: const Icon(Icons.arrow_drop_down),
+              hintStyle: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w400),
+              // suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
           ),
         ),

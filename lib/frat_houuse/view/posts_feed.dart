@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/model/User_model.dart';
 
 import '../../common/custom_loading_indicator.dart';
+import '../../constants/colors.dart';
 import '../controller/frat_house_controller.dart';
 import '../models/post_model.dart';
 import 'create_post.dart';
@@ -31,10 +32,12 @@ class _PostsFeedState extends State<PostsFeed> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         automaticallyImplyLeading: widget.isAutomaticallyImplyLeading,
-        title: const Text(
-          'The Frat House',
-          style: TextStyle(color: Colors.black),
-        ),
+        title:  Text('The Frat House',
+            style: TextStyle(
+              color: AppColors.primaryButtonColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 18.sp,
+            )),
         actions: [
           // Add Post Button
           Container(
@@ -275,7 +278,8 @@ class _ActivityPostState extends State<ActivityPost> {
                       ),
                     ),
                     // Add popup menu for post options
-                    if (FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
+                    if (FirebaseAuth.instance.currentUser!.uid !=
+                        widget.post.userId)
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert),
                         onSelected: (value) async {
@@ -291,16 +295,20 @@ class _ActivityPostState extends State<ActivityPost> {
                             );
                           } else if (value == 'block') {
                             // Get the moderation controller and block the user
-                            final ModerationController moderationController = Get.find<ModerationController>();
-                            await moderationController.blockUser(widget.post.userId);
+                            final ModerationController moderationController =
+                                Get.find<ModerationController>();
+                            await moderationController
+                                .blockUser(widget.post.userId);
                           }
                         },
-                        itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                        itemBuilder: (BuildContext context) =>
+                            <PopupMenuEntry<String>>[
                           const PopupMenuItem<String>(
                             value: 'report',
                             child: Row(
                               children: [
-                                Icon(Icons.report_problem, color: Colors.orange),
+                                Icon(Icons.report_problem,
+                                    color: Colors.orange),
                                 SizedBox(width: 8),
                                 Text('Report Post'),
                               ],

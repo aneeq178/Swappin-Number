@@ -8,6 +8,9 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/controller/dispute_controller.dart';
 import 'package:swappin_numbers/dean_office/model/dispute_model.dart';
 import 'package:swappin_numbers/dean_office/view/upload_doc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:developer';
 
 class UserDisputesScreen extends StatefulWidget {
   const UserDisputesScreen({super.key});
@@ -289,36 +292,84 @@ class DisputeCard extends StatelessWidget {
                 if (dispute.status == DisputeStatus.approved && dispute.postGridResponse != null) ...[
                   SizedBox(width: 8.w),
                   OutlinedButton.icon(
-                    onPressed: () {
-                      // Show tracking information dialog
+                    onPressed: () async {
+                      // Show tracking information dialog with loading state
+                      final controller = Get.find<DisputeController>();
+                      String statusMessage = 'Loading letter status...';
+                      
                       Get.dialog(
                         AlertDialog(
                           title: Text('Dispute Status'),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Your dispute letter has been sent to credit bureaus.',
-                                style: TextStyle(fontSize: 14.sp),
-                              ),
-                              SizedBox(height: 8.h),
-                              Text(
-                                'Status: Sent via PostGrid',
-                                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
-                              ),
-                              SizedBox(height: 16.h),
-                              Text(
-                                'Typically, credit bureaus may take 30-45 days to review and process disputes.',
-                                style: TextStyle(fontSize: 12.sp, color: Colors.grey[700]),
-                              ),
-                            ],
+                          content: StatefulBuilder(
+                            builder: (context, setState) {
+                              // If letter ID exists, fetch current status
+                              if (dispute.letterId != null) {
+                                controller.getLetterStatus(dispute.letterId!).then((result) {
+                                  if (result.success) {
+                                    setState(() {
+                                      statusMessage = 'Status: ${result.status}';
+                                    });
+                                  } else {
+                                    setState(() {
+                                      statusMessage = 'Unable to retrieve current status';
+                                    });
+                                  }
+                                });
+                              }
+                              
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Your dispute letter has been sent to credit bureaus.',
+                                    style: TextStyle(fontSize: 14.sp),
+                                  ),
+                                  SizedBox(height: 8.h),
+                                  Text(
+                                    statusMessage,
+                                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+                                  ),
+                                  // SizedBox(height: 8.h),
+                                  // if (dispute.letterId != null) Text(
+                                  //   'Letter ID: ${dispute.letterId}',
+                                  //   style: TextStyle(fontSize: 12.sp),
+                                  // ),
+                                  // SizedBox(height: 16.h),
+                                  // Text(
+                                  //   'Typically, credit bureaus may take 30-45 days to review and process disputes.',
+                                  //   style: TextStyle(fontSize: 12.sp, color: Colors.grey[700]),
+                                  // ),
+                                ],
+                              );
+                            }
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Get.back(),
                               child: Text('Close'),
                             ),
+                            // if (dispute.letterId != null) TextButton(
+                            //   onPressed: () async {
+                            //     final controller = Get.find<DisputeController>();
+                            //     final result = await controller.getLetterStatus(dispute.letterId!);
+                            //     if (result.success) {
+                            //       // Get.back();
+                            //       // Get.snackbar(
+                            //       //   'Status Updated', 
+                            //       //   'Current letter status: ${result.status}',
+                            //       //   snackPosition: SnackPosition.TOP
+                            //       // );
+                            //     } else {
+                            //       Get.snackbar(
+                            //         'Error', 
+                            //         'Could not refresh status: ${result.error}',
+                            //         snackPosition: SnackPosition.TOP
+                            //       );
+                            //     }
+                            //   },
+                            //   child: Text('Refresh Status'),
+                            // ),
                           ],
                         ),
                       );

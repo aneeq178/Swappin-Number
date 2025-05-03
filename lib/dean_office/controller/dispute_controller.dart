@@ -192,6 +192,7 @@ class DisputeController extends GetxController {
         'reviewedAt': Timestamp.now(),
         'reviewedBy': currentUserId,
         'postGridResponse': postGridResult.response,
+        'letterId': postGridResult.letterId,
       });
       
       return true;
@@ -284,7 +285,8 @@ class DisputeController extends GetxController {
         return PostGridResult(
           success: true, 
           response: responseData,
-          status: postGridResponse.status
+          status: postGridResponse.status,
+          letterId: postGridResponse.id
         );
       } else {
         final responseBody = await response.stream.bytesToString();
@@ -294,14 +296,16 @@ class DisputeController extends GetxController {
         return PostGridResult(
           success: false,
           response: responseBody,
-          error: 'Failed to send dispute. Status code: ${response.statusCode}'
+          error: 'Failed to send dispute. Status code: ${response.statusCode}',
+          letterId: null
         );
       }
     } catch (e) {
       log('Error sending to PostGrid: $e');
       return PostGridResult(
         success: false,
-        error: e.toString()
+        error: e.toString(),
+        letterId: null
       );
     }
   }
@@ -375,6 +379,50 @@ class DisputeController extends GetxController {
     await file.writeAsBytes(await pdf.save());
     return file;
   }
+
+  // Add this method to check letter status by ID
+  Future<PostGridResult> getLetterStatus(String letterId) async {
+    try {
+      // PostGrid API endpoint and headers
+      final url = Uri.parse('https://api.postgrid.com/print-mail/v1/letters/$letterId');
+      final headers = {
+        'x-api-key': 'test_sk_nJeyXTtoYFq6dcfTCk3zxT',
+      };
+
+      // Send GET request
+      final response = await http.get(url, headers: headers);
+
+      if (response.statusCode == 200) {
+        final responseData = response.body;
+        final json = jsonDecode(responseData);
+        final postGridResponse = PostGridResponse.fromJson(json);
+        
+        return PostGridResult(
+          success: true, 
+          response: responseData,
+          status: postGridResponse.status,
+          letterId: postGridResponse.id
+        );
+      } else {
+        log('Failed to get letter status. Status code: ${response.statusCode}');
+        log('Response body: ${response.body}');
+        
+        return PostGridResult(
+          success: false,
+          response: response.body,
+          error: 'Failed to get letter status. Status code: ${response.statusCode}',
+          letterId: null
+        );
+      }
+    } catch (e) {
+      log('Error getting letter status: $e');
+      return PostGridResult(
+        success: false,
+        error: e.toString(),
+        letterId: null
+      );
+    }
+  }
 }
 
 class PostGridResult {
@@ -382,11 +430,13 @@ class PostGridResult {
   final String? response;
   final String? status;
   final String? error;
+  final String? letterId;
   
   PostGridResult({
     required this.success,
     this.response,
     this.status,
     this.error,
+    this.letterId,
   });
 } 

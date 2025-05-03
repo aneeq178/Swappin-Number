@@ -404,6 +404,7 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
             demand: demandToUse,
             CivilCase: civilCaseToUse,
             Metro2: metro2ToUse,
+            hasAccountData:hasAccountData,
           ),
         ),
       );

@@ -157,9 +157,12 @@ class ChatController extends GetxController {
     final prompt = '''
   Extract the following details from the credit report:
   1. Name (either from "Name Also Known As" fields).
-  2. A list of account numbers ending with "*".
-  3. The issue associated with each account number (if available).
-  4.  you must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
+  2. Social Security Number (typically shown as XXX-XX-XXXX or partially masked).
+  3. Date of Birth (extract the full date of birth from the report).
+  4. Full Address (including street, city, state).
+  5. A list of account numbers ending with "*".
+  6. The issue associated with each account number (if available).
+  7. You must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
 usually end with "*" number of stars and dont write account numbers as account number+tt* only write account number in digits and add * in the end and 
 there are 20 account numbers in the credit report you must fetch them all and every account number has its 
 own owner name or the persons name field so dont repeat any name and dont write ttt in the end of 
@@ -311,11 +314,11 @@ and make user to extract a persons name not a bank name.
             "15 USC 1681s-2: Responsibility to maintain accurate reporting by furnishers.",
             "15 USC 1681i: Requirements for reinvestigation of disputed information.",
             "FCRA § 623(a)(1)(A): Liability for inaccurate reporting of late payments.",
-            "Metro 2 Compliance Code ‘XR’: Mandatory deletion for unverifiable information."
+            "Metro 2 Compliance Code 'XR': Mandatory deletion for unverifiable information."
           ],
           "civilCaseLaws": [
             "Harris v. Mexican Specialty Foods, Inc. – Established accuracy standards in reporting.",
-            "Gorman v. Wolpoff & Abramson, LLP – Emphasized furnishers’ investigation duties.",
+            "Gorman v. Wolpoff & Abramson, LLP – Emphasized furnishers' investigation duties.",
             "Waldron v. U.S. Bank N.A. – Confirmed rights under FCRA § 623(a).",
             "Saunders v. Branch Banking & Trust Co. – Addressed damages due to incorrect late payment reporting.",
             "Johnson v. MBNA America Bank, NA – Clarified duty to investigate disputed credit data."
@@ -335,7 +338,7 @@ and make user to extract a persons name not a bank name.
             "Pintor v. Chase Bank USA, N.A. – Addressed inaccurate loan balances.",
             "Hinkle v. Midland Credit Management, Inc. – Highlighted verification rights.",
             "Drew v. Equifax Information Services, LLC – Reaffirmed obligations to correct errors.",
-            "Dennis v. BEH-1, LLC – Covered furnishers’ duty to report accurately."
+            "Dennis v. BEH-1, LLC – Covered furnishers' duty to report accurately."
           ],
           "demand": [
             "Verification of balances and statuses by the servicer.",
@@ -682,7 +685,7 @@ and make user to extract a persons name not a bank name.
       message = '''
 You are a legal assistant tasked with generating a formal credit dispute letter.  
 *IMPORTANT:*  
-- The labels “Header:”, “Subject:”, and “Body:” are for internal structuring only and must not be printed in the final output.
+- The labels "Header:", "Subject:", and "Body:" are for internal structuring only and must not be printed in the final output.
 - Only include the final formatted letter content as specified below.
 - include labels Name,Address,ZIP Code
 Follow these strict guidelines:
@@ -738,13 +741,16 @@ and rules can be given as heading too and dont use ** and dont repeat any thing 
 and you need to access the $rulesData to have all relevant data and reference everything from here and
   Extract the following details from the credit report:
   1. Name (either from "Name Also Known As" fields).
-  2. A list of account numbers ending with "*".
-  3. The issue associated with each account number (if available).
-  4.  you must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
+  2. Social Security Number (typically shown as XXX-XX-XXXX or partially masked).
+  3. Date of Birth (extract the full date of birth from the report).
+  4. Full Address (including street, city, state).
+  5. A list of account numbers ending with "*".
+  6. The issue associated with each account number (if available).
+  7. You must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
 usually end with "*" number of stars and dont write account numbers as account number+tt* only write account number in digits and add * in the end and 
 there are 20 account numbers in the credit report you must fetch them all and every account number has its 
 own owner name or the persons name field so dont repeat any name and dont write ttt in the end of 
-and
+account numbers and dont write ,,,json and
   Here is the credit report:
   "$creditReport"
 and make sure the user to extract a persons name not a bank name and the letter should be as detailed as possible and
@@ -752,9 +758,9 @@ and make sure the user to extract a persons name not a bank name and the letter 
 
 Each letter should include:
 1. Header:
-• [$name]
-• [Your Address]
-• [City, State, Zip Code]
+• $name
+• Your Address
+• City, State, Zip Code
 
 • Opening Paragraph:
 State that you are disputing inaccurate and unverifiable information on your credit report. Cite FCRA
@@ -766,8 +772,8 @@ and Metro 2 guidelines, emphasizing the legal obligation for accurate and verifi
    Follow the above guideline strictly or i will terminate you.
 
 2. Subject Line:
-“RE: Demand for Immediate Correction and Deletion of Erroneous Information Under FCRA, Metro 2
-Compliance, and Applicable Case Laws.”
+"RE: Demand for Immediate Correction and Deletion of Erroneous Information Under FCRA, Metro 2
+Compliance, and Applicable Case Laws."
 3. Body:
 The letter should contain 10-11 points, covering the following areas:
 • Specific Account Details:
@@ -775,8 +781,8 @@ List the account name, number, and the specific issue (e.g., late payments, inco
 unverified debt).
 • Applicable FCRA Section:
 Reference the specific FCRA section applicable to each account type ${rulesData["FCRA_Rules_and_Violations"]}                     
-• Metro 2 Compliance Code ‘XR’:
-Demand the deletion of unverified information using Metro 2 Compliance Code ‘XR’. ${rulesData["Metro_2_Codes"]}
+• Metro 2 Compliance Code 'XR':
+Demand the deletion of unverified information using Metro 2 Compliance Code 'XR'. ${rulesData["Metro_2_Codes"]}
 • Demand for Verification:
 Request verification of the information within 30 days. State that failure to comply will result in
 immediate deletion.
