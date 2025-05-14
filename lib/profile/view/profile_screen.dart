@@ -216,19 +216,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       //     trailing: Icon(Icons.arrow_forward_ios),
                       //   ),
                       // ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => AdminNavBar(),
-                          ));
-                        },
-                        child: const ListTile(
-                          leading: Icon(Icons.add_shopping_cart),
-                          title: Text('Admin',
-                              style: TextStyle(color: Colors.black54)),
-                          trailing: Icon(Icons.arrow_forward_ios),
-                        ),
-                      ),
+                      // GestureDetector(
+                      //   onTap: () {
+                      //     Navigator.of(context).push(MaterialPageRoute(
+                      //       builder: (context) => AdminNavBar(),
+                      //     ));
+                      //   },
+                      //   child: const ListTile(
+                      //     leading: Icon(Icons.add_shopping_cart),
+                      //     title: Text('Admin',
+                      //         style: TextStyle(color: Colors.black54)),
+                      //     trailing: Icon(Icons.arrow_forward_ios),
+                      //   ),
+                      // ),
                       GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(MaterialPageRoute(
