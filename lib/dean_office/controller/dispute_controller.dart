@@ -87,7 +87,10 @@ class DisputeController extends GetxController {
   }
 
   // Create a new dispute
-  Future<bool> createDispute(String title, String description, String letterContent, {File? uploadedPdfFile}) async {
+  Future<bool> createDispute(String title, String description, String letterContent, {
+    File? uploadedPdfFile,
+    String? bureauAddress,
+  }) async {
     if (currentUserId == null) return false;
     
     try {
@@ -131,6 +134,7 @@ class DisputeController extends GetxController {
         letterContent: letterContent,
         createdAt: Timestamp.now(),
         pdfUrl: pdfUrl,
+        bureauAddress: bureauAddress,
       );
       
       // Save to Firestore
@@ -243,7 +247,90 @@ class DisputeController extends GetxController {
 
       // Add required fields
       request.fields['metadata[test]'] = 'test';
-      request.fields['to'] = "contact_wrgRQUZnoB9hFBAnzZvCzU";
+      
+      // Default recipient if bureau address not specified
+      String defaultRecipient = "contact_wrgRQUZnoB9hFBAnzZvCzU";
+      
+      // If a bureau address is specified, create a new contact for it
+      if (dispute.bureauAddress != null && dispute.bureauAddress!.isNotEmpty) {
+        try {
+          // Parse the bureau address
+          final addressLines = dispute.bureauAddress!.split('\n');
+          if (addressLines.length >= 3) {
+            final contactUrl = Uri.parse('https://api.postgrid.com/print-mail/v1/contacts');
+            
+            // Extract address components
+            final name = addressLines[0].trim();
+            
+            // Parse P.O. Box line for street address
+            final poBoxLine = addressLines[1].trim();
+            
+            // Parse city, state, zip from the third line
+            final cityStateZipLine = addressLines[2].trim();
+            final cityStateZipParts = cityStateZipLine.split(', ');
+            
+            String city = '';
+            String state = '';
+            String zip = '';
+            
+            if (cityStateZipParts.length >= 2) {
+              city = cityStateZipParts[0].trim();
+              final stateZipParts = cityStateZipParts[1].trim().split(' ');
+              
+              if (stateZipParts.length >= 2) {
+                state = stateZipParts[0].trim();
+                zip = stateZipParts[1].trim();
+              }
+            }
+            
+            // Create contact payload
+            final contactPayload = {
+              'firstName': name,
+              'line1': poBoxLine,
+              'city': city,
+              'provinceOrState': state,
+              'postalOrZip': zip,
+              'countryCode': 'US',
+            };
+            
+            // Send request to create contact
+            final contactResponse = await http.post(
+              contactUrl,
+              headers: {
+                'x-api-key': 'test_sk_nJeyXTtoYFq6dcfTCk3zxT',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(contactPayload),
+            );
+            
+            if (contactResponse.statusCode == 200 || contactResponse.statusCode == 201) {
+              final contactData = jsonDecode(contactResponse.body);
+              final contactId = contactData['id'];
+              
+              if (contactId != null) {
+                // Use the newly created contact ID
+                request.fields['to'] = contactId;
+              } else {
+                // Fallback to default recipient
+                request.fields['to'] = defaultRecipient;
+              }
+            } else {
+              log('Failed to create contact. Using default recipient.');
+              request.fields['to'] = defaultRecipient;
+            }
+          } else {
+            log('Invalid bureau address format. Using default recipient.');
+            request.fields['to'] = defaultRecipient;
+          }
+        } catch (e) {
+          log('Error creating contact from bureau address: $e');
+          request.fields['to'] = defaultRecipient;
+        }
+      } else {
+        // No bureau address specified, use default recipient
+        request.fields['to'] = defaultRecipient;
+      }
+      
       request.fields['from'] = 'contact_4sT9zpLTbmTA5Et5xAsbDc';
 
       // Generate a standardized PDF with exact 8.5x11 dimensions regardless of input

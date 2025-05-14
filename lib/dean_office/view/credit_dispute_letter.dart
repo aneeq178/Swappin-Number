@@ -57,14 +57,20 @@ class CreditDisputeLetterScreen extends StatefulWidget {
 }
 
 class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
-  String _generatedLetter = ""; // To store the final letter
+  TextEditingController _letterController = TextEditingController();
   bool _isLoading = false;
   final chatController = Get.put(ChatController());
 
   @override
   void initState() {
     super.initState();
-    _generatedLetter = widget.letter; // Set the initial letter
+    _letterController.text = widget.letter; // Set the initial letter
+  }
+
+  @override
+  void dispose() {
+    _letterController.dispose();
+    super.dispose();
   }
 
   Future<void> _regenerateLetter() async {
@@ -88,7 +94,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
       // String regeneratedLetter =await chatController.extractDetailsWithGPT(widget.natureOfDispute);
 
       setState(() {
-        _generatedLetter = regeneratedLetter;
+        _letterController.text = regeneratedLetter;
       });
     } catch (error) {
       // Handle error, e.g., show a Snackbar with the error message
@@ -121,11 +127,16 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
                         padding: EdgeInsets.all(300.0.r),
                         child: const Center(),
                       )
-                    : Text(
-                        _generatedLetter.isNotEmpty
-                            ? _generatedLetter // Show the generated letter
-                            : widget.letter, // Fallback to the passed letter
+                    : TextField(
+                        controller: _letterController,
+                        maxLines: null, // Allows for unlimited lines
+                        keyboardType: TextInputType.multiline,
                         textAlign: TextAlign.start,
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: 'Your dispute letter will appear here...',
+                        ),
+                        style: TextStyle(fontSize: 14.sp),
                       ),
               ),
               SizedBox(
@@ -284,12 +295,10 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
       marginRight: 36.0,
     );
 
-    // Check content and set fallback if it's empty
-    String content = _generatedLetter.isNotEmpty
-        ? _generatedLetter
-        : widget.letter.isNotEmpty
-            ? widget.letter
-            : "No content available";
+    // Get content from the text controller
+    String content = _letterController.text.isNotEmpty
+        ? _letterController.text
+        : "No content available";
 
     final font = await PdfGoogleFonts.openSansRegular();
     final lines = content.split('\n');

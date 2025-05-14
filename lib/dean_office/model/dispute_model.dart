@@ -18,6 +18,7 @@ class DisputeModel {
   final String? pdfUrl;
   final String? postGridResponse;
   final String? letterId;
+  final String? bureauAddress;
 
   DisputeModel({
     required this.id,
@@ -35,6 +36,7 @@ class DisputeModel {
     this.pdfUrl,
     this.postGridResponse,
     this.letterId,
+    this.bureauAddress,
   });
 
   // Convert DisputeModel to Map for Firestore
@@ -55,6 +57,7 @@ class DisputeModel {
       'pdfUrl': pdfUrl,
       'postGridResponse': postGridResponse,
       'letterId': letterId,
+      'bureauAddress': bureauAddress,
     };
   }
 
@@ -81,6 +84,7 @@ class DisputeModel {
       pdfUrl: map['pdfUrl'],
       postGridResponse: map['postGridResponse'],
       letterId: map['letterId'],
+      bureauAddress: map['bureauAddress'],
     );
   }
 
@@ -101,6 +105,7 @@ class DisputeModel {
     String? pdfUrl,
     String? postGridResponse,
     String? letterId,
+    String? bureauAddress,
   }) {
     return DisputeModel(
       id: id ?? this.id,
@@ -118,6 +123,7 @@ class DisputeModel {
       pdfUrl: pdfUrl ?? this.pdfUrl,
       postGridResponse: postGridResponse ?? this.postGridResponse,
       letterId: letterId ?? this.letterId,
+      bureauAddress: bureauAddress ?? this.bureauAddress,
     );
   }
 } 

@@ -15,7 +15,7 @@ import 'package:swappin_numbers/dean_office/controller/dispute_controller.dart';
 import '../../constants/colors.dart';
 import '../model/post_grid_model.dart';
 import 'package:get/get_connect/http/src/multipart/form_data.dart'
-    as get_form_data; // Alias GetX FormData imports
+    as get_form_data; // Alias GetX FormData import
 
 class UploadDocumentScreen extends StatefulWidget {
   const UploadDocumentScreen({super.key});
@@ -31,9 +31,26 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   File? _selectedFile;
   bool _isLoading = false;
   String? _responseMessage;
+  String? _selectedBureau;
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+
+  // Credit bureau options
+  final List<Map<String, String>> _bureaus = [
+    {
+      'name': 'Equifax',
+      'address': 'Equifax Information Services LLC\nP.O. Box 740256\nAtlanta, GA 30374-0256\nUSA',
+    },
+    {
+      'name': 'Experian',
+      'address': 'Experian\nP.O. Box 4500\nAllen, TX 75013\nUSA',
+    },
+    {
+      'name': 'TransUnion',
+      'address': 'TransUnion Consumer Solutions\nP.O. Box 2000\nChester, PA 19016-2000\nUSA',
+    },
+  ];
 
   Future<void> _pickFiles() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -113,6 +130,15 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       return;
     }
 
+    if (_selectedBureau == null) {
+      Get.snackbar(
+        "Error", 
+        "Please select a credit bureau to send your dispute to.",
+        snackPosition: SnackPosition.TOP,
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -122,6 +148,10 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       final letterContent = 'Dear Credit Bureau,\n\n'
           '${_titleController.text}\n\n${_descriptionController.text}\n\nSincerely,\nJohn Doe';
       
+      // Get the selected bureau address
+      final selectedBureauAddress = _bureaus
+          .firstWhere((bureau) => bureau['name'] == _selectedBureau)['address'];
+      
       // Use DisputeController to create a new dispute with the uploaded PDF
       final disputeController = Get.put(DisputeController());
       final success = await disputeController.createDispute(
@@ -129,6 +159,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         _descriptionController.text,
         letterContent,
         uploadedPdfFile: _selectedFile,
+        bureauAddress: selectedBureauAddress,
       );
 
       if (success) {
@@ -144,8 +175,10 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         setState(() {
           files.clear();
           _selectedFile = null;
+          _selectedBureau = null;
         });
       } else {
+        log("Failed to submit dispute. Please try again. $success");
         Get.snackbar(
           "Error",
           "Failed to submit dispute. Please try again.",
@@ -247,6 +280,66 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
+              Text(
+                'Select Credit Bureau',
+                style: TextStyle(
+                  fontSize: 13.3.sp,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Container(
+                width: 1.sw,
+                height: 50.h,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _selectedBureau,
+                    hint: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      child: Text(
+                        'Select a credit bureau',
+                        style: TextStyle(
+                          fontSize: 13.3.sp,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    isExpanded: true,
+                    padding: EdgeInsets.symmetric(horizontal: 10.w),
+                    items: _bureaus.map((bureau) {
+                      return DropdownMenuItem<String>(
+                        
+                        value: bureau['name'],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              bureau['name']!,
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                           
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedBureau = value;
+                      });
+                    },
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
               GestureDetector(
                 onTap: _pickFiles,
                 child: Container(
@@ -286,27 +379,27 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
-              Row(
-                children: [
-                  Checkbox(
-                    value: true,
-                    onChanged: (value) {},
-                    activeColor: AppColors.primaryButtonColor,
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      // handle T&C and Policy tap
-                    },
-                    child: SizedBox(
-                      width: 0.7.sw,
-                      child: const Text(
-                        'I agree with the Terms & Conditions and Policy',
-                        style: TextStyle(decoration: TextDecoration.underline),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              // Row(
+              //   children: [
+              //     Checkbox(
+              //       value: true,
+              //       onChanged: (value) {},
+              //       activeColor: AppColors.primaryButtonColor,
+              //     ),
+              //     GestureDetector(
+              //       onTap: () {
+              //         // handle T&C and Policy tap
+              //       },
+              //       child: SizedBox(
+              //         width: 0.7.sw,
+              //         child: const Text(
+              //           'I agree with the Terms & Conditions and Policy',
+              //           style: TextStyle(decoration: TextDecoration.underline),
+              //         ),
+              //       ),
+              //     ),
+              //   ],
+              // ),
               SizedBox(height: 16.h),
               SizedBox(
                 width: 1.sw,
