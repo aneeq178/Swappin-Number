@@ -217,12 +217,12 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                             await OCRController().pickAndProcessPdf().then(
                               (value) {
                                 setState(() {
-                                  isLoading = false;
+                                  // isLoading = false;
                                 });
                               },
                             );
                             await AppData.shared.loadFromSharedPreferences();
-                            Get.offAll(const CustomNavBar());
+                            // Get.offAll(const CustomNavBar());
                           } else {
                             _showConfirmationDialog();
                           }

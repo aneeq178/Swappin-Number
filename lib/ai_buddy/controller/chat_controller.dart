@@ -931,6 +931,133 @@ Never Start with your limitations or with formals explaining the user what to do
     }
   }
 
+  // New specialized function for credit report analysis
+  Future<List<Map<String, String>>> analyzeCreditReport(String creditReportText) async {
+    try {
+      final prompt = '''
+Analyze the following credit report and extract all issues that could be disputed. For each issue:
+1. Identify the creditor name
+2. Extract the account number (if available)
+3. Describe the specific issue that can be disputed
+4. Rate the severity of the issue (High, Medium, Low)
+
+Please format your response as a structured JSON array with these fields: 
+- creditor: The name of the creditor or financial institution
+- accountNumber: The account number (if available, or "N/A")
+- issue: A 1-2 sentence description of the specific issue that can be disputed
+- severity: High, Medium, or Low based on impact to credit score
+- recommendation: Brief actionable recommendation for the issue
+
+Focus on extracting clear, actionable issues like:
+- Late payments
+- Collections accounts
+- Charge-offs
+- Inquiries without permission
+- Accounts not belonging to the consumer
+- Incorrect balances or credit limits
+- Accounts reported multiple times
+- Outdated negative information
+- Incorrect personal information
+
+Here is the credit report to analyze:
+"${creditReportText}"
+''';
+
+      final response = await _dio.post(
+        "$BASE_URL/chat/completions",
+        options: Options(
+          headers: {
+            HttpHeaders.authorizationHeader: 'Bearer $API_KEY',
+            HttpHeaders.contentTypeHeader: "application/json",
+          },
+        ),
+        data: {
+          "model": 'gpt-4o',
+          'max_tokens': 4000,
+          "temperature": 0.2,
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a credit analysis specialist who identifies potential issues in credit reports with high accuracy.",
+            },
+            {
+              "role": "user",
+              "content": prompt,
+            }
+          ],
+        },
+      );
+
+      final jsonResponse = response.data;
+      if (jsonResponse['error'] != null) {
+        throw HttpException(jsonResponse['error']["message"]);
+      }
+
+      String gptResponse = jsonResponse["choices"][0]["message"]["content"];
+      log("Raw credit analysis response: $gptResponse");
+      
+      // Parse JSON response
+      List<Map<String, String>> issues = [];
+      
+      try {
+        // Extract JSON part if response includes text before/after JSON
+        final jsonMatch = RegExp(r'\[\s*\{.*\}\s*\]', dotAll: true).firstMatch(gptResponse);
+        if (jsonMatch != null) {
+          gptResponse = jsonMatch.group(0)!;
+        }
+
+        // Parse JSON array
+        final List<dynamic> parsedJson = json.decode(gptResponse);
+        
+        for (var item in parsedJson) {
+          issues.add({
+            'creditor': item['creditor'] ?? 'Unknown Creditor',
+            'accountNumber': item['accountNumber'] ?? 'N/A',
+            'issue': item['issue'] ?? 'No details provided',
+            'severity': item['severity'] ?? 'Unknown',
+            'recommendation': item['recommendation'] ?? ''
+          });
+        }
+      } catch (e) {
+        log("Error parsing credit analysis JSON: $e");
+        // Fallback to regex extraction if JSON parsing fails
+        final issueRegex = RegExp(r'Creditor:?\s*([^,\n]+)[\s,]*(?:Account\s*(?:Number|#)?:?\s*([^,\n]+))?[\s,]*Issue:?\s*([^\n]+)', caseSensitive: false);
+        
+        for (final match in issueRegex.allMatches(gptResponse)) {
+          issues.add({
+            'creditor': match.group(1)?.trim() ?? 'Unknown Creditor',
+            'accountNumber': match.group(2)?.trim() ?? 'N/A',
+            'issue': match.group(3)?.trim() ?? 'No details provided',
+            'severity': 'Unknown',
+            'recommendation': ''
+          });
+        }
+      }
+      
+      // Return at least one issue to prevent errors
+      if (issues.isEmpty) {
+        issues.add({
+          'creditor': 'Credit Report Analysis', 
+          'accountNumber': 'N/A',
+          'issue': 'No specific issues could be identified. Please review your credit report manually or contact customer support.',
+          'severity': 'Unknown',
+          'recommendation': 'Review your credit report carefully for any inaccuracies.'
+        });
+      }
+      
+      return issues;
+    } catch (error) {
+      log("Error analyzing credit report: $error");
+      return [{
+        'creditor': 'Error', 
+        'accountNumber': '', 
+        'issue': 'There was an error analyzing your credit report. Please try again later.',
+        'severity': 'Unknown',
+        'recommendation': 'Try again or contact support if the issue persists.'
+      }];
+    }
+  }
+
   Future<String> sendImageToGPT4Vision({
     required File image,
     required String message,
