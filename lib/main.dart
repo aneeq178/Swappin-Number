@@ -22,6 +22,8 @@ import 'package:swappin_numbers/admin/edit_course_screen.dart';
 import 'package:swappin_numbers/admin/admin_disputes_screen.dart';
 import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 
+import 'dean_office/controller/ocr_controller.dart';
+
 // App theme colors
 class AppColors {
   static const Color primary = Color(0xFF1976D2); // Blue
@@ -85,6 +87,7 @@ void main() async {
   Get.put(ProfileController());
   Get.put(AuthController());
   Get.put(ModerationController());
+  Get.put(OCRController());
 
   await AppData.shared.loadFromSharedPreferences();
   runApp(const MyApp());

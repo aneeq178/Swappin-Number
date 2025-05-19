@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:get/get.dart';
 import 'package:google_ml_kit/google_ml_kit.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,7 @@ import 'package:swappin_numbers/common/app_data.dart';
 class OCRController {
   final picker = ImagePicker();
   List<String> rawTextList = [];
+  Rxn<bool> isLoading = Rxn<bool>(false);
 
   Future<String> performOCR(File imageFile) async {
     final inputImage = InputImage.fromFile(imageFile);
@@ -65,64 +67,131 @@ class OCRController {
     return rows;
   }
 
-  Future<void> pickAndProcessPdf() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
+  Future<bool> pickAndProcessPdf() async {
+    try {
+      // Clear previous results
+      rawTextList = [];
+      transunionScore = null;
+      experianScore = null;
+      equifaxScore = null;
+      
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
 
-    if (result != null && result.files.isNotEmpty) {
-      // Get the selected PDF file
-      File pdfFile = File(result.files.single.path!);
-      await processPdf(pdfFile.path);
+      if (result != null && result.files.isNotEmpty) {
+        // Get the selected PDF file
+        File pdfFile = File(result.files.single.path!);
+        
+        // Check if file is valid and exists
+        if (!await pdfFile.exists()) {
+          print('Selected PDF file does not exist');
+          return false;
+        }
+        
+        // Process the PDF
+        await processPdf(pdfFile.path);
 
-      AppData.shared.rawTextList = rawTextList;
+        // Save extracted text and update app data
+        AppData.shared.rawTextList = rawTextList;
+        await AppData.shared.saveExtractedText();
 
-      AppData.shared.saveExtractedText();
+        // Set a date stamp to indicate successful processing
+        await AppData.saveCurrentDate();
+        
+        // Return success if we have data
+        return rawTextList.isNotEmpty;
+      } else {
+        // User canceled the picker
+        print('File picking canceled by user');
+        return false;
+      }
+    } catch (e) {
+      print('Error in pickAndProcessPdf: $e');
+      return false;
     }
   }
 
   // Function to process the PDF
   Future<void> processPdf(String filePath) async {
-    final pdfDocument = await PdfDocument.openFile(filePath);
-    final pageCount = pdfDocument.pagesCount;
-    String allExtractedText = "";
+    try {
+      final pdfDocument = await PdfDocument.openFile(filePath);
+      final pageCount = pdfDocument.pagesCount;
+      String allExtractedText = "";
 
-    // Process each page in the PDF
-
-    print('PAGE COUNT IS $pageCount');
-    for (int i = 1; i < pageCount; i++) {
-      final page = await pdfDocument.getPage(i);
-
-      // Render the page as raw bytes (Uint8List)
-      final pdfPageImage = await page.render(
-        width: page.width,
-        height: page.height,
-        format: PdfPageImageFormat.png,
-      );
-
-      // Save the raw image bytes to a file
-      final imageFile = await saveImageToFile(pdfPageImage!.bytes, i);
-
-      // Extract text from the saved image file using OCR
-
-      if (i == 1) {
-        await performOCR2(imageFile);
+      print('PDF PAGE COUNT IS $pageCount');
+      
+      // Handle case where PDF has no pages or only one page
+      if (pageCount <= 1) {
+        print('PDF has only one page or is empty');
+        if (pageCount == 1) {
+          final page = await pdfDocument.getPage(1);
+          
+          // Render the page as raw bytes
+          final pdfPageImage = await page.render(
+            width: page.width,
+            height: page.height,
+            format: PdfPageImageFormat.png,
+          );
+          
+          if (pdfPageImage != null) {
+            final imageFile = await saveImageToFile(pdfPageImage.bytes, 1);
+            await performOCR2(imageFile);
+            String extractedText = await performOCR(imageFile);
+            rawTextList.add(extractedText);
+            allExtractedText = extractedText;
+          }
+          
+          await page.close();
+        }
       } else {
-        String extractedText = await performOCR(imageFile);
-        allExtractedText += "Page 1:\n$extractedText\n\n";
+        // Process each page in the PDF
+        for (int i = 1; i <= pageCount; i++) {
+          try {
+            final page = await pdfDocument.getPage(i);
 
-        print(allExtractedText);
+            // Render the page as raw bytes
+            final pdfPageImage = await page.render(
+              width: page.width,
+              height: page.height,
+              format: PdfPageImageFormat.png,
+            );
+
+            if (pdfPageImage != null) {
+              // Save the raw image bytes to a file
+              final imageFile = await saveImageToFile(pdfPageImage.bytes, i);
+
+              // Extract text from the saved image file using OCR
+              if (i == 1) {
+                await performOCR2(imageFile);
+              }
+              
+              String extractedText = await performOCR(imageFile);
+              allExtractedText += "Page $i:\n$extractedText\n\n";
+            }
+
+            await page.close();
+          } catch (e) {
+            print('Error processing page $i: $e');
+          }
+        }
       }
-      String extractedText = await performOCR(imageFile);
-      allExtractedText += "Page 1:\n$extractedText\n\n";
 
-      await page.close();
+      // Update the UI with the extracted text
+      _extractedText = allExtractedText;
+      
+      // Ensure we have at least one text entry
+      if (rawTextList.isEmpty && allExtractedText.isNotEmpty) {
+        rawTextList.add(allExtractedText);
+      }
+      
+      print('Extracted text available: ${rawTextList.isNotEmpty}');
+      
+    } catch (e) {
+      print('Error in processPdf: $e');
+      throw e; // Re-throw to handle in the calling method
     }
-
-    // Update the UI with the extracted text
-
-    _extractedText = allExtractedText;
   }
 
   String _recognizedTextVariables = "";

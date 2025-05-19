@@ -135,115 +135,166 @@ class AdminDisputeCard extends StatelessWidget {
   });
 
   String _formatDate(DateTime dateTime) {
-    return DateFormat('MMM d, yyyy').format(dateTime);
+    return DateFormat('dd MMMM, yyyy').format(dateTime);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Set status display properties based on the dispute status
+    String statusText;
+    Color statusBgColor;
+    Color statusTextColor;
+
+    switch (dispute.status) {
+      case DisputeStatus.pending:
+        statusText = 'Need Review';
+        statusBgColor = const Color(0xFFE5F8ED);
+        statusTextColor = const Color(0xFF4CAF50);
+        break;
+      case DisputeStatus.approved:
+        statusText = 'Approved';
+        statusBgColor = const Color(0xFFE3F2FD);
+        statusTextColor = const Color(0xFF2196F3);
+        break;
+      case DisputeStatus.rejected:
+        statusText = 'Rejected';
+        statusBgColor = const Color(0xFFFFEBEE);
+        statusTextColor = const Color(0xFFE53935);
+        break;
+    }
+
     return Card(
       margin: EdgeInsets.only(bottom: 16.h),
-      elevation: 2,
+      elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.r),
       ),
-      child: InkWell(
-        onTap: () {
-          Get.to(() => DisputeDetailScreen(dispute: dispute));
-        },
-        borderRadius: BorderRadius.circular(12.r),
-        child: Padding(
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundImage: NetworkImage(dispute.userAvatar),
-                    radius: 20.r,
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dispute.userName,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Created on ${_formatDate(dispute.createdAt.toDate())}',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (dispute.status == DisputeStatus.pending)
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 4.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16.r),
-                        border: Border.all(
-                          color: Colors.orange,
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        'Needs Review',
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundImage: NetworkImage(dispute.userAvatar),
+                  radius: 20.r,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dispute.userName,
                         style: TextStyle(
-                          color: Colors.orange,
-                          fontSize: 12.sp,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                ],
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                dispute.title,
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+                      SizedBox(height: 4.h),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            size: 14.r,
+                            color: Colors.blue[300],
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            _formatDate(dispute.createdAt.toDate()),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                dispute.description,
-                style: TextStyle(fontSize: 14.sp),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(height: 16.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton.icon(
-                    onPressed: () {
-                      Get.to(() => DisputeDetailScreen(dispute: dispute));
-                    },
-                    icon: const Icon(Icons.visibility),
-                    label: const Text('View Details'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primaryButtonColor,
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8.w,
+                    vertical: 4.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusBgColor,
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  child: Text(
+                    statusText,
+                    style: TextStyle(
+                      color: statusTextColor,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              dispute.title,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            SizedBox(height: 16.h),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                height: 36.h,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18.r),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF444B8C),
+                      Color(0xFFF36F56),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFF36F56).withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Get.to(() => DisputeDetailScreen(dispute: dispute));
+                  },
+                  icon: Icon(Icons.arrow_forward_ios, color: Colors.white, size: 14.r),
+                  label: Text(
+                    'View Detail',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 6.h,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18.r),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

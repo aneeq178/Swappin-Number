@@ -30,6 +30,7 @@ class DeanOfficeNoActivity extends StatefulWidget {
 class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
   bool isLoading = false;
   final PostsContoller _postsContoller = Get.find<PostsContoller>();
+  final OCRController _ocrController = Get.find<OCRController>();
 
   void _showConfirmationDialog() {
     showDialog(
@@ -108,11 +109,18 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
     );
   }
 
-  // @override
-  // void initState() {
-  //   // TODO: implement initState
-  //   super.initState();
-  // }
+  @override
+  void initState() {
+    // TODO: implement initState
+   isLoading= _ocrController.isLoading.value ?? false;
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _postsContoller.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -210,19 +218,58 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                           if (_postsContoller.currentUser.value!.isSubscribed &
                               _postsContoller
                                   .currentUser.value!.isSubscribedWithCourses) {
+                            
+                            // Set loading state
                             setState(() {
                               isLoading = true;
                             });
-
-                            await OCRController().pickAndProcessPdf().then(
-                              (value) {
-                                setState(() {
-                                  // isLoading = false;
+                            _ocrController.isLoading.value = true;
+                            
+                            try {
+                              // Process the PDF
+                              bool success = await OCRController().pickAndProcessPdf();
+                              
+                              // Reset loading state
+                              setState(() {
+                                isLoading = false;
+                              });
+                              _ocrController.isLoading.value = false;
+                              
+                              // Load the data from shared preferences
+                              await AppData.shared.loadFromSharedPreferences();
+                              
+                              if (success) {
+                                // Navigate to CustomNavBar only if successful
+                                Future.delayed(const Duration(milliseconds: 500), () {
+                                  Get.offAll(() => const CustomNavBar());
                                 });
-                              },
-                            );
-                            await AppData.shared.loadFromSharedPreferences();
-                            // Get.offAll(const CustomNavBar());
+                              } else {
+                                // Show a message if the process failed or was canceled
+                                Get.snackbar(
+                                  'Processing Failed',
+                                  'PDF processing was canceled or no data could be extracted.',
+                                  snackPosition: SnackPosition.TOP,
+                                  backgroundColor: Colors.red[400],
+                                  colorText: Colors.white,
+                                  duration: const Duration(seconds: 3),
+                                );
+                              }
+                            } catch (e) {
+                              // Reset loading state
+                              setState(() {
+                                isLoading = false;
+                              });
+                              
+                              // Show error message
+                              Get.snackbar(
+                                'Error',
+                                'An error occurred while processing the PDF: ${e.toString()}',
+                                snackPosition: SnackPosition.TOP,
+                                backgroundColor: Colors.red,
+                                colorText: Colors.white,
+                              );
+                              print('OCR Error: $e');
+                            }
                           } else {
                             _showConfirmationDialog();
                           }

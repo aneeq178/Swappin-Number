@@ -12,6 +12,7 @@ import 'dart:developer';
 import 'dart:convert';
 import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 import 'package:swappin_numbers/ai_buddy/controller/local_storage_controller.dart';
+import 'package:swappin_numbers/common/nav_bar.dart';
 
 class FurtherCreditReport extends StatefulWidget {
   const FurtherCreditReport({super.key});
@@ -446,6 +447,79 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                                   fontSize: 18.sp,
             )
           ),
+          actions: [
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, color: Colors.grey[700]),
+              onSelected: (value) async {
+                if (value == 'delete_data') {
+                  // Show confirmation dialog
+                  final bool confirm = await showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: const Text('Delete Credit Report Data'),
+                        content: const Text(
+                          'This will permanently delete your current credit report data. You will need to upload a new report after this. Are you sure?'
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            child: const Text('Delete'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.red,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ) ?? false;
+                  
+                  if (confirm) {
+                    // Delete credit report data
+                    await AppData.shared.clearCreditReportData();
+                    
+                    // Also delete the issues data from local storage
+                    try {
+                      final storageController = chatController.localStorageController;
+                      await storageController.prefs?.remove(_issuesStorageKey);
+                      log("Credit report issues data deleted from storage");
+                    } catch (e) {
+                      log("Error removing issues data: $e");
+                    }
+                    
+                    // Show success message
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Credit report data deleted successfully'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                      
+                      // Navigate back to no activity screen
+                      Get.offAll(() => const CustomNavBar());
+                    }
+                  }
+                }
+              },
+              itemBuilder: (BuildContext context) => [
+                const PopupMenuItem<String>(
+                  value: 'delete_data',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete, color: Colors.red),
+                      SizedBox(width: 8),
+                      Text('Delete Credit Report Data'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         backgroundColor: Colors.white,
         scrolledUnderElevation: 0,
         elevation: 0,
@@ -726,20 +800,85 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
             SizedBox(height: 25.h),
 
             Center(
-              child: ElevatedButton.icon(
-                icon: Icon(Icons.edit_document, size: 18.r, color: Colors.white),
-                label: Text('Write Dispute Letter', style: TextStyle(fontSize: 14.sp, color: Colors.white, fontWeight: FontWeight.w600)),
-                onPressed: () {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (context) => DisputeDetailsScreen(),
-                  ));
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryButtonColor,
-                  padding: EdgeInsets.symmetric(horizontal: 25.w, vertical: 12.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
-                  elevation: 2,
-                ),
+              child: Column(
+                children: [
+                  ElevatedButton.icon(
+                    icon: Icon(Icons.edit_document, size: 18.r, color: Colors.white),
+                    label: Text('Write Dispute Letter', style: TextStyle(fontSize: 14.sp, color: Colors.white, fontWeight: FontWeight.w600)),
+                    onPressed: () {
+                      Navigator.of(context).push(MaterialPageRoute(
+                        builder: (context) => DisputeDetailsScreen(),
+                      ));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryButtonColor,
+                      padding: EdgeInsets.symmetric(horizontal: 25.w, vertical: 12.h),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
+                      elevation: 2,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  TextButton.icon(
+                    icon: Icon(Icons.delete_outline, size: 18.r, color: Colors.red),
+                    label: Text('Delete Credit Report Data', style: TextStyle(fontSize: 14.sp, color: Colors.red)),
+                    onPressed: () async {
+                      // Show confirmation dialog
+                      final bool confirm = await showDialog(
+                        context: context,
+                        builder: (BuildContext context) {
+                          return AlertDialog(
+                            title: const Text('Delete Credit Report Data'),
+                            content: const Text(
+                              'This will permanently delete your current credit report data. You will need to upload a new report after this. Are you sure?'
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(false),
+                                child: const Text('Cancel'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(true),
+                                child: const Text('Delete'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.red,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ) ?? false;
+                      
+                      if (confirm) {
+                        // _isLoading = true;
+                        // Delete credit report data
+                        await AppData.shared.clearCreditReportData();
+                        
+                        // Also delete the issues data from local storage
+                        try {
+                          final storageController = chatController.localStorageController;
+                          await storageController.prefs?.remove(_issuesStorageKey);
+                          Get.offAll(() => const CustomNavBar());
+                          log("Credit report issues data deleted from storage");
+                        } catch (e) {
+                          log("Error removing issues data: $e");
+                        }
+                        
+                        // Show success message
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Credit report data deleted successfully'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                          
+                          // Navigate back to no activity screen
+                          Get.offAll(() => const CustomNavBar());
+                        }
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
             SizedBox(height: 20.h),

@@ -83,4 +83,24 @@ class AppData {
     // Save the formatted date in shared preferences
     await prefs.setString('savedDate', formattedDate);
   }
+
+  Future<void> clearCreditReportData() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    // Clear all credit report data
+    await prefs.remove('transunionScore');
+    await prefs.remove('experianScore');
+    await prefs.remove('equifaxScore');
+    await prefs.remove('rawTextList');
+    await prefs.remove('savedDate');
+    
+    // Reset in-memory data
+    transunionScore = null;
+    experianScore = null;
+    equifaxScore = null;
+    rawTextList = [];
+    date = null;
+    
+    print('Credit report data cleared');
+  }
 }
