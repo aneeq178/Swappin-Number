@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 
 import '../frat_houuse/controller/frat_house_controller.dart';
 import 'controller/auditorium_controller.dart';
+
+const String _bookDetailScreenDefaultImageUrl = 'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
 
 class BookDetailScreen extends StatefulWidget {
   final String id;
@@ -118,8 +121,35 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     child: CachedNetworkImage(
                       fit: BoxFit.cover,
                       imageUrl: widget.image,
-                      errorWidget: (context, url, error) =>
-                          Icon(Icons.error, size: 24.r),
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[200],
+                        child: Center(
+                          child: CupertinoActivityIndicator(
+                            color: AppColors.primaryButtonColor,
+                          ),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => 
+                        CachedNetworkImage(
+                          imageUrl: _bookDetailScreenDefaultImageUrl, // Use the constant here
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey[200],
+                            child: Center(
+                              child: CupertinoActivityIndicator(
+                                color: AppColors.primaryButtonColor,
+                              ),
+                            ),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey[300],
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.grey[500],
+                              size: 50.sp,
+                            ),
+                          ),
+                      ),
                     ),
                   ),
                 ),

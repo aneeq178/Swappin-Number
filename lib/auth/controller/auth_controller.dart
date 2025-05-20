@@ -28,6 +28,7 @@ class AuthController extends GetxController {
   var verificationId = ''.obs;
   var phoneCode = ''.obs;
   var phoneNumber = ''.obs;
+  Rxn<bool> isLoading = Rxn<bool>(false);
 
   Widget wrongPassEmail(String erro) {
     return AlertDialog(
@@ -439,6 +440,7 @@ class AuthController extends GetxController {
   Future<void> loginWithEmailAndPassword(String email, String password) async {
     if (email.isEmpty || password.isEmpty) {
       Get.snackbar("Error", "Email and password cannot be empty.");
+      isLoading.value = false;
       return;
     }
     try {
@@ -461,6 +463,7 @@ class AuthController extends GetxController {
               UserModel.fromMap(userDoc.data() as Map<String, dynamic>);
           log('User model created: ${userModel.toString()}');
           Get.snackbar('Success', 'Logged in successfully');
+          isLoading.value = false;
           Get.offAll(() => const AuthPage());
         } else {
           log('User document does not exist for UID: ${_auth.currentUser!.uid}');

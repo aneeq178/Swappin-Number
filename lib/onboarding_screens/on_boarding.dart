@@ -248,14 +248,19 @@ class PositionedBottomContent extends StatelessWidget {
                   left: 135.w,
                   child: Container(
                     width: 120.w,
+                    height: 50.h,
                     decoration: BoxDecoration(
                         gradient: AppColors.primaryButtonGradient,
                         borderRadius: BorderRadius.circular(100.r)),
-                    child: CupertinoButton(
-                      color: AppColors.primaryButtonColor.withOpacity(0),
+                    child: ElevatedButton (
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100.r),
+                        ),
+                      ),
                       // Change color if last page
                       onPressed: onPressed,
-                      borderRadius: BorderRadius.circular(100.r),
                       child: Row(
                         children: [
                           const Text(
@@ -278,13 +283,15 @@ class PositionedBottomContent extends StatelessWidget {
               : Positioned(
                   top: 360.h,
                   left: 135.w,
-                  child: CupertinoButton(
-                    color: isLastPage
-                        ? Colors.black
-                        : AppColors
-                            .primaryButtonColor, // Change color if last page
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryButtonColor,
+                        shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(100.r),
+                      ),
+                    ),
+// Change color if last page
                     onPressed: onPressed,
-                    borderRadius: BorderRadius.circular(100.r),
                     child: const Text(
                       'Get Started',
                       style: TextStyle(color: Colors.white),

@@ -216,19 +216,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       //     trailing: Icon(Icons.arrow_forward_ios),
                       //   ),
                       // ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => AdminNavBar(),
-                          ));
-                        },
-                        child: const ListTile(
-                          leading: Icon(Icons.add_shopping_cart),
-                          title: Text('Admin',
-                              style: TextStyle(color: Colors.black54)),
-                          trailing: Icon(Icons.arrow_forward_ios),
-                        ),
-                      ),
+                      // GestureDetector(
+                      //   onTap: () {
+                      //     Navigator.of(context).push(MaterialPageRoute(
+                      //       builder: (context) => AdminNavBar(),
+                      //     ));
+                      //   },
+                      //   child: const ListTile(
+                      //     leading: Icon(Icons.add_shopping_cart),
+                      //     title: Text('Admin',
+                      //         style: TextStyle(color: Colors.black54)),
+                      //     trailing: Icon(Icons.arrow_forward_ios),
+                      //   ),
+                      // ),
                       GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(MaterialPageRoute(
@@ -314,7 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       ListTile(
                         leading: const Icon(Icons.edit_document),
-                        title: const Text('Term of Services',
+                        title: const Text('Terms and Conditions',
                             style: TextStyle(color: Colors.black54)),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {

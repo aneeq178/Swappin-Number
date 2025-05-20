@@ -76,16 +76,7 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                 color: AppColors.primaryButtonColor,
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.stacked_line_chart),
-              title: const Text('Stats'),
-              onTap: () {},
-            ),
-            ListTile(
-              leading: const Icon(Icons.upload),
-              title: const Text('Upload'),
-              onTap: () {},
-            ),
+            
             ListTile(
               leading: const Icon(Icons.manage_accounts),
               title: const Text('Manage Content'),

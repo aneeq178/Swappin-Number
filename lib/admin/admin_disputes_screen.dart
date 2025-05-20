@@ -1,3 +1,6 @@
+import 'dart:developer';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -7,6 +10,9 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/controller/dispute_controller.dart';
 import 'package:swappin_numbers/dean_office/model/dispute_model.dart';
 import 'package:swappin_numbers/common/pdf_viewer_screen.dart';
+
+import '../onboarding_screens/on_boarding.dart';
+import 'admin_content_management_screen.dart';
 
 class AdminDisputesScreen extends StatefulWidget {
   const AdminDisputesScreen({super.key});
@@ -18,7 +24,19 @@ class AdminDisputesScreen extends StatefulWidget {
 class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final DisputeController _disputeController = Get.put(DisputeController());
-
+  void _logout() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (context) {
+          return const OnBoardingScreens();
+        },
+      ));
+      log('User logged out successfully');
+    } catch (e) {
+      log('Logout failed: $e');
+    }
+  }
   @override
   void initState() {
     super.initState();
@@ -42,6 +60,45 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
             Tab(text: 'Pending'),
             Tab(text: 'Approved'),
             Tab(text: 'Rejected'),
+          ],
+        ),
+      ),
+       drawer: Drawer(
+        backgroundColor: Colors.white,
+        child: Column(
+          children: [
+            UserAccountsDrawerHeader(
+              accountName: Text(
+                FirebaseAuth.instance.currentUser?.displayName ?? 'Admin',
+              ),
+              accountEmail: Text(
+                FirebaseAuth.instance.currentUser?.email ?? '',
+              ),
+              currentAccountPicture: CircleAvatar(
+                backgroundImage: NetworkImage(
+                  FirebaseAuth.instance.currentUser?.photoURL ??
+                      'https://via.placeholder.com/150',
+                ),
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.primaryButtonColor,
+              ),
+            ),
+            
+            ListTile(
+              leading: const Icon(Icons.manage_accounts),
+              title: const Text('Manage Content'),
+              onTap: () {
+                Navigator.pop(context); // Close the drawer
+                Get.to(() => const AdminContentManagementScreen());
+              },
+            ),
+            const Spacer(),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text('Logout'),
+              onTap: _logout,
+            ),
           ],
         ),
       ),

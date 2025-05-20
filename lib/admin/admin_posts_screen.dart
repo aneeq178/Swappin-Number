@@ -11,6 +11,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/frat_houuse/models/post_model.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
 
+import 'admin_content_management_screen.dart';
+
 class AdminPostsFeed extends StatefulWidget {
   const AdminPostsFeed({super.key});
 
@@ -77,7 +79,15 @@ class _PostsFeedState extends State<AdminPostsFeed> {
                 color: AppColors.primaryButtonColor,
               ),
             ),
-           
+            
+            ListTile(
+              leading: const Icon(Icons.manage_accounts),
+              title: const Text('Manage Content'),
+              onTap: () {
+                Navigator.pop(context); // Close the drawer
+                Get.to(() => const AdminContentManagementScreen());
+              },
+            ),
             const Spacer(),
             ListTile(
               leading: const Icon(Icons.logout),
@@ -202,61 +212,36 @@ class _ActivityPostState extends State<ActivityPost> {
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            InkWell(
-                              onTap: () {
+                            OutlinedButton.icon(
+                              onPressed: () {
                                 adminController.updatePostStatus(
                                     widget.postModel.id, PostStatus.rejected);
                               },
-                              child: Container(
-                                height: 45,
-                                width: 100,
-                                decoration: BoxDecoration(
-                                    border: Border.all(
-                                        color: AppColors.primaryButtonColor,
-                                        width: 2),
-                                    borderRadius: const BorderRadius.all(
-                                        Radius.circular(10))),
-                                child: const Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceEvenly,
-                                  children: [
-                                    Icon(
-                                      Icons.close,
-                                      color: Colors.blue,
-                                    ),
-                                    Text('Reject',
-                                        style: TextStyle(fontSize: 12)),
-                                  ],
+                              icon: Icon(Icons.close, color: AppColors.primaryButtonColor, size: 18.sp),
+                              label: Text('Reject', style: TextStyle(fontSize: 14.sp, color: AppColors.primaryButtonColor, fontWeight: FontWeight.w600)),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(color: AppColors.primaryButtonColor.withOpacity(0.7), width: 1.5),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
                                 ),
+                                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            InkWell(
-                              onTap: () {
+                            SizedBox(width: 10.w),
+                            ElevatedButton.icon(
+                              onPressed: () {
                                 adminController.updatePostStatus(
                                     widget.postModel.id, PostStatus.approved);
                               },
-                              child: Container(
-                                height: 45.h,
-                                width: 100.w,
-                                decoration: BoxDecoration(
-                                    border: Border.all(
-                                        color: AppColors.primaryButtonColor,
-                                        width: 2),
-                                    borderRadius: const BorderRadius.all(
-                                        Radius.circular(10))),
-                                child: const Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceEvenly,
-                                  children: [
-                                    Icon(
-                                      Icons.done,
-                                      color: Colors.blue,
-                                    ),
-                                    Text('Approve',
-                                        style: TextStyle(fontSize: 12)),
-                                  ],
+                              icon: Icon(Icons.check, color: Colors.white, size: 18.sp),
+                              label: Text('Approve', style: TextStyle(fontSize: 14.sp, color: Colors.white, fontWeight: FontWeight.w600)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryButtonColor,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
                                 ),
+                                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                               ),
                             ),
                           ],

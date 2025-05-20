@@ -151,26 +151,34 @@ class _CreatePostState extends State<CreatePost> {
           },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.post_add, color: Colors.black),
-            onPressed: () {
-              if (firebaseController.currentUser.value!.isSubscribed &
-                  firebaseController
-                      .currentUser.value!.isSubscribedWithCourses) {
-                String content = _postController.text.trim();
-                if (content.isNotEmpty) {
-                  firebaseController.createPost(
-                    content,
-                    avatar,
-                  );
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: ElevatedButton(
+              onPressed: () {
+                if (firebaseController.currentUser.value!.isSubscribed &
+                    firebaseController
+                        .currentUser.value!.isSubscribedWithCourses) {
+                  String content = _postController.text.trim();
+                  if (content.isNotEmpty) {
+                    firebaseController.createPost(
+                      content,
+                      avatar,
+                    );
+                  } else {
+                    Get.snackbar('Error', 'Post cannot be empty.');
+                  }
                 } else {
-                  Get.snackbar('Error', 'Post cannot be empty.');
+                  _showConfirmationDialog();
                 }
-              } else {
-                _showConfirmationDialog();
-              }
-            },
-          ),
+              }, child: Text('Post', style: TextStyle(fontSize: 16.sp, color: Colors.white),),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.grey,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+            ),),
+          )
+      
         ],
       ),
       body: Padding(

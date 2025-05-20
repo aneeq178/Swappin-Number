@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/signup.dart';
 
+import '../../common/custom_loading_indicator.dart';
 import '../controller/auth_controller.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -21,7 +22,7 @@ class _OtpScreenState extends State<OtpScreen> {
   // OTP Text Controllers
   List<TextEditingController> otpControllers =
       List.generate(6, (index) => TextEditingController());
-
+  bool isLoading = false;
   @override
   void dispose() {
     // Dispose controllers
@@ -88,12 +89,26 @@ class _OtpScreenState extends State<OtpScreen> {
                 children: List.generate(6, (index) => _buildOtpBox(index)),
               ),
               SizedBox(height: 40.h),
-              ElevatedButton(
+            isLoading ? const CustomLoadingIndicator(size: 30,) : ElevatedButton(
                 onPressed: () {
+                  setState(() {
+                    isLoading = true;
+                  });
                   String otp = otpValues.join('');
                   if (otp.length == 6) {
-                    authController.verifyOTP(otp, widget.login);
+                    authController.verifyOTP(otp, widget.login).then((value) {
+                      setState(() {
+                        isLoading = false;
+                      });
+                    }).catchError((error) {
+                      setState(() {
+                        isLoading = false;
+                      });
+                    });
                   } else {
+                    setState(() {
+                      isLoading = false;
+                    });
                     Get.snackbar('Error', 'Please enter a valid 6-digit OTP');
                   }
                 },

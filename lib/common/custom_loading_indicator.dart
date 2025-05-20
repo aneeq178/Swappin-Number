@@ -5,7 +5,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 
 class CustomLoadingIndicator extends StatelessWidget {
   final double size;
-  const CustomLoadingIndicator({super.key, required this.size});
+  final Color? color;
+  const CustomLoadingIndicator({super.key, required this.size, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +14,7 @@ class CustomLoadingIndicator extends StatelessWidget {
       padding: EdgeInsets.all(8.0.r),
       child: Center(
           child: LoadingAnimationWidget.stretchedDots(
-        color: AppColors.primaryButtonColor,
+        color: color ?? AppColors.primaryButtonColor,
         size: size.w,
       )),
     );

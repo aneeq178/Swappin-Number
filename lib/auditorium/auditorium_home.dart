@@ -20,6 +20,8 @@ import 'course_material_screen.dart';
 import 'model/book_model.dart';
 import 'model/course_model.dart';
 
+const String _defaultImageUrl = 'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
+
 class Auditorium extends StatefulWidget {
   const Auditorium({super.key});
 
@@ -328,7 +330,7 @@ class _AuditoriumState extends State<Auditorium> {
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 10.0.w),
                         child: Container(
-                          height: 280.h,
+                          height: 0.4.sh,
                           width: 990.w,
                           decoration: BoxDecoration(
                             borderRadius:
@@ -337,21 +339,60 @@ class _AuditoriumState extends State<Auditorium> {
                           child: ClipRRect(
                             borderRadius:
                                 BorderRadius.all(Radius.circular(20.r)),
-                            child: CachedNetworkImage(
-                              imageUrl: course.thumbnailUrl,
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                color: Colors.grey[300],
-                                // child: Center(
-                                //   // child: CircularProgressIndicator(),
-                                // ),
-                              ),
-                              errorWidget: (context, url, error) => Container(
-                                color: Colors.grey[300],
-                                child: Icon(Icons.error_outline, color: Colors.red),
-                              ),
-                              maxHeightDiskCache: 300,
-                              memCacheHeight: 300,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  child: CachedNetworkImage(
+                                    imageUrl: course.thumbnailUrl,
+                                    height: 0.34.sh,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) => Container(
+                                      height: 0.34.sh,
+                                      width: double.infinity,
+                                      color: Colors.grey[200],
+                                      child: Center(
+                                        child: CupertinoActivityIndicator(
+                                          color: AppColors.primaryButtonColor,
+                                        ),
+                                      ),
+                                    ),
+                                    errorWidget: (context, url, error) => 
+                                      CachedNetworkImage(
+                                        imageUrl: _defaultImageUrl,
+                                        height: 150.h,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                        placeholder: (context, url) => Container(
+                                          height: 150.h,
+                                          width: double.infinity,
+                                          color: Colors.grey[200],
+                                          child: Center(
+                                            child: CupertinoActivityIndicator(
+                                              color: AppColors.primaryButtonColor,
+                                            ),
+                                          ),
+                                        ),
+                                        errorWidget: (context, url, error) => Container(
+                                          height: 150.h,
+                                          width: double.infinity,
+                                          color: Colors.grey[300],
+                                          child: Icon(
+                                            Icons.image_not_supported_outlined,
+                                            color: Colors.grey[500],
+                                            size: 50.sp,
+                                          ),
+                                        ),
+                                      ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 10.0.w, vertical: 10.0.h),
+                                  child: Text("Title: ${course.title}", style: TextStyle( fontSize: 16.sp, fontWeight: FontWeight.bold),),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -495,21 +536,49 @@ class PopularSearchCard extends StatelessWidget {
             child: SizedBox(
               width: 100.w,
               height: 140.h,
-              child: CachedNetworkImage(
-                imageUrl: image,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  color: Colors.grey[300],
-                  // child: Center(
-                  //   child: CircularProgressIndicator(),
-                  // ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10.r),
+                child: CachedNetworkImage(
+                  imageUrl: image,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    height: 150.h,
+                    width: double.infinity,
+                    color: Colors.grey[200],
+                    child: Center(
+                      child: CupertinoActivityIndicator(
+                        color: AppColors.primaryButtonColor,
+                      ),
+                    ),
+                  ),
+                  errorWidget: (context, url, error) => 
+                    CachedNetworkImage(
+                      imageUrl: _defaultImageUrl,
+                      height: 150.h,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        height: 150.h,
+                        width: double.infinity,
+                        color: Colors.grey[200],
+                        child: Center(
+                          child: CupertinoActivityIndicator(
+                            color: AppColors.primaryButtonColor,
+                          ),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        height: 150.h,
+                        width: double.infinity,
+                        color: Colors.grey[300],
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          color: Colors.grey[500],
+                          size: 50.sp,
+                        ),
+                      ),
+                    ),
                 ),
-                errorWidget: (context, url, error) => Container(
-                  color: Colors.grey[300],
-                  child: Icon(Icons.error_outline, color: Colors.red),
-                ),
-                maxHeightDiskCache: 300,
-                memCacheHeight: 300,
               ),
             ),
           ),

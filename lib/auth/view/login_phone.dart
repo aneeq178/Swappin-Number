@@ -12,6 +12,7 @@ import 'package:swappin_numbers/auth/view/login_email.dart';
 import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 
+import '../../common/custom_loading_indicator.dart';
 import '../controller/auth_controller.dart';
 
 class LoginPhoneScreen extends StatefulWidget {
@@ -27,6 +28,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   String _phoneNumber = '+1';
   final String _phone = '';
   final authController = Get.put(AuthController());
+  bool isLoading = false;
   @override
   void initState() {
     // TODO: implement initState
@@ -40,103 +42,123 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
     } else if (_controller.text.isEmpty) {
       Get.snackbar('Error', 'Number cannot be empty');
     } else {
-      _showConfirmationDialog(_phoneNumber);
+      log('isLoading?????????: $isLoading');
+      if(!isLoading){
+        _showConfirmationDialog(_phoneNumber);
+      }
     }
   }
 
   void _showConfirmationDialog(String phoneNumber) {
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15.r),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(16.r),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(8.0.r),
-                  child: Row(
-                    children: [
-                      // Country flag icon
-                      SizedBox(width: 8.w),
-                      Text(
-                        phoneNumber, // You can dynamically set this based on selected country code
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      // SizedBox(width: 8.w),
-                      Text(
-                        _controller.text,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                Padding(
-                  padding: EdgeInsets.all(20.0.r),
-                  child: Text(
-                    "Is this number is correct? We will send you a confirmation code there.",
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Colors.grey,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 32.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52.h,
-                  child: CupertinoButton(
-                    color: AppColors.primaryButtonColor,
-                    onPressed: () {
-                      authController.loginSignUpWithPhone(
-                          phoneNumber, _controller.text);
-                    },
-                    child: Text(
-                      'Confirm',
-                      style: TextStyle(fontSize: 16.sp, color: Colors.white),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52.h,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(context); // Close the dialog
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.primaryButtonColor),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                    ),
-                    child: Text(
-                      'Go Back',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        color: AppColors.primaryButtonColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setStateDialog) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15.r),
             ),
-          ),
-        );
+            child: Padding(
+              padding: EdgeInsets.all(16.r),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(8.0.r),
+                    child: Row(
+                      children: [
+                        // Country flag icon
+                        SizedBox(width: 8.w),
+                        Text(
+                          phoneNumber, // You can dynamically set this based on selected country code
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        // SizedBox(width: 8.w),
+                        Text(
+                          _controller.text,
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Padding(
+                    padding: EdgeInsets.all(20.0.r),
+                    child: Text(
+                      "Is this number is correct We will send you a confirmation code there.",
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: Colors.grey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  SizedBox(height: 32.h),
+                   SizedBox(
+                    width: double.infinity,
+                    height: 52.h,
+                    child: isLoading ? const CustomLoadingIndicator(size: 30,) : CupertinoButton(
+                      color: AppColors.primaryButtonColor,
+                      onPressed: () {
+                        
+                        setStateDialog(() {
+                          isLoading = true;
+                        });
+                        log('isloading: $isLoading');
+                        authController.loginSignUpWithPhone(
+                            phoneNumber, _controller.text).then((value) {
+                      setStateDialog(() {
+                        isLoading = false;
+                      });
+                    }).catchError((error) {
+                      setStateDialog(() {
+                        isLoading = false;
+                      });
+                    });
+                      },
+                      child: Text(
+                        'Confirm',
+                        style: TextStyle(fontSize: 16.sp, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52.h,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(context); // Close the dialog
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.primaryButtonColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                      ),
+                      child: Text(
+                        'Go Back',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          color: AppColors.primaryButtonColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        });
       },
     );
   }

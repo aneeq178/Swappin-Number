@@ -7,6 +7,8 @@ import 'package:swappin_numbers/common/nav_bar.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/credit_report.dart';
 
+import '../../common/custom_loading_indicator.dart';
+
 class LoginEmailScreen extends StatefulWidget {
   const LoginEmailScreen({super.key});
 
@@ -21,7 +23,15 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
   final TextEditingController _forgotPasswordEmailController = TextEditingController();
 
   final authController = Get.put(AuthController());
-  
+  var isLoading = false;
+
+  @override
+  void initState() {
+    // TODO: implement initState
+   
+    
+    super.initState();
+  }
   // Show forgot password dialog
   void _showForgotPasswordDialog() {
     _forgotPasswordEmailController.text = emailController.text;
@@ -117,7 +127,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              "Enter your email associated with your Swappin Numbers Academy Accademy",
+              "Enter your email associated with your Swappin Numbers Academy",
               style: TextStyle(
                 fontSize: 16,
                 color: Colors.grey[700],
@@ -205,10 +215,21 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
             SizedBox(
               width: double.infinity,
               height: 52.h,
-              child: ElevatedButton(
+              child: isLoading ? const CustomLoadingIndicator(size: 30,) : ElevatedButton(
                 onPressed: () {
+                  setState(() {
+                    isLoading = true;
+                  });
                   authController.loginWithEmailAndPassword(
-                      emailController.text, passController.text);
+                      emailController.text, passController.text).then((value) {
+                    setState(() {
+                      isLoading = false;
+                    });
+                  }).catchError((error) {
+                    setState(() {
+                      isLoading = false;
+                    });
+                  });
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryButtonColor,
@@ -217,7 +238,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
                     borderRadius: BorderRadius.circular(8.0.r),
                   ),
                 ),
-                child: Text(
+                child:  Text(
                   "Continue",
                   style: TextStyle(
                       fontSize: 16.sp,
