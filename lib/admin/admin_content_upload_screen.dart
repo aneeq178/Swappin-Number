@@ -151,7 +151,7 @@ class _AdminUploadContentScreenState extends State<AdminUploadContentScreen> {
                     ),
                   ),
                   child: Text(
-                    'UPload Course',
+                    'Upload Course',
                     style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w700,

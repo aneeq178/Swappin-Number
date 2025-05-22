@@ -33,8 +33,27 @@ class PostsContoller extends GetxController {
       DocumentSnapshot userDoc =
           await _firestore.collection('users').doc(uid).get();
       if (userDoc.exists) {
-        currentUser.value =
-            UserModel.fromMap(userDoc.data() as Map<String, dynamic>);
+        Map<String, dynamic> userData = userDoc.data() as Map<String, dynamic>;
+        
+        // Ensure following exists in the Firestore data
+        if (!userData.containsKey('following')) {
+          // If following doesn't exist in Firestore, add it
+          await _firestore.collection('users').doc(uid).update({
+            'following': []
+          });
+          userData['following'] = [];
+        }
+        
+        // Create user model from the data
+        currentUser.value = UserModel.fromMap(userData);
+        
+        // Double-check to ensure following is never null
+        if (currentUser.value?.following == null) {
+          // Log warning
+          log('WARNING: following is null after fetchCurrentUser, fixing it');
+          // Fix by creating an updated model with an empty following list
+          currentUser.value = currentUser.value?.copyWith(following: []);
+        }
       }
     } catch (e) {
       log('Failed to fetch user data: $e');
@@ -461,6 +480,12 @@ class PostsContoller extends GetxController {
       String action = isFollowing ? 'Unfollowing' : 'Following';
       log('$action user: $targetUserId');
 
+      // Ensure following list is initialized
+      if (currentUser.value!.following == null) {
+        log('WARNING: following is null in toggleFollowUser, initializing it');
+        currentUser.value = currentUser.value!.copyWith(following: []);
+      }
+
       DocumentReference currentUserRef =
           _firestore.collection('users').doc(currentUser.value!.id);
       DocumentReference targetUserRef =
@@ -475,7 +500,10 @@ class PostsContoller extends GetxController {
           'followers': FieldValue.arrayRemove([currentUser.value!.id])
         });
 
-        currentUser.value!.following.remove(targetUserId);
+        // Update local model (ensure list exists before removing)
+        if (currentUser.value!.following != null) {
+          currentUser.value!.following.remove(targetUserId);
+        }
       } else {
         batch.update(currentUserRef, {
           'following': FieldValue.arrayUnion([targetUserId])
@@ -483,13 +511,20 @@ class PostsContoller extends GetxController {
         batch.update(targetUserRef, {
           'followers': FieldValue.arrayUnion([currentUser.value!.id])
         });
-        currentUser.value!.following.add(targetUserId);
+        
+        // Update local model (ensure list exists before adding)
+        if (currentUser.value!.following != null) {
+          currentUser.value!.following.add(targetUserId);
+        }
       }
 
       await batch.commit();
+      // Update UI after successful operation
+      update([targetUserId]);
     } catch (e) {
       String action = isFollowing ? 'unfollow' : 'follow';
       Get.snackbar('Error', 'Failed to $action user: $e');
+      log(e.toString());
     }
   }
 

@@ -17,6 +17,49 @@ class LocalStorageController {
     initPrefs();
   }
 
+  Future<void> saveLoading(String key, bool loading) async {
+    try {
+      if (prefs == null) {
+        await initPrefs();
+      }
+      await prefs?.setBool(key, loading);
+      // Also save the timestamp to help detect stale loading states
+      await prefs?.setInt('${key}_timestamp', DateTime.now().millisecondsSinceEpoch);
+    } catch (e) {
+      print('Error saving loading state: $e');
+    }
+  }
+
+  Future<bool> getLoading(String key) async {
+    try {
+      if (prefs == null) {
+        await initPrefs();
+      }
+      
+      // Get the loading state
+      final isLoading = prefs?.getBool(key) ?? false;
+      
+      // If loading is true, check if it's stale (more than 2 minutes old)
+      if (isLoading) {
+        final timestamp = prefs?.getInt('${key}_timestamp') ?? 0;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final twoMinutesInMillis = 2 * 60 * 1000;
+        
+        // If loading state is more than 2 minutes old, consider it stale
+        if (now - timestamp > twoMinutesInMillis) {
+          // Reset the stale loading state
+          await prefs?.setBool(key, false);
+          return false;
+        }
+      }
+      
+      return isLoading;
+    } catch (e) {
+      print('Error getting loading state: $e');
+      return false;
+    }
+  }
+
   Future<void> saveChat(String key, Message? message) async {
     if (message != null) {
       List<Message> previousChat = await getChat(key);

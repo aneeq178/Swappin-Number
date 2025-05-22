@@ -62,6 +62,7 @@ class UserModel {
       "subscriptionId": subscriptionId,
       'blockedUsers': blockedUsers,
       'contentFilterLevel': contentFilterLevel,
+      'userAvatar': userAvatar,
     };
   }
 

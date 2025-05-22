@@ -421,9 +421,13 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Generate Dispute', style: TextStyle(fontSize: 16.sp)),
+        title: Text('Generate Dispute', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,
         scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Get.back(),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black),
+        ),
       ),
       body: Padding(
         padding: EdgeInsets.all(16.r),

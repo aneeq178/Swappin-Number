@@ -26,6 +26,14 @@ class ChatController extends GetxController {
 
   Rx loading = false.obs;
 
+  Future<void> addLoading(String key, bool loading) async {
+    await localStorageController.saveLoading(key, loading);
+  }
+
+  void getLoading(String key) async {
+    loading.value = await localStorageController.getLoading(key);
+  }
+
   Future<void> addMessage(String key, Message? message) async {
     await localStorageController.saveChat(key, message);
   }
@@ -743,10 +751,15 @@ Follow these strict guidelines:
 [Header Section]
 * Name: ${accounts.first['creditorName']}  (The account number must be written as digits followed by ***.)
 * Address: [YOUR ADDRESS]  
+* [YOUR SOCIAL SECURITY NUMBER]
+* [YOUR BIRTHDAY]
 * ZIP Code: [YOUR ZIP CODE]  
+
 
 [Subject Section]
 RE: Formal Dispute of Accounts - Demand for Correction Under FCRA  
+
+* In accordance with the Fair Credit Reporting Act (FCRA), I request an immediate investigation into these errors. The provided account details *do not accurately reflect my payment history*, and I demand correction per federal guidelines.
 
 [Body Section] (This section should be detailed and include all necessary dispute information.)
 * The following account(s) contain inaccurate information that require immediate correction:
@@ -760,7 +773,6 @@ ${accounts.map((account) => '''
    - Demand: ${account['demand']}
 ''').join('\n')}
 
-* In accordance with the Fair Credit Reporting Act (FCRA), I request an immediate investigation into these errors. The provided account details *do not accurately reflect my payment history*, and I demand correction per federal guidelines.
 
 * Metro 2 compliance ("XR" code) must be enforced to ensure correct reporting standards. Failure to comply will constitute a violation.
 
@@ -806,22 +818,26 @@ and make sure the user to extract a persons name not a bank name and the letter 
 
 Each letter should include:
 1. Header:
-• $name
+• $name or name tag if not available
 • Your Address
+• Birthday
+• Social Security Number
 • City, State, Zip Code
 
 • Opening Paragraph:
 State that you are disputing inaccurate and unverifiable information on your credit report. Cite FCRA
 and Metro 2 guidelines, emphasizing the legal obligation for accurate and verifiable reporting. $rulesData
 
+2. Subject Line:
+"RE: Demand for Immediate Correction and Deletion of Erroneous Information Under FCRA, Metro 2
+Compliance, and Applicable Case Laws."
+
 • (index) Creditor Name: (Person name not bank name.)
    Account number# (Note:donot include $name and at least write down 10 accounts and if account number is not in numbers donot include it)
    Issue:(2-3 lines atleast)
    Follow the above guideline strictly or i will terminate you.
 
-2. Subject Line:
-"RE: Demand for Immediate Correction and Deletion of Erroneous Information Under FCRA, Metro 2
-Compliance, and Applicable Case Laws."
+
 3. Body:
 The letter should contain 10-11 points, covering the following areas:
 • Specific Account Details:
@@ -939,7 +955,8 @@ Never Start with your limitations or with formals explaining the user what to do
   }
 
   // New specialized function for credit report analysis
-  Future<List<Map<String, String>>> analyzeCreditReport(String creditReportText) async {
+  Future<List<Map<String, String>>> analyzeCreditReport(
+      String creditReportText) async {
     try {
       final prompt = '''
 Analyze the following credit report and extract all issues that could be disputed. For each issue:
@@ -985,7 +1002,8 @@ Here is the credit report to analyze:
           "messages": [
             {
               "role": "system",
-              "content": "You are a credit analysis specialist who identifies potential issues in credit reports with high accuracy.",
+              "content":
+                  "You are a credit analysis specialist who identifies potential issues in credit reports with high accuracy.",
             },
             {
               "role": "user",
@@ -1002,20 +1020,21 @@ Here is the credit report to analyze:
 
       String gptResponse = jsonResponse["choices"][0]["message"]["content"];
       log("Raw credit analysis response: $gptResponse");
-      
+
       // Parse JSON response
       List<Map<String, String>> issues = [];
-      
+
       try {
         // Extract JSON part if response includes text before/after JSON
-        final jsonMatch = RegExp(r'\[\s*\{.*\}\s*\]', dotAll: true).firstMatch(gptResponse);
+        final jsonMatch =
+            RegExp(r'\[\s*\{.*\}\s*\]', dotAll: true).firstMatch(gptResponse);
         if (jsonMatch != null) {
           gptResponse = jsonMatch.group(0)!;
         }
 
         // Parse JSON array
         final List<dynamic> parsedJson = json.decode(gptResponse);
-        
+
         for (var item in parsedJson) {
           issues.add({
             'creditor': item['creditor'] ?? 'Unknown Creditor',
@@ -1028,8 +1047,10 @@ Here is the credit report to analyze:
       } catch (e) {
         log("Error parsing credit analysis JSON: $e");
         // Fallback to regex extraction if JSON parsing fails
-        final issueRegex = RegExp(r'Creditor:?\s*([^,\n]+)[\s,]*(?:Account\s*(?:Number|#)?:?\s*([^,\n]+))?[\s,]*Issue:?\s*([^\n]+)', caseSensitive: false);
-        
+        final issueRegex = RegExp(
+            r'Creditor:?\s*([^,\n]+)[\s,]*(?:Account\s*(?:Number|#)?:?\s*([^,\n]+))?[\s,]*Issue:?\s*([^\n]+)',
+            caseSensitive: false);
+
         for (final match in issueRegex.allMatches(gptResponse)) {
           issues.add({
             'creditor': match.group(1)?.trim() ?? 'Unknown Creditor',
@@ -1040,28 +1061,34 @@ Here is the credit report to analyze:
           });
         }
       }
-      
+
       // Return at least one issue to prevent errors
       if (issues.isEmpty) {
         issues.add({
-          'creditor': 'Credit Report Analysis', 
+          'creditor': 'Credit Report Analysis',
           'accountNumber': 'N/A',
-          'issue': 'No specific issues could be identified. Please review your credit report manually or contact customer support.',
+          'issue':
+              'No specific issues could be identified. Please review your credit report manually or contact customer support.',
           'severity': 'Unknown',
-          'recommendation': 'Review your credit report carefully for any inaccuracies.'
+          'recommendation':
+              'Review your credit report carefully for any inaccuracies.'
         });
       }
-      
+
       return issues;
     } catch (error) {
       log("Error analyzing credit report: $error");
-      return [{
-        'creditor': 'Error', 
-        'accountNumber': '', 
-        'issue': 'There was an error analyzing your credit report. Please try again later.',
-        'severity': 'Unknown',
-        'recommendation': 'Try again or contact support if the issue persists.'
-      }];
+      return [
+        {
+          'creditor': 'Error',
+          'accountNumber': '',
+          'issue':
+              'There was an error analyzing your credit report. Please try again later.',
+          'severity': 'Unknown',
+          'recommendation':
+              'Try again or contact support if the issue persists.'
+        }
+      ];
     }
   }
 

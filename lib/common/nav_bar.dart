@@ -3,6 +3,7 @@ import 'package:curved_labeled_navigation_bar/curved_navigation_bar_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 // import 'package:swappin_numbers/admin/view/admin_posts_screen.dart';
+import 'package:get/get.dart';
 import 'package:swappin_numbers/ai_buddy/view/welcome_chat.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/constants/colors.dart';
@@ -13,29 +14,66 @@ import 'package:swappin_numbers/frat_houuse/view/posts_feed.dart';
 import 'package:swappin_numbers/profile/view/profile_screen.dart';
 
 class CustomNavBar extends StatefulWidget {
-  const CustomNavBar({super.key});
+  final int initialPage;
+  const CustomNavBar({super.key, this.initialPage = 0});
 
   @override
   State<CustomNavBar> createState() => _CustomNavBarState();
 }
 
 class _CustomNavBarState extends State<CustomNavBar> {
-  int _page = 0;
+  late int _page;
+  late List<Widget> _pages;
 
-  final List<Widget> _pages = [
-    const Auditorium(),
-    AppData.shared.date == null
-        ? DeanOfficeNoActivity()
-        : FurtherCreditReport(),
-    const WelcomeChatScreen(),
-    const PostsFeed(
-      isAutomaticallyImplyLeading: false,
-    ),
-    const ProfileScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    
+    // Set the initial page from the constructor or from arguments
+    final args = Get.arguments;
+    if (args != null && args is int) {
+      _page = args;
+    } else {
+      _page = widget.initialPage;
+    }
+
+    // Initialize pages after AppData is loaded
+    _initializePages();
+  }
+  
+  Future<void> _refreshAppData() async {
+    // Reload data from shared preferences when needed
+    await AppData.shared.loadFromSharedPreferences();
+    if (mounted) {
+      setState(() {
+        // Refresh UI
+        _initializePages();
+      });
+    }
+  }
+  
+  void _initializePages() {
+    // Check AppData to determine which screen to show for Dean Office
+    final deanScreen = AppData.shared.rawTextList.isNotEmpty || AppData.shared.date != null
+        ? FurtherCreditReport()
+        : DeanOfficeNoActivity();
+    
+    _pages = [
+      const Auditorium(),
+      deanScreen,
+      const WelcomeChatScreen(),
+      const PostsFeed(
+        isAutomaticallyImplyLeading: false,
+      ),
+      const ProfileScreen(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Update pages dynamically if needed
+    _initializePages();
+    
     return Scaffold(
       body: _pages[_page],
       bottomNavigationBar: CurvedNavigationBar(
@@ -112,7 +150,12 @@ class _CustomNavBarState extends State<CustomNavBar> {
         backgroundColor: Colors.black.withOpacity(0.1),
         animationCurve: Curves.easeInOut,
         animationDuration: const Duration(milliseconds: 500),
-        onTap: (index) {
+        onTap: (index) async {
+          // If selecting Dean Office tab, refresh data first
+          if (index == 1 && _page != 1) {
+            await _refreshAppData();
+          }
+          
           setState(() {
             _page = index;
           });

@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -70,9 +72,15 @@ class _PostsFeedState extends State<PostsFeed> {
               size: 25.w,
             ));
           }
+          
+          if (snapshot.data == null || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No posts available'));
+          }
 
           List<PostModel> posts = snapshot.data!;
           List<UserModel> users0 = [];
+          
+          log('Posts loaded: ${posts.length}');
 
           return SingleChildScrollView(
             child: Column(
@@ -94,91 +102,85 @@ class _PostsFeedState extends State<PostsFeed> {
 
                     users0 = snapshot.data!;
 
+                    log('Users data: ${users0.length} users found');
+                    // Debug each user object
+                    for (int i = 0; i < users0.length; i++) {
+                      final avatar = users0[i].userAvatar;
+                      final shortAvatar = avatar != null && avatar.length > 30 
+                                        ? '${avatar.substring(0, 30)}...' 
+                                        : avatar;
+                      log('User $i - id: ${users0[i].id}, name: ${users0[i].name}, avatar: $shortAvatar');
+                    }
+                    
+                    // Check if most users have empty strings for required fields
+                    final hasEmptyIds = users0.where((u) => u.id.isEmpty).isNotEmpty;
+                    if (hasEmptyIds) {
+                      log('WARNING: Some users have empty IDs!');
+                      // Filter out users with empty IDs
+                      users0 = users0.where((u) => u.id.isNotEmpty).toList();
+                    }
+
+                    if (users0.isEmpty) {
+                      return const SizedBox();
+                    }
+                    
+                    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+                    final bool currentUserExists = currentUserId != null;
+                    if (!currentUserExists) {
+                      log('WARNING: Current user is null!');
+                    }
+                    
+                    // Filter out the current user for display
+                    final displayUsers = currentUserId != null
+                        ? users0.where((u) => u.id != currentUserId).toList()
+                        : users0;
+                        
+                    // Debug the display users in more detail
+                    log('DISPLAY: Found ${displayUsers.length} users to display (excluding current user)');
+                    
+                    if (displayUsers.isEmpty) {
+                      log('WARNING: No users to display after filtering!');
+                      return const SizedBox();
+                    }
+
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Title with count
                         Padding(
                           padding: EdgeInsets.all(20.0.w),
                           child: Text(
-                            "Members Near You | ${snapshot.data!.length - 1}",
+                            "Members Near You | ${displayUsers.length}",
                             style: TextStyle(
                                 fontSize: 20.sp, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        Padding(
-                          padding: EdgeInsets.all(20.0.w),
-                          child: SizedBox(
-                            height: 0.17.sh,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: snapshot.data!.length,
-                              itemBuilder: (context, index) {
-                                final usersIndex = snapshot.data!;
-                                final users = usersIndex[index];
-                                final isCurrentUser =
-                                    FirebaseAuth.instance.currentUser!.uid !=
-                                        users.id;
-
-                                return isCurrentUser
-                                    ? GetBuilder<PostsContoller>(
-                                        id: users.id, // Unique ID for each user
-                                        builder: (controller) {
-                                          bool isFollowing = controller
-                                                  .currentUser.value?.following
-                                                  .contains(users.id) ??
-                                              false;
-
-                                          return Column(
-                                            children: [
-                                              Padding(
-                                                padding: EdgeInsets.symmetric(
-                                                    horizontal: 10.0,
-                                                    vertical: 5.h),
-                                                child: CircleAvatar(
-                                                  backgroundImage:
-                                                      CachedNetworkImageProvider(
-                                                          users.userAvatar),
-                                                  radius: 25.w,
-                                                ),
-                                              ),
-                                              Text(
-                                                users.name,
-                                                style: TextStyle(
-                                                    fontSize: 14.sp,
-                                                    fontWeight:
-                                                        FontWeight.bold),
-                                              ),
-                                              TextButton(
-                                                onPressed: () {
-                                                  controller.toggleFollowUser(
-                                                      users.id, isFollowing);
-                                                  // No need to call setState here; GetBuilder will update automatically
-                                                },
-                                                style: TextButton.styleFrom(
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            20),
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  isFollowing
-                                                      ? 'Following'
-                                                      : 'Follow',
-                                                  style: const TextStyle(
-                                                    color: Colors.black,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          );
-                                        },
-                                      )
-                                    : const SizedBox();
-                              },
-                            ),
+                        
+                        // Users list - simpler implementation
+                        Container(
+                          height: 170.h,
+                          width: double.infinity,
+                          color: Colors.grey[50],
+                          child: ListView.builder(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: displayUsers.length,
+                            padding: EdgeInsets.symmetric(horizontal: 15.w),
+                            itemBuilder: (context, index) {
+                              final user = displayUsers[index];
+                              
+                              // Skip empty IDs - safety check
+                              if (user.id.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              
+                              // Log each user we're trying to render
+                              log('Rendering user at index $index: ${user.name}');
+                              
+                              // Simplified user card
+                              return _UserCard(user: user);
+                            },
                           ),
-                        )
+                        ),
                       ],
                     );
                   },
@@ -186,19 +188,29 @@ class _PostsFeedState extends State<PostsFeed> {
 
                 SizedBox(
                   height: 0.55.sh,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16.0),
-                    itemCount: posts.length,
-                    itemBuilder: (context, index) {
-                      PostModel post = posts[index];
-                      return post.status == PostStatus.approved
-                          ? ActivityPost(
-                              post: post,
-                              users: users0,
-                            )
-                          : const SizedBox.shrink();
-                    },
-                  ),
+                  child: posts.isEmpty 
+                    ? const Center(child: Text('No approved posts yet'))
+                    : ListView.builder(
+                      padding: const EdgeInsets.all(16.0),
+                      itemCount: posts.length,
+                      itemBuilder: (context, index) {
+                        if (index >= posts.length) {
+                          return const SizedBox.shrink();
+                        }
+                        
+                        PostModel post = posts[index];
+                        if (post == null) {
+                          return const SizedBox.shrink();
+                        }
+                        
+                        return post.status == PostStatus.approved
+                            ? ActivityPost(
+                                post: post,
+                                users: users0,
+                              )
+                            : const SizedBox.shrink();
+                      },
+                    ),
                 ),
               ],
             ),
@@ -225,10 +237,11 @@ class _ActivityPostState extends State<ActivityPost> {
   @override
   Widget build(BuildContext context) {
     // Check if the current user has liked or disliked the post
-    bool isLiked =
-        widget.post.likes.contains(postsController.currentUser.value?.id);
-    bool isDisliked =
-        widget.post.dislikes.contains(postsController.currentUser.value?.id);
+    final currentUserId = postsController.currentUser.value?.id;
+    bool isLiked = currentUserId != null && 
+        widget.post.likes.contains(currentUserId);
+    bool isDisliked = currentUserId != null && 
+        widget.post.dislikes.contains(currentUserId);
 
     return GestureDetector(
       onTap: () {
@@ -250,11 +263,17 @@ class _ActivityPostState extends State<ActivityPost> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CircleAvatar(
-                      backgroundImage: CachedNetworkImageProvider(
-                        widget.post.userAvatar,
-                        // Adding the cacheKey ensures it won't reload unnecessarily
-                        cacheKey: widget.post.userAvatar,
-                      ),
+                      backgroundImage: widget.post.userAvatar != null 
+                          ? CachedNetworkImageProvider(
+                              widget.post.userAvatar,
+                              // Adding the cacheKey ensures it won't reload unnecessarily
+                              cacheKey: widget.post.userAvatar,
+                            )
+                          : null,
+                      backgroundColor: widget.post.userAvatar == null ? Colors.grey : null,
+                      child: widget.post.userAvatar == null 
+                          ? const Icon(Icons.person, color: Colors.white)
+                          : null,
                       radius: 25.w,
                     ),
                     SizedBox(width: 10.w),
@@ -263,9 +282,9 @@ class _ActivityPostState extends State<ActivityPost> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            FirebaseAuth.instance.currentUser!.uid !=
-                                    widget.post.userId
-                                ? widget.post.userName
+                            (FirebaseAuth.instance.currentUser?.uid != null && 
+                             FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
+                                ? widget.post.userName ?? "Unknown User"
                                 : 'You',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 16.sp),
@@ -278,8 +297,8 @@ class _ActivityPostState extends State<ActivityPost> {
                       ),
                     ),
                     // Add popup menu for post options
-                    if (FirebaseAuth.instance.currentUser!.uid !=
-                        widget.post.userId)
+                    if (FirebaseAuth.instance.currentUser?.uid != null && 
+                        FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert),
                         onSelected: (value) async {
@@ -366,6 +385,13 @@ class _ActivityPostState extends State<ActivityPost> {
                               stream: postsController
                                   .getLastTwoLikersInfo(likeUserIds),
                               builder: (context, snapshot) {
+                                if (snapshot.hasError) {
+                                  return Text(
+                                    'Error loading likes',
+                                    style: TextStyle(
+                                        fontSize: 12.sp, color: Colors.red),
+                                  );
+                                }
                                 if (snapshot.connectionState ==
                                     ConnectionState.waiting) {
                                   return Text(
@@ -373,6 +399,13 @@ class _ActivityPostState extends State<ActivityPost> {
                                     style: TextStyle(
                                         fontSize: 12.sp, color: Colors.grey),
                                   ); // Show loading spinner while fetching
+                                }
+                                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                                  return Text(
+                                    "",
+                                    style: TextStyle(
+                                        fontSize: 12.sp, color: Colors.grey),
+                                  );
                                 }
                                 List<Map<String, String>> likersInfo =
                                     snapshot.data!;
@@ -490,6 +523,173 @@ class _ActivityPostState extends State<ActivityPost> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _UserCard extends StatefulWidget {
+  final UserModel user;
+
+  const _UserCard({super.key, required this.user});
+
+  @override
+  State<_UserCard> createState() => _UserCardState();
+}
+
+class _UserCardState extends State<_UserCard> {
+  final PostsContoller postsController = Get.find<PostsContoller>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 90.w,
+      margin: EdgeInsets.symmetric(horizontal: 5.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Avatar
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 5.h),
+            child: CircleAvatar(
+              backgroundImage: widget.user.userAvatar != null && widget.user.userAvatar.isNotEmpty
+                  ? CachedNetworkImageProvider(widget.user.userAvatar)
+                  : null,
+              backgroundColor: widget.user.userAvatar == null || widget.user.userAvatar.isEmpty
+                  ? Colors.grey
+                  : null,
+              child: widget.user.userAvatar == null || widget.user.userAvatar.isEmpty
+                  ? const Icon(Icons.person, color: Colors.white)
+                  : null,
+              radius: 35.w,
+            ),
+          ),
+          
+          // Name
+          Text(
+            widget.user.name ?? "Unknown",
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold),
+          ),
+          
+          // Follow button
+          ElevatedButton(
+            onPressed: () {
+              try {
+                // Check if postsController can be found
+                if (!Get.isRegistered<PostsContoller>()) {
+                  log('ERROR: PostsController is not registered');
+                  return;
+                }
+                
+                final postsController = Get.find<PostsContoller>();
+                log('DEBUG: Found controller: ${postsController.hashCode}');
+                
+                // Debug the state of currentUser.value
+                if (postsController.currentUser.value == null) {
+                  log('DEBUG: currentUser.value is null');
+                  return;
+                }
+                
+                log('DEBUG: currentUser ID: ${postsController.currentUser.value!.id}');
+                
+                // Safety check for following
+                if (postsController.currentUser.value!.following == null) {
+                  log('DEBUG: following is null, initializing it');
+                  // This is safe because we checked currentUser.value is not null
+                  postsController.currentUser.value = postsController.currentUser.value!.copyWith(following: []);
+                }
+                
+                final List<String> following = postsController.currentUser.value!.following;
+                final bool isFollowing = following.contains(widget.user.id);
+                
+                log('DEBUG: About to toggleFollow. User: ${widget.user.id}, isFollowing: $isFollowing');
+                
+                // Call toggleFollowUser after all null checks pass
+                postsController.toggleFollowUser(widget.user.id, isFollowing);
+                
+                // Force UI refresh (since we're not using GetBuilder anymore)
+                setState(() {});
+              } catch (e) {
+                log('ERROR in follow button: $e');
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
+              padding: EdgeInsets.symmetric(horizontal: 8.w),
+              minimumSize: Size(80.w, 30.h),
+            ),
+            child: Builder(
+              builder: (context) {
+                // Use a regular Builder instead of GetBuilder
+                try {
+                  if (!Get.isRegistered<PostsContoller>()) {
+                    log('ERROR: PostsController is not registered in Builder');
+                    return const Text(
+                      'Follow',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                      ),
+                    );
+                  }
+                  
+                  final controller = Get.find<PostsContoller>();
+                  // Check if controller or user has been initialized properly
+                  if (controller.currentUser.value == null) {
+                    log('WARNING: controller.currentUser.value is null in Builder for user ${widget.user.id}');
+                    return const Text(
+                      'Follow',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                      ),
+                    );
+                  }
+                  
+                  // Safely access following with multiple checks
+                  if (controller.currentUser.value!.following == null) {
+                    log('WARNING: following is null in Builder for user ${widget.user.id}');
+                    return const Text(
+                      'Follow',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                      ),
+                    );
+                  }
+                  
+                  final following = controller.currentUser.value!.following;
+                  bool isFollowing = following.contains(widget.user.id);
+                  return Text(
+                    isFollowing ? 'Following' : 'Follow',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 12.sp,
+                    ),
+                  );
+                } catch (e) {
+                  log('ERROR in Builder: $e');
+                  return const Text(
+                    'Follow',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 12,
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

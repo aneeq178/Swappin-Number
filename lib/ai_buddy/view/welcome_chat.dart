@@ -207,6 +207,7 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                                     backgroundColor: Colors.white,
                                     child: Icon(
                                       Icons.arrow_outward_rounded,
+                                      color: Colors.black,
                                       size: 15.r,
                                     ))
                               ],

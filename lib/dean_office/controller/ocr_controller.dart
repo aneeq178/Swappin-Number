@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
@@ -9,10 +10,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 
-class OCRController {
+class OCRController extends GetxController {
   final picker = ImagePicker();
   List<String> rawTextList = [];
   Rxn<bool> isLoading = Rxn<bool>(false);
+  // Add tracking of active processing
+  bool _isCurrentlyProcessing = false;
+  
+  // Check if currently processing
+  bool get isCurrentlyProcessing => _isCurrentlyProcessing;
 
   Future<String> performOCR(File imageFile) async {
     final inputImage = InputImage.fromFile(imageFile);
@@ -69,6 +75,9 @@ class OCRController {
 
   Future<bool> pickAndProcessPdf() async {
     try {
+      // Set processing flag
+      _isCurrentlyProcessing = true;
+      
       // Clear previous results
       rawTextList = [];
       transunionScore = null;
@@ -87,11 +96,25 @@ class OCRController {
         // Check if file is valid and exists
         if (!await pdfFile.exists()) {
           print('Selected PDF file does not exist');
+          _isCurrentlyProcessing = false;
           return false;
         }
         
-        // Process the PDF
-        await processPdf(pdfFile.path);
+        // Process the PDF with timeout for safety
+        bool processed = false;
+        try {
+          processed = await _processWithTimeout(pdfFile.path);
+        } catch (e) {
+          print('PDF processing timed out or was interrupted: $e');
+          _isCurrentlyProcessing = false;
+          return false;
+        }
+        
+        // Only proceed if processing was successful
+        if (!processed) {
+          _isCurrentlyProcessing = false;
+          return false;
+        }
 
         // Save extracted text and update app data
         AppData.shared.rawTextList = rawTextList;
@@ -100,21 +123,43 @@ class OCRController {
         // Set a date stamp to indicate successful processing
         await AppData.saveCurrentDate();
         
+        // Reset processing flag
+        _isCurrentlyProcessing = false;
+        
         // Return success if we have data
         return rawTextList.isNotEmpty;
       } else {
         // User canceled the picker
         print('File picking canceled by user');
+        _isCurrentlyProcessing = false;
         return false;
       }
     } catch (e) {
       print('Error in pickAndProcessPdf: $e');
+      _isCurrentlyProcessing = false;
+      return false;
+    }
+  }
+  
+  // Process with timeout protection
+  Future<bool> _processWithTimeout(String filePath) async {
+    try {
+      // Create a timeout of 60 seconds for the PDF processing
+      return await processPdf(filePath).timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          print('PDF processing timed out');
+          return false;
+        },
+      );
+    } catch (e) {
+      print('Error in _processWithTimeout: $e');
       return false;
     }
   }
 
   // Function to process the PDF
-  Future<void> processPdf(String filePath) async {
+  Future<bool> processPdf(String filePath) async {
     try {
       final pdfDocument = await PdfDocument.openFile(filePath);
       final pageCount = pdfDocument.pagesCount;
@@ -147,7 +192,7 @@ class OCRController {
         }
       } else {
         // Process each page in the PDF
-        for (int i = 1; i <= pageCount; i++) {
+        for (int i = 1; i <= pageCount && i <= 10; i++) { // Limit to 10 pages for safety
           try {
             final page = await pdfDocument.getPage(i);
 
@@ -187,10 +232,18 @@ class OCRController {
       }
       
       print('Extracted text available: ${rawTextList.isNotEmpty}');
+      return true; // Successful processing
       
     } catch (e) {
       print('Error in processPdf: $e');
-      throw e; // Re-throw to handle in the calling method
+      return false; // Processing failed
+    } finally {
+      // Clean up even if an exception occurs
+      try {
+        // Any cleanup needed
+      } catch (e) {
+        print('Error during PDF processing cleanup: $e');
+      }
     }
   }
 

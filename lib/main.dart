@@ -22,6 +22,7 @@ import 'package:swappin_numbers/admin/edit_course_screen.dart';
 import 'package:swappin_numbers/admin/admin_disputes_screen.dart';
 import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 
+import 'ai_buddy/controller/chat_controller.dart';
 import 'dean_office/controller/ocr_controller.dart';
 
 // App theme colors
@@ -88,6 +89,7 @@ void main() async {
   Get.put(AuthController());
   Get.put(ModerationController());
   Get.put(OCRController());
+  Get.put(ChatController());
 
   await AppData.shared.loadFromSharedPreferences();
   runApp(const MyApp());

@@ -17,6 +17,7 @@ import 'package:swappin_numbers/dean_office/view/credit_report.dart';
 import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../ai_buddy/controller/chat_controller.dart';
 import '../profile/controller/profile_controller.dart';
 import '../stripe/view/subscription_screen.dart';
 
@@ -29,9 +30,11 @@ class DeanOfficeNoActivity extends StatefulWidget {
 
 class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
   bool isLoading = false;
+  bool isProcessingDocument = false;
+  final ChatController chatController = Get.find<ChatController>();
   final PostsContoller _postsContoller = Get.find<PostsContoller>();
   final OCRController _ocrController = Get.find<OCRController>();
-
+  
   void _showConfirmationDialog() {
     showDialog(
       context: context,
@@ -109,29 +112,119 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
     );
   }
 
+  Future<void> getLoading() async {
+    final storageController = chatController.localStorageController;
+    final loading = await storageController.getLoading('ocr');
+    
+    if (mounted) {
+      setState(() {
+        isLoading = loading;
+      });
+    }
+  }
+  
   @override
   void initState() {
-    // TODO: implement initState
-   isLoading= _ocrController.isLoading.value ?? false;
     super.initState();
+    
+    // Load initial state
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      getLoading();
+      // Preload data from SharedPreferences
+      AppData.shared.loadFromSharedPreferences();
+    });
   }
 
   @override
   void dispose() {
+    // Ensure loading state is cleared when leaving the screen
+    final storageController = chatController.localStorageController;
+    if (isProcessingDocument) {
+      storageController.saveLoading('ocr', false);
+    }
     super.dispose();
-    _postsContoller.dispose();
+  }
+
+  // Process the PDF and handle navigation
+  Future<void> _processPdf() async {
+    final storageController = chatController.localStorageController;
+    
+    try {
+      // Store processing state in shared preferences so it persists across tab changes
+      await storageController.saveLoading('ocr', true);
+      if (mounted) {
+        setState(() {
+          isLoading = true;
+          isProcessingDocument = true;
+        });
+      }
+      
+      // Process the PDF
+      final ocrController = OCRController();
+      bool success = await ocrController.pickAndProcessPdf();
+      
+      // Always make sure loading flag is turned off in storage regardless of success
+      await storageController.saveLoading('ocr', false);
+      
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isProcessingDocument = false;
+        });
+      }
+      
+      // Wait to ensure data is saved properly
+      await AppData.shared.loadFromSharedPreferences();
+      
+      // Only navigate if successful and still mounted
+      if (success && mounted) {
+        // Navigate to CustomNavBar with Dean Office tab selected (index 1)
+        Get.offAll(() => const CustomNavBar(), arguments: 1);
+      }
+    } catch (e) {
+      // Reset loading state - IMPORTANT: always reset in storage
+      await storageController.saveLoading('ocr', false);
+      
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isProcessingDocument = false;
+        });
+      }
+      
+      // Show error message
+      Get.snackbar(
+        'Error',
+        'An error occurred while processing the PDF: ${e.toString()}',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      print('OCR Error: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     const String googleUrl = "https://www.smartcredit.com/?PID=38584";
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Upload PDF'),
       ),
-      body: isLoading
+      body: (isLoading || isProcessingDocument) && AppData.shared.rawTextList.isEmpty
           ? Center(
-              child: CustomLoadingIndicator(size: 25.w),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CustomLoadingIndicator(size: 25.w),
+                  SizedBox(height: 20.h),
+                  // Text(
+                  //   'Processing your document...',
+                  //   style: TextStyle(fontSize: 16.sp),
+                  // ),
+                ],
+              ),
             )
           : Center(
               child: Padding(
@@ -178,7 +271,6 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                     ),
                     const SizedBox(height: 40),
                     Container(
-                      // decoration: ,
                       child: ElevatedButton(
                         onPressed: () async {
                           if (_postsContoller.currentUser.value!.isSubscribed &
@@ -212,64 +304,12 @@ class _DeanOfficeNoActivityState extends State<DeanOfficeNoActivity> {
                     ),
                     const SizedBox(height: 40),
                     Container(
-                      // decoration: ,
                       child: ElevatedButton(
                         onPressed: () async {
                           if (_postsContoller.currentUser.value!.isSubscribed &
                               _postsContoller
                                   .currentUser.value!.isSubscribedWithCourses) {
-                            
-                            // Set loading state
-                            setState(() {
-                              isLoading = true;
-                            });
-                            _ocrController.isLoading.value = true;
-                            
-                            try {
-                              // Process the PDF
-                              bool success = await OCRController().pickAndProcessPdf();
-                              
-                              // Reset loading state
-                              setState(() {
-                                isLoading = false;
-                              });
-                              _ocrController.isLoading.value = false;
-                              
-                              // Load the data from shared preferences
-                              await AppData.shared.loadFromSharedPreferences();
-                              
-                              if (success) {
-                                // Navigate to CustomNavBar only if successful
-                                Future.delayed(const Duration(milliseconds: 500), () {
-                                  Get.offAll(() => const CustomNavBar());
-                                });
-                              } else {
-                                // Show a message if the process failed or was canceled
-                                Get.snackbar(
-                                  'Processing Failed',
-                                  'PDF processing was canceled or no data could be extracted.',
-                                  snackPosition: SnackPosition.TOP,
-                                  backgroundColor: Colors.red[400],
-                                  colorText: Colors.white,
-                                  duration: const Duration(seconds: 3),
-                                );
-                              }
-                            } catch (e) {
-                              // Reset loading state
-                              setState(() {
-                                isLoading = false;
-                              });
-                              
-                              // Show error message
-                              Get.snackbar(
-                                'Error',
-                                'An error occurred while processing the PDF: ${e.toString()}',
-                                snackPosition: SnackPosition.TOP,
-                                backgroundColor: Colors.red,
-                                colorText: Colors.white,
-                              );
-                              print('OCR Error: $e');
-                            }
+                            await _processPdf();
                           } else {
                             _showConfirmationDialog();
                           }

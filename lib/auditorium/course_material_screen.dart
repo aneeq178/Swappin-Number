@@ -144,20 +144,149 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
               iconTheme: const IconThemeData(color: Colors.white),
             ),
             body: Center(
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    if (_videoController!.value.isPlaying) {
-                      _videoController!.pause();
-                    } else {
-                      _videoController!.play();
-                    }
-                  });
-                },
-                child: AspectRatio(
-                  aspectRatio: _videoController!.value.aspectRatio,
-                  child: CachedVideoPlayerPlus(_videoController!),
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        if (_videoController!.value.isPlaying) {
+                          _videoController!.pause();
+                        } else {
+                          _videoController!.play();
+                        }
+                      },
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          AspectRatio(
+                            aspectRatio: _videoController!.value.aspectRatio,
+                            child: CachedVideoPlayerPlus(_videoController!),
+                          ),
+                          // Play/Pause button overlay for fullscreen
+                          StatefulBuilder(
+                            builder: (context, setFullscreenState) {
+                              _videoController!.addListener(() {
+                                setFullscreenState(() {});
+                              });
+                              return Visibility(
+                                visible: !_videoController!.value.isPlaying,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.4),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: IconButton(
+                                    iconSize: 70.w,
+                                    icon: Icon(
+                                      Icons.play_arrow,
+                                      color: Colors.white,
+                                      size: 70.w,
+                                    ),
+                                    onPressed: () {
+                                      _videoController!.play();
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Controls at the bottom
+                  Container(
+                    padding: EdgeInsets.all(16.w),
+                    color: Colors.black.withOpacity(0.5),
+                    child: Column(
+                      children: [
+                        // Add video progress indicator
+                        VideoProgressIndicator(
+                          _videoController!,
+                          allowScrubbing: true,
+                        ),
+                        SizedBox(height: 8.h),
+                        // Add video controls
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Display current position and total duration
+                            StatefulBuilder(
+                              builder: (context, setPositionState) {
+                                _videoController!.addListener(() {
+                                  setPositionState(() {});
+                                });
+                                
+                                final position = _videoController!.value.position;
+                                final duration = _videoController!.value.duration;
+                                
+                                return Text(
+                                  '${position.inMinutes}:${(position.inSeconds % 60).toString().padLeft(2, '0')} / ${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}',
+                                  style: const TextStyle(color: Colors.white),
+                                );
+                              },
+                            ),
+                            // Control buttons
+                            Row(
+                              children: [
+                                // Playback speed
+                                StatefulBuilder(
+                                  builder: (context, setSpeedState) {
+                                    return PopupMenuButton<double>(
+                                      initialValue: _videoController!.value.playbackSpeed,
+                                      tooltip: 'Playback speed',
+                                      onSelected: (speed) {
+                                        _videoController!.setPlaybackSpeed(speed);
+                                        setSpeedState(() {});
+                                      },
+                                      itemBuilder: (context) {
+                                        return [
+                                          const PopupMenuItem(
+                                            value: 0.5,
+                                            child: Text('0.5x'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 1.0,
+                                            child: Text('1.0x'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 1.5,
+                                            child: Text('1.5x'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 2.0,
+                                            child: Text('2.0x'),
+                                          ),
+                                        ];
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.all(8.w),
+                                        child: Text(
+                                          '${_videoController!.value.playbackSpeed}x',
+                                          style: const TextStyle(color: Colors.white),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                // Stop button
+                                IconButton(
+                                  icon: const Icon(Icons.stop, color: Colors.white),
+                                  onPressed: () {
+                                    _videoController!.seekTo(Duration.zero);
+                                    _videoController!.pause();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -263,11 +392,37 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
                                                 }
                                               });
                                             },
-                                            child: AspectRatio(
-                                              aspectRatio: _videoController!
-                                                  .value.aspectRatio,
-                                              child: CachedVideoPlayerPlus(
-                                                  _videoController!),
+                                            child: Stack(
+                                              alignment: Alignment.center,
+                                              children: [
+                                                AspectRatio(
+                                                  aspectRatio: _videoController!
+                                                      .value.aspectRatio,
+                                                  child: CachedVideoPlayerPlus(
+                                                      _videoController!),
+                                                ),
+                                                // Play/Pause button overlay
+                                                if (!_videoController!.value.isPlaying)
+                                                  Container(
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.black.withOpacity(0.4),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: IconButton(
+                                                      iconSize: 50.w,
+                                                      icon: Icon(
+                                                        Icons.play_arrow,
+                                                        color: Colors.white,
+                                                        size: 50.w,
+                                                      ),
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _videoController!.play();
+                                                        });
+                                                      },
+                                                    ),
+                                                  ),
+                                              ],
                                             ),
                                           ),
                                           VideoProgressIndicator(
