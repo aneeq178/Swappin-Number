@@ -115,40 +115,45 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   },
                   child: Container(
                     decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20.r)),
+                        borderRadius: BorderRadius.circular(10.r),
+                        color: Colors.black,
+                        ),
                     height: 0.3.sh,
-                    width: 0.6.sw, // Responsive height
-                    child: CachedNetworkImage(
-                      fit: BoxFit.cover,
-                      imageUrl: widget.image,
-                      placeholder: (context, url) => Container(
-                        color: Colors.grey[200],
-                        child: Center(
-                          child: CupertinoActivityIndicator(
-                            color: AppColors.primaryButtonColor,
+                    width: 0.45.sw, // Responsive height
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: CachedNetworkImage(
+                        fit: BoxFit.fill,
+                        imageUrl: widget.image,
+                        placeholder: (context, url) => Container(
+                          color: Colors.grey[200],
+                          child: Center(
+                            child: CupertinoActivityIndicator(
+                              color: AppColors.primaryButtonColor,
+                            ),
                           ),
                         ),
-                      ),
-                      errorWidget: (context, url, error) => 
-                        CachedNetworkImage(
-                          imageUrl: _bookDetailScreenDefaultImageUrl, // Use the constant here
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey[200],
-                            child: Center(
-                              child: CupertinoActivityIndicator(
-                                color: AppColors.primaryButtonColor,
+                        errorWidget: (context, url, error) => 
+                          CachedNetworkImage(
+                            imageUrl: _bookDetailScreenDefaultImageUrl, // Use the constant here
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Container(
+                              color: Colors.grey[200],
+                              child: Center(
+                                child: CupertinoActivityIndicator(
+                                  color: AppColors.primaryButtonColor,
+                                ),
                               ),
                             ),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color: Colors.grey[300],
-                            child: Icon(
-                              Icons.image_not_supported_outlined,
-                              color: Colors.grey[500],
-                              size: 50.sp,
+                            errorWidget: (context, url, error) => Container(
+                              color: Colors.grey[300],
+                              child: Icon(
+                                Icons.image_not_supported_outlined,
+                                color: Colors.grey[500],
+                                size: 50.sp,
+                              ),
                             ),
-                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -159,11 +164,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Book Title and Author
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontSize: 18.sp, // Responsive font size
-                          fontWeight: FontWeight.bold,
+                      SizedBox(
+                        width: 0.55.sw,
+                        child: Text(
+                          widget.title,
+                          style: TextStyle(
+                            fontSize: 18.sp, // Responsive font size
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       Text(
