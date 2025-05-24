@@ -1,14 +1,17 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_ml_kit/google_ml_kit.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:swappin_numbers/common/app_data.dart';
+import 'package:swappin_numbers/ai_buddy/controller/chat_controller.dart';
 
 class OCRController extends GetxController {
   final picker = ImagePicker();
@@ -259,13 +262,30 @@ class OCRController extends GetxController {
     List<List<String>> tableData = organizeTextInRows(recognizedText.blocks);
 
     // Convert the tableData to a string to display
-
-    _recognizedTextVariables =
-        tableData.map((row) => row.join(" | ")).join("\n");
+    _recognizedTextVariables = tableData.map((row) => row.join(" | ")).join("\n");
 
     _extractData(_recognizedTextVariables);
 
-    // Display organized data as a string for debugging
+    // If no scores were found through OCR, try using GPT
+    if (transunionScore == null && experianScore == null && equifaxScore == null) {
+      try {
+        final chatController = Get.find<ChatController>();
+        final gptResponse = await chatController.analyzeCreditReport(_recognizedTextVariables);
+        
+        // Extract scores from GPT response
+        for (var issue in gptResponse) {
+          if (issue['creditor']?.toLowerCase().contains('transunion') == true) {
+            transunionScore = issue['accountNumber'];
+          } else if (issue['creditor']?.toLowerCase().contains('experian') == true) {
+            experianScore = issue['accountNumber'];
+          } else if (issue['creditor']?.toLowerCase().contains('equifax') == true) {
+            equifaxScore = issue['accountNumber'];
+          }
+        }
+      } catch (e) {
+        log('Error getting scores from GPT: $e');
+      }
+    }
 
     _recognizedTextVariables = '''
 Transunion Score: $transunionScore
@@ -280,7 +300,6 @@ Employer: $employer
 
     AppData.shared.transunionScore = transunionScore;
     AppData.shared.experianScore = experianScore;
-
     AppData.shared.equifaxScore = equifaxScore;
 
     await AppData.shared.saveScores();

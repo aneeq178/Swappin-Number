@@ -26,6 +26,8 @@ class _CreatePostState extends State<CreatePost> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   String avatar = '';
   String name = '';
+  bool _isTextEmpty = true;
+
   void getUserById() async {
     log('in get user');
     try {
@@ -129,10 +131,22 @@ class _CreatePostState extends State<CreatePost> {
 
   @override
   void initState() {
-    // TODO: implement initState
-    getUserById();
-    // log("name" + name);
     super.initState();
+    getUserById();
+    _postController.addListener(_updateButtonColor);
+  }
+
+  @override
+  void dispose() {
+    _postController.removeListener(_updateButtonColor);
+    _postController.dispose();
+    super.dispose();
+  }
+
+  void _updateButtonColor() {
+    setState(() {
+      _isTextEmpty = _postController.text.trim().isEmpty;
+    });
   }
 
   @override
@@ -156,8 +170,7 @@ class _CreatePostState extends State<CreatePost> {
             child: ElevatedButton(
               onPressed: () {
                 if (firebaseController.currentUser.value!.isSubscribed &
-                    firebaseController
-                        .currentUser.value!.isSubscribedWithCourses) {
+                    firebaseController.currentUser.value!.isSubscribedWithCourses) {
                   String content = _postController.text.trim();
                   if (content.isNotEmpty) {
                     firebaseController.createPost(
@@ -170,15 +183,16 @@ class _CreatePostState extends State<CreatePost> {
                 } else {
                   _showConfirmationDialog();
                 }
-              }, child: Text('Post', style: TextStyle(fontSize: 16.sp, color: Colors.white),),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.grey,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
+              },
+              child: Text('Post', style: TextStyle(fontSize: 16.sp, color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isTextEmpty ? Colors.grey : AppColors.primaryButtonColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
               ),
-            ),),
+            ),
           )
-      
         ],
       ),
       body: Padding(

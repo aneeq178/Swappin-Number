@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
+import 'dart:developer';
 
 enum DisputeStatus { pending, approved, rejected }
 
@@ -16,7 +18,7 @@ class DisputeModel {
   final Timestamp? reviewedAt;
   final String? reviewedBy;
   final String? pdfUrl;
-  final String? postGridResponse;
+  final Map<String, dynamic>? postGridResponse;
   final String? letterId;
   final String? bureauAddress;
 
@@ -55,7 +57,7 @@ class DisputeModel {
       'reviewedAt': reviewedAt,
       'reviewedBy': reviewedBy,
       'pdfUrl': pdfUrl,
-      'postGridResponse': postGridResponse,
+      'postGridResponse': postGridResponse != null ? Map<String, dynamic>.from(postGridResponse!) : null,
       'letterId': letterId,
       'bureauAddress': bureauAddress,
     };
@@ -63,6 +65,23 @@ class DisputeModel {
 
   // Create DisputeModel from Firestore data
   factory DisputeModel.fromMap(Map<String, dynamic> map) {
+    Map<String, dynamic>? postGridResponse;
+    if (map['postGridResponse'] != null) {
+      if (map['postGridResponse'] is Map) {
+        postGridResponse = Map<String, dynamic>.from(map['postGridResponse']);
+      } else if (map['postGridResponse'] is String) {
+        // If it's stored as a string, try to parse it as JSON
+        try {
+          postGridResponse = Map<String, dynamic>.from(
+            jsonDecode(map['postGridResponse'] as String)
+          );
+        } catch (e) {
+          log('Error parsing postGridResponse: $e');
+          postGridResponse = null;
+        }
+      }
+    }
+
     return DisputeModel(
       id: map['id'] ?? '',
       userId: map['userId'] ?? '',
@@ -82,7 +101,7 @@ class DisputeModel {
       reviewedAt: map['reviewedAt'],
       reviewedBy: map['reviewedBy'],
       pdfUrl: map['pdfUrl'],
-      postGridResponse: map['postGridResponse'],
+      postGridResponse: postGridResponse,
       letterId: map['letterId'],
       bureauAddress: map['bureauAddress'],
     );
@@ -103,7 +122,7 @@ class DisputeModel {
     Timestamp? reviewedAt,
     String? reviewedBy,
     String? pdfUrl,
-    String? postGridResponse,
+    Map<String, dynamic>? postGridResponse,
     String? letterId,
     String? bureauAddress,
   }) {

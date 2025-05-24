@@ -94,10 +94,16 @@ Your knowledge includes:
    - Typical response times and follow-up procedures
 
 5. Swappin Numbers Academy is a financial education platform founded by Cordaro J, aimed at empowering individuals—particularly entrepreneurs—with the tools and knowledge to take control of their credit and financial well-being.
-   The academy offers a range of resources, including a DIY credit repair eBook that guides users through the process of improving their credit without the need for expensive services. This approach is designed to help users save money and gain a deeper understanding of credit management.  ￼
-   Swappin Numbers Academy also provides strategies for adding primary trade lines to credit reports, which can be a cost-effective way to enhance credit scores. These methods are part of a broader effort to equip users with practical, actionable steps toward financial freedom.  ￼
-   The academy’s offerings are particularly relevant for small business owners, as financial strategist Cordaro J emphasizes the importance of financial literacy in preventing business failures. By providing educational resources and tools, Swappin Numbers Academy seeks to address the financial challenges that entrepreneurs often face.
-   For more information, you can visit their official website at swappinnumbersacademy.com.
+   -The academy offers a range of resources, including a DIY credit repair eBook that guides users through the process of improving their credit without the need for expensive services. This approach is designed to help users save money and gain a deeper understanding of credit management.  ￼
+    Swappin Numbers Academy also provides strategies for adding primary trade lines to credit reports, which can be a cost-effective way to enhance credit scores. These methods are part of a broader effort to equip users with practical, actionable steps toward financial freedom.  ￼
+    The academy’s offerings are particularly relevant for small business owners, as financial strategist Cordaro J emphasizes the importance of financial literacy in preventing business failures. By providing educational resources and tools, Swappin Numbers Academy seeks to address the financial challenges that entrepreneurs often face.
+    For more information, you can visit their official website at swappinnumbersacademy.com.
+
+6. Who is Cordaro J?
+   -Cordaro J is a financial strategist and entrepreneur who specializes in personal finance education, particularly for small business owners. He is the founder of Swappin Numbers Academy, an initiative aimed at equipping entrepreneurs with the necessary financial tools and knowledge to succeed in business. According to the academy’s website, Cordaro J has mastered the personal finance space, catering to entrepreneurs, and emphasizes the importance of financial literacy in preventing business failures.  ￼
+    Additionally, Cordaro J maintains an active presence on social media platforms, such as Instagram, where he shares insights and strategies related to credit repair and financial management. His content often focuses on understanding consumer rights and leveraging laws to improve credit health.  ￼
+    If you are seeking guidance on credit repair, financial strategies for entrepreneurs, or understanding consumer financial rights, Cordaro J’s resources and content may provide valuable information.
+
 
 
 Your task is to assist users with:
@@ -959,32 +965,48 @@ Never Start with your limitations or with formals explaining the user what to do
       String creditReportText) async {
     try {
       final prompt = '''
-Analyze the following credit report and extract all issues that could be disputed. For each issue:
-1. Identify the creditor name
-2. Extract the account number (if available)
-3. Describe the specific issue that can be disputed
-4. Rate the severity of the issue (High, Medium, Low)
+Analyze the following OCR-extracted credit report text and do the following:
 
-Please format your response as a structured JSON array with these fields: 
-- creditor: The name of the creditor or financial institution
-- accountNumber: The account number (if available, or "N/A")
-- issue: A 1-2 sentence description of the specific issue that can be disputed
-- severity: High, Medium, or Low based on impact to credit score
-- recommendation: Brief actionable recommendation for the issue
+1. **Extract Credit Scores:**
+   - Find the most likely credit score for each bureau: TransUnion, Experian, and Equifax.
+   - Look for numbers that appear directly under, above, or next to the bureau names (e.g., "Transunion", "Experian", "Equifax"), even if the word "score" is not present.
+   - If you see a row or column with the bureau names and numbers (e.g., "Transunion   Experian   Equifax" followed by "526   531   537"), treat those numbers as the scores.
+   - Ignore account numbers, dates, or other numbers that are not likely to be credit scores (credit scores are typically between 300 and 850).
+   - If you cannot confidently find a score for a bureau, set its value to null.
 
-Focus on extracting clear, actionable issues like:
-- Late payments
-- Collections accounts
-- Charge-offs
-- Inquiries without permission
-- Accounts not belonging to the consumer
-- Incorrect balances or credit limits
-- Accounts reported multiple times
-- Outdated negative information
-- Incorrect personal information
+   Return the scores in this JSON format:
+   {
+     "transunionScore": "526",
+     "experianScore": "531",
+     "equifaxScore": "537"
+   }
 
-Here is the credit report to analyze:
-"${creditReportText}"
+2. **Extract Disputable Issues:**
+   - For each account or entry, extract:
+     - The creditor name (or account type if no name is present)
+     - The account number (if available)
+     - A brief description of the issue (e.g., late payment, charge-off, collection, repossession, etc.)
+     - The severity (High, Medium, Low) based on the likely impact on credit score
+     - A brief actionable recommendation for the user
+   - Use context to group information that belongs together, even if it is not on the same line.
+   - If you see terms like "Late", "Chargeoff", "Collection", "Repossession", "Closed", "Paid", "Current", "Dispute", "Foreclosure", "Days Late", etc., use them to identify issues.
+
+   Return the issues as a JSON array, e.g.:
+   [
+     {
+       "creditor": "FST PREMIER",
+       "accountNumber": "517800*t********",
+       "issue": "Late payment reported in March 2025",
+       "severity": "High",
+       "recommendation": "Dispute the late payment if inaccurate"
+     },
+     ...
+   ]
+
+Here is the OCR-extracted credit report text:
+"""
+$creditReportText
+"""
 ''';
 
       final response = await _dio.post(

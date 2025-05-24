@@ -636,6 +636,10 @@ class PostsContoller extends GetxController {
   }
 
   Stream<PostModel> getPostStreamById(String postId) {
+    if (postId.isEmpty) {
+      throw Exception('Post ID cannot be empty');
+    }
+    
     String? currentUserId = _auth.currentUser?.uid;
     
     // Stream transformer to check if post is from a blocked user

@@ -299,83 +299,39 @@ class DisputeCard extends StatelessWidget {
                       
                       Get.dialog(
                         AlertDialog(
-                          title: Text('Dispute Status'),
-                          content: StatefulBuilder(
-                            builder: (context, setState) {
-                              // If letter ID exists, fetch current status
-                              if (dispute.letterId != null) {
-                                controller.getLetterStatus(dispute.letterId!).then((result) {
-                                  if (result.success) {
-                                    setState(() {
-                                      statusMessage = 'Status: ${result.status}';
-                                    });
-                                  } else {
-                                    setState(() {
-                                      statusMessage = 'Unable to retrieve current status';
-                                    });
-                                  }
-                                });
-                              }
-                              
-                              return Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Your dispute letter has been sent to credit bureaus.',
-                                    style: TextStyle(fontSize: 14.sp),
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    statusMessage,
-                                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
-                                  ),
-                                  // SizedBox(height: 8.h),
-                                  // if (dispute.letterId != null) Text(
-                                  //   'Letter ID: ${dispute.letterId}',
-                                  //   style: TextStyle(fontSize: 12.sp),
-                                  // ),
-                                  // SizedBox(height: 16.h),
-                                  // Text(
-                                  //   'Typically, credit bureaus may take 30-45 days to review and process disputes.',
-                                  //   style: TextStyle(fontSize: 12.sp, color: Colors.grey[700]),
-                                  // ),
-                                ],
-                              );
-                            }
+                          title: const Text('Letter Status'),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (dispute.postGridResponse != null) ...[
+                                Text('Status: ${dispute.postGridResponse?['status'] ?? 'Unknown'}'),
+                                SizedBox(height: 8.h),
+                                Text('Description: ${dispute.postGridResponse?['description'] ?? 'N/A'}'),
+                                SizedBox(height: 8.h),
+                                Text('Created: ${DateFormat('MMM d, yyyy h:mm a').format(DateTime.parse(dispute.postGridResponse?['createdAt'] ?? DateTime.now().toIso8601String()))}'),
+                                SizedBox(height: 8.h),
+                                Text('Envelope Type: ${dispute.postGridResponse?['envelopeType'] ?? 'Standard'}'),
+                                SizedBox(height: 8.h),
+                                Text('Color: ${dispute.postGridResponse?['color'] == true ? 'Yes' : 'No'}'),
+                                SizedBox(height: 8.h),
+                                Text('Double Sided: ${dispute.postGridResponse?['doubleSided'] == true ? 'Yes' : 'No'}'),
+                              ] else ...[
+                                const Text('No tracking information available'),
+                              ],
+                            ],
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Get.back(),
-                              child: Text('Close'),
+                              child: const Text('Close'),
                             ),
-                            // if (dispute.letterId != null) TextButton(
-                            //   onPressed: () async {
-                            //     final controller = Get.find<DisputeController>();
-                            //     final result = await controller.getLetterStatus(dispute.letterId!);
-                            //     if (result.success) {
-                            //       // Get.back();
-                            //       // Get.snackbar(
-                            //       //   'Status Updated', 
-                            //       //   'Current letter status: ${result.status}',
-                            //       //   snackPosition: SnackPosition.TOP
-                            //       // );
-                            //     } else {
-                            //       Get.snackbar(
-                            //         'Error', 
-                            //         'Could not refresh status: ${result.error}',
-                            //         snackPosition: SnackPosition.TOP
-                            //       );
-                            //     }
-                            //   },
-                            //   child: Text('Refresh Status'),
-                            // ),
                           ],
                         ),
                       );
                     },
-                    icon: const Icon(Icons.local_shipping_outlined),
-                    label: const Text('Track'),
+                    icon: const Icon(Icons.track_changes),
+                    label: const Text('Track Letter'),
                   ),
                 ],
               ],

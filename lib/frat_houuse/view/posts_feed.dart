@@ -236,6 +236,12 @@ class _ActivityPostState extends State<ActivityPost> {
 
   @override
   Widget build(BuildContext context) {
+    // Validate post ID first
+    if (widget.post.id.isEmpty) {
+      log('ERROR: Empty post ID detected');
+      return const SizedBox.shrink();
+    }
+
     // Check if the current user has liked or disliked the post
     final currentUserId = postsController.currentUser.value?.id;
     bool isLiked = currentUserId != null && 
@@ -245,7 +251,9 @@ class _ActivityPostState extends State<ActivityPost> {
 
     return GestureDetector(
       onTap: () {
-        Get.to(() => PostDetails(postId: widget.post.id));
+        if (widget.post.id.isNotEmpty) {
+          Get.to(() => PostDetails(postId: widget.post.id));
+        }
       },
       child: RepaintBoundary(
         // Prevent unnecessary repaints for each card
@@ -300,10 +308,8 @@ class _ActivityPostState extends State<ActivityPost> {
                     if (FirebaseAuth.instance.currentUser?.uid != null && 
                         FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
                       PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert),
-                        onSelected: (value) async {
+                        onSelected: (value) {
                           if (value == 'report') {
-                            // Show report dialog
                             showDialog(
                               context: context,
                               builder: (context) => ReportDialog(
@@ -313,21 +319,16 @@ class _ActivityPostState extends State<ActivityPost> {
                               ),
                             );
                           } else if (value == 'block') {
-                            // Get the moderation controller and block the user
-                            final ModerationController moderationController =
-                                Get.find<ModerationController>();
-                            await moderationController
-                                .blockUser(widget.post.userId);
+                            // Handle block user
+                            Get.find<ModerationController>().blockUser(widget.post.userId);
                           }
                         },
-                        itemBuilder: (BuildContext context) =>
-                            <PopupMenuEntry<String>>[
+                        itemBuilder: (context) => [
                           const PopupMenuItem<String>(
                             value: 'report',
                             child: Row(
                               children: [
-                                Icon(Icons.report_problem,
-                                    color: Colors.orange),
+                                Icon(Icons.flag, color: Colors.orange),
                                 SizedBox(width: 8),
                                 Text('Report Post'),
                               ],
@@ -360,8 +361,7 @@ class _ActivityPostState extends State<ActivityPost> {
                   children: [
                     Expanded(
                       child: StreamBuilder<PostModel>(
-                          stream:
-                              postsController.getPostStreamById(widget.post.id),
+                          stream: postsController.getPostStreamById(widget.post.id),
                           builder: (context, snapshot) {
                             if (snapshot.connectionState ==
                                 ConnectionState.waiting) {
@@ -409,7 +409,9 @@ class _ActivityPostState extends State<ActivityPost> {
                                 }
                                 List<Map<String, String>> likersInfo =
                                     snapshot.data!;
-                                return Row(
+                                
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     likersInfo.isNotEmpty
                                         ? Row(
@@ -428,7 +430,7 @@ class _ActivityPostState extends State<ActivityPost> {
                                                     8.0, // Adjust spacing between avatars
                                                 children:
                                                     likersInfo.map((liker) {
-                                                  return Row(
+                                                  return Column(
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
@@ -475,7 +477,9 @@ class _ActivityPostState extends State<ActivityPost> {
                       children: [
                         GestureDetector(
                           onTap: () {
-                            postsController.likePost(widget.post.id);
+                            if (widget.post.id.isNotEmpty) {
+                              postsController.likePost(widget.post.id);
+                            }
                           },
                           child: Image.asset(
                             './assets/images/like.png',
@@ -487,7 +491,9 @@ class _ActivityPostState extends State<ActivityPost> {
                         SizedBox(width: 10.w),
                         GestureDetector(
                           onTap: () {
-                            postsController.dislikePost(widget.post.id);
+                            if (widget.post.id.isNotEmpty) {
+                              postsController.dislikePost(widget.post.id);
+                            }
                           },
                           child: Image.asset(
                             './assets/images/dislike.png',
@@ -502,7 +508,9 @@ class _ActivityPostState extends State<ActivityPost> {
                       children: [
                         GestureDetector(
                           onTap: () {
-                            Get.to(() => PostDetails(postId: widget.post.id));
+                            if (widget.post.id.isNotEmpty) {
+                              Get.to(() => PostDetails(postId: widget.post.id));
+                            }
                           },
                           child: Image.asset(
                             './assets/images/comment.png',

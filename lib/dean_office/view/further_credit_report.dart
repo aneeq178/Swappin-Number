@@ -39,6 +39,13 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
   void initState() {
     super.initState();
     _tabController = TabController(length: 0, vsync: this, initialIndex: 0);
+
+    if(AppData.shared.rawTextList.isNotEmpty) {
+     log("Raw text list is not empty"+ AppData.shared.rawTextList.toString());
+    }
+    else {
+      log("Raw text list is empty");
+    }
     // Ensure ChatController is initialized early
     try {
       chatController = Get.put(ChatController());
@@ -581,21 +588,21 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
             
             SizedBox(height: 20.h),
 
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-              color: Colors.white,
-              child: ListTile(
-                leading: CircleAvatar(
-                    radius: 18.r,
-                    backgroundColor: AppColors.primaryButtonColor.withOpacity(0.1),
-                    child: Icon(Icons.star, color: AppColors.primaryButtonColor, size: 20.r)),
-                title: Text(
-                  'Great Job! You have earned 70 points since joining Swappin Numbers Academy.',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500),
-                ),
-              ),
-            ),
+            // Card(
+            //   elevation: 2,
+            //   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+            //   color: Colors.white,
+            //   child: ListTile(
+            //     leading: CircleAvatar(
+            //         radius: 18.r,
+            //         backgroundColor: AppColors.primaryButtonColor.withOpacity(0.1),
+            //         child: Icon(Icons.star, color: AppColors.primaryButtonColor, size: 20.r)),
+            //     title: Text(
+            //       'Great Job! You have earned 70 points since joining Swappin Numbers Academy.',
+            //       style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500),
+            //     ),
+            //   ),
+            // ),
             SizedBox(height: 20.h),
 
             Padding(
@@ -628,16 +635,16 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                     ),
                   ),
                   SizedBox(width: 8.w),
-                  TextButton(
-                    onPressed: () { /* TODO: Implement View Factors navigation */ },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('View', style: TextStyle(fontSize: 12.sp, color: AppColors.primaryButtonColor)),
-                        Icon(Icons.arrow_forward_ios, size: 14.r, color: AppColors.primaryButtonColor)
-                      ],
-                    )
-                  )
+                  // TextButton(
+                  //   onPressed: () { /* TODO: Implement View Factors navigation */ },
+                  //   child: Row(
+                  //     mainAxisSize: MainAxisSize.min,
+                  //     children: [
+                  //       Text('View', style: TextStyle(fontSize: 12.sp, color: AppColors.primaryButtonColor)),
+                  //       Icon(Icons.arrow_forward_ios, size: 14.r, color: AppColors.primaryButtonColor)
+                  //     ],
+                  //   )
+                  // )
                 ],
               ),
             ),
