@@ -162,17 +162,8 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
     addBureau("Transunion", AppData.shared.transunionScore);
 
     if (tempBureauTabs.isEmpty) {
-      tempBureauTabs.add("No Data");
-      tempTabViews.add(Center(
-        child: Padding(
-          padding: EdgeInsets.all(16.w),
-          child: Text(
-            "No valid credit scores available to display at this moment.",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16.sp, color: Colors.grey.shade700),
-          ),
-        ),
-      ));
+      // Do not add the 'No Data' tab or message if no scores are available
+      // Just leave bureauTabs and tabViews empty
     }
     
     if (mounted) {
@@ -244,13 +235,42 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
       return;
     }
 
-          try {
-        final String fullCreditReportText = AppData.shared.rawTextList.join('\n').trim();
-        log("Prepared credit report text of length: ${fullCreditReportText.length}");
-        log("Calling analyzeCreditReport API...");
+    try {
+      log('FURTHER_CREDIT_REPORT: AppData.shared.rawTextList contains \\${AppData.shared.rawTextList.length} entries.');
+      for(int i = 0; i < AppData.shared.rawTextList.length; i++) {
+        log('FURTHER_CREDIT_REPORT: AppData.shared.rawTextList[$i] (length \\${AppData.shared.rawTextList[i].length}): \\${AppData.shared.rawTextList[i].substring(0, math.min(100, AppData.shared.rawTextList[i].length))}...');
+      }
+      final String fullCreditReportText = AppData.shared.rawTextList.join('\n').trim();
+      log("FURTHER_CREDIT_REPORT: Sending this text for FULL ANALYSIS (length: \\${fullCreditReportText.length}):\n$fullCreditReportText");
+      log("Calling analyzeCreditReport API...");
 
-        // Use the new specialized function instead of sendMessageGPT
-        final List<Map<String, String>> extractedIssues = await chatController.analyzeCreditReport(fullCreditReportText);
+      // Use the new specialized function instead of sendMessageGPT
+      final result = await chatController.analyzeCreditReport(fullCreditReportText);
+      final List<Map<String, String>> extractedIssues = result['issues'] ?? [];
+      final String rawGptResponse = result['rawResponse'] ?? '';
+
+      log('FURTHER_CREDIT_REPORT: Received rawGptResponse (length: \\${rawGptResponse.length}):\n$rawGptResponse'); // Log the full raw response
+
+      // Try to extract scores from the raw GPT response if present
+      final jsonMatch = RegExp(r'\{\s*"transunionScore".*?\}', dotAll: true).firstMatch(rawGptResponse);
+      
+      if (jsonMatch != null) {
+        log('FURTHER_CREDIT_REPORT: Found a potential scores JSON block: \\${jsonMatch.group(0)}');
+        try {
+          final scoreJson = json.decode(jsonMatch.group(0)!);
+          log('FURTHER_CREDIT_REPORT: Successfully decoded scores JSON: $scoreJson');
+          AppData.shared.transunionScore = scoreJson['transunionScore']?.toString();
+          AppData.shared.experianScore = scoreJson['experianScore']?.toString();
+          AppData.shared.equifaxScore = scoreJson['equifaxScore']?.toString();
+          await AppData.shared.saveScores();
+          log('FURTHER_CREDIT_REPORT: Extracted scores from GPT: TU=${AppData.shared.transunionScore}, EX=${AppData.shared.experianScore}, EQ=${AppData.shared.equifaxScore}');
+          _initializeBureaus(); // Refresh the UI with new scores
+        } catch (e) {
+          log('FURTHER_CREDIT_REPORT: Failed to parse scores JSON from GPT: $e');
+        }
+      } else {
+        log('FURTHER_CREDIT_REPORT: Did NOT find a scores JSON block in rawGptResponse using regex.');
+      }
       
       // Mark as completed to prevent timeout from triggering
       isCompleted = true;
@@ -577,7 +597,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
           children: [
             SizedBox(height: 10.h),
 
-            if (tabViews.isNotEmpty)
+            if (tabViews.isNotEmpty && bureauTabs.isNotEmpty && !(bureauTabs.length == 1 && bureauTabs.first == "No Data"))
               SizedBox(
                 height: 250.h,
                 child: TabBarView(
@@ -586,7 +606,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                 ),
               ),
             
-            SizedBox(height: 20.h),
+            // SizedBox(height: 20.h),
 
             // Card(
             //   elevation: 2,
@@ -603,7 +623,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
             //     ),
             //   ),
             // ),
-            SizedBox(height: 20.h),
+            SizedBox(height: tabViews.isNotEmpty ? 0 : 20.h),
 
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4.w),

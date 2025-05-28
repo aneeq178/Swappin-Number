@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:developer';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ class OCRController extends GetxController {
   bool get isCurrentlyProcessing => _isCurrentlyProcessing;
 
   Future<String> performOCR(File imageFile) async {
+    log('Performing OCR (performOCR) on: \\${imageFile.path}');
     final inputImage = InputImage.fromFile(imageFile);
     String recognizedText0 = "";
 
@@ -32,16 +34,10 @@ class OCRController extends GetxController {
     textRecognizer.close();
 
     List<List<String>> tableData = organizeTextInRows(recognizedText.blocks);
-
     recognizedText0 = tableData.map((row) => row.join(" | ")).join("\n");
 
-    String rawText = recognizedText0;
-
-    rawTextList.add(rawText);
-    print('======================================');
-    print(recognizedText0);
-
-    return rawText;
+    log('Text from performOCR: $recognizedText0');
+    return recognizedText0;
   }
 
   List<List<String>> organizeTextInRows(List<TextBlock> blocks) {
@@ -169,6 +165,7 @@ class OCRController extends GetxController {
       String allExtractedText = "";
 
       print('PDF PAGE COUNT IS $pageCount');
+      log('OCR_CONTROLLER: processPdf - Initial allExtractedText is empty.');
       
       // Handle case where PDF has no pages or only one page
       if (pageCount <= 1) {
@@ -189,13 +186,15 @@ class OCRController extends GetxController {
             String extractedText = await performOCR(imageFile);
             rawTextList.add(extractedText);
             allExtractedText = extractedText;
+            log('OCR_CONTROLLER: processPdf - Single page processed. allExtractedText length: \${allExtractedText.length}');
           }
           
           await page.close();
         }
       } else {
         // Process each page in the PDF
-        for (int i = 1; i <= pageCount && i <= 10; i++) { // Limit to 10 pages for safety
+        for (int i = 1; i <= pageCount; i++) { // Process all pages
+          log('Processing page $i of $pageCount');
           try {
             final page = await pdfDocument.getPage(i);
 
@@ -211,12 +210,16 @@ class OCRController extends GetxController {
               final imageFile = await saveImageToFile(pdfPageImage.bytes, i);
 
               // Extract text from the saved image file using OCR
+              log('Calling performOCR for page $i, file: \\${imageFile.path}');
+              String pageText = await performOCR(imageFile); // Use performOCR for text
+              log('OCR_CONTROLLER: processPdf loop - Extracted text for page $i (length: \${pageText.length}): \${pageText.substring(0, math.min(pageText.length, 70))}...');
+              allExtractedText += "Page $i:\n$pageText\n\n";
+              log('OCR_CONTROLLER: processPdf loop - After page $i, allExtractedText length: \${allExtractedText.length}, starts with: \${allExtractedText.substring(0, math.min(allExtractedText.length, 100))}...');
+
+              // If it's the first page, also call performOCR2 to get scores
               if (i == 1) {
-                await performOCR2(imageFile);
+                  await performOCR2(imageFile);
               }
-              
-              String extractedText = await performOCR(imageFile);
-              allExtractedText += "Page $i:\n$extractedText\n\n";
             }
 
             await page.close();
@@ -225,16 +228,29 @@ class OCRController extends GetxController {
           }
         }
       }
-
+      
       // Update the UI with the extracted text
       _extractedText = allExtractedText;
+      
+      log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText length: \${allExtractedText.length}');
+      if (allExtractedText.isNotEmpty) {
+        log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText content (first 200 chars): \${allExtractedText.substring(0, math.min(200, allExtractedText.length))}...');
+      } else {
+        log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText is EMPTY.');
+      }
       
       // Ensure we have at least one text entry
       if (rawTextList.isEmpty && allExtractedText.isNotEmpty) {
         rawTextList.add(allExtractedText);
+      } else if (rawTextList.isNotEmpty && allExtractedText.isNotEmpty) {
+        // If rawTextList already has text, append to it or replace it
+        // For now, let's clear and add, assuming a new PDF upload replaces old data.
+        rawTextList.clear();
+        rawTextList.add(allExtractedText);
       }
       
-      print('Extracted text available: ${rawTextList.isNotEmpty}');
+      log('Extracted text available: \\${rawTextList.isNotEmpty}');
+      log('Full extracted text: $allExtractedText');
       return true; // Successful processing
       
     } catch (e) {
@@ -253,6 +269,7 @@ class OCRController extends GetxController {
   String _recognizedTextVariables = "";
 
   Future<void> performOCR2(File imageFile) async {
+    log('Performing OCR on: \\${imageFile.path}');
     final inputImage = InputImage.fromFile(imageFile);
     final textRecognizer = GoogleMlKit.vision.textRecognizer();
     final recognizedText = await textRecognizer.processImage(inputImage);
@@ -270,15 +287,16 @@ class OCRController extends GetxController {
     if (transunionScore == null && experianScore == null && equifaxScore == null) {
       try {
         final chatController = Get.find<ChatController>();
-        final gptResponse = await chatController.analyzeCreditReport(_recognizedTextVariables);
-        
-        // Extract scores from GPT response
-        for (var issue in gptResponse) {
-          if (issue['creditor']?.toLowerCase().contains('transunion') == true) {
+        final Map<String, dynamic> gptAnalysisResult = await chatController.analyzeCreditReport(_recognizedTextVariables);
+        final List<Map<String, String>> issues = (gptAnalysisResult['issues'] as List<dynamic>? ?? []).map((item) => Map<String, String>.from(item)).toList();
+
+        // Extract scores from GPT response (issues list)
+        for (var issue in issues) {
+          if (issue['creditor']?.toLowerCase().contains('transunion') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
             transunionScore = issue['accountNumber'];
-          } else if (issue['creditor']?.toLowerCase().contains('experian') == true) {
+          } else if (issue['creditor']?.toLowerCase().contains('experian') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
             experianScore = issue['accountNumber'];
-          } else if (issue['creditor']?.toLowerCase().contains('equifax') == true) {
+          } else if (issue['creditor']?.toLowerCase().contains('equifax') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
             equifaxScore = issue['accountNumber'];
           }
         }

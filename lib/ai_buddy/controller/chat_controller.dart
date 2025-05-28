@@ -24,14 +24,14 @@ class ChatController extends GetxController {
   RxBool updateUserLoading = false.obs;
   RxBool isMessagesEmpty = false.obs;
 
-  Rx loading = false.obs;
+  RxBool isLoadingChatResponse = false.obs;
 
-  Future<void> addLoading(String key, bool loading) async {
-    await localStorageController.saveLoading(key, loading);
+  Future<void> savePersistentLoadingState(String key, bool isLoading) async {
+    await localStorageController.saveLoading(key, isLoading);
   }
 
-  void getLoading(String key) async {
-    loading.value = await localStorageController.getLoading(key);
+  Future<bool> getPersistentLoadingState(String key) async {
+    return await localStorageController.getLoading(key);
   }
 
   Future<void> addMessage(String key, Message? message) async {
@@ -96,13 +96,13 @@ Your knowledge includes:
 5. Swappin Numbers Academy is a financial education platform founded by Cordaro J, aimed at empowering individuals—particularly entrepreneurs—with the tools and knowledge to take control of their credit and financial well-being.
    -The academy offers a range of resources, including a DIY credit repair eBook that guides users through the process of improving their credit without the need for expensive services. This approach is designed to help users save money and gain a deeper understanding of credit management.  ￼
     Swappin Numbers Academy also provides strategies for adding primary trade lines to credit reports, which can be a cost-effective way to enhance credit scores. These methods are part of a broader effort to equip users with practical, actionable steps toward financial freedom.  ￼
-    The academy’s offerings are particularly relevant for small business owners, as financial strategist Cordaro J emphasizes the importance of financial literacy in preventing business failures. By providing educational resources and tools, Swappin Numbers Academy seeks to address the financial challenges that entrepreneurs often face.
+    The academy's offerings are particularly relevant for small business owners, as financial strategist Cordaro J emphasizes the importance of financial literacy in preventing business failures. By providing educational resources and tools, Swappin Numbers Academy seeks to address the financial challenges that entrepreneurs often face.
     For more information, you can visit their official website at swappinnumbersacademy.com.
 
 6. Who is Cordaro J?
-   -Cordaro J is a financial strategist and entrepreneur who specializes in personal finance education, particularly for small business owners. He is the founder of Swappin Numbers Academy, an initiative aimed at equipping entrepreneurs with the necessary financial tools and knowledge to succeed in business. According to the academy’s website, Cordaro J has mastered the personal finance space, catering to entrepreneurs, and emphasizes the importance of financial literacy in preventing business failures.  ￼
+   -Cordaro J is a financial strategist and entrepreneur who specializes in personal finance education, particularly for small business owners. He is the founder of Swappin Numbers Academy, an initiative aimed at equipping entrepreneurs with the necessary financial tools and knowledge to succeed in business. According to the academy's website, Cordaro J has mastered the personal finance space, catering to entrepreneurs, and emphasizes the importance of financial literacy in preventing business failures.  ￼
     Additionally, Cordaro J maintains an active presence on social media platforms, such as Instagram, where he shares insights and strategies related to credit repair and financial management. His content often focuses on understanding consumer rights and leveraging laws to improve credit health.  ￼
-    If you are seeking guidance on credit repair, financial strategies for entrepreneurs, or understanding consumer financial rights, Cordaro J’s resources and content may provide valuable information.
+    If you are seeking guidance on credit repair, financial strategies for entrepreneurs, or understanding consumer financial rights, Cordaro J's resources and content may provide valuable information.
 
 
 
@@ -136,6 +136,7 @@ Always provide accurate, helpful information while maintaining user privacy and 
     messageMapList.insert(0, systemPrompt);
 
     try {
+      isLoadingChatResponse.value = true;
       final request = http.Request('POST', Uri.parse(apiUrl));
       request.headers.addAll({
         'Authorization': authorizationHeader,
@@ -202,6 +203,8 @@ Always provide accurate, helpful information while maintaining user privacy and 
       getChat(selectedChat.value);
     } catch (error) {
       debugPrint('Error: $error');
+    } finally {
+      isLoadingChatResponse.value = false;
     }
   }
 
@@ -461,7 +464,7 @@ and make user to extract a persons name not a bank name.
             "Cohen v. Brown – Detailed validation requirements.",
             "Dalton v. Capital Associated Industries, Inc. – Covered verification duties.",
             "Sepulvado v. CSC Credit Services, Inc. – Addressed inaccuracies in charged-off accounts.",
-            "Henson v. Santander Consumer USA Inc. – Defined “debt collector” for charged-off debts.",
+            "Henson v. Santander Consumer USA Inc. – Defined \"debt collector\" for charged-off debts.",
             "Mangum v. Action Collection Service, Inc. – Highlighted inaccuracies for charged-off debts."
           ],
           "demand": [
@@ -961,8 +964,15 @@ Never Start with your limitations or with formals explaining the user what to do
   }
 
   // New specialized function for credit report analysis
-  Future<List<Map<String, String>>> analyzeCreditReport(
-      String creditReportText) async {
+  Future<Map<String, dynamic>> analyzeCreditReport(String creditReportText) async {
+    String rawGptResponse = ''; // Initialize rawGptResponse
+    List<Map<String, String>> issues = []; // Initialize issues
+    Map<String, String?> scores = {
+      'transunionScore': null,
+      'experianScore': null,
+      'equifaxScore': null,
+    };
+
     try {
       final prompt = '''
 Analyze the following OCR-extracted credit report text and do the following:
@@ -970,38 +980,79 @@ Analyze the following OCR-extracted credit report text and do the following:
 1. **Extract Credit Scores:**
    - Find the most likely credit score for each bureau: TransUnion, Experian, and Equifax.
    - Look for numbers that appear directly under, above, or next to the bureau names (e.g., "Transunion", "Experian", "Equifax"), even if the word "score" is not present.
+   - Scores might also be presented with a FICO score indicator (e.g., "FICO® Score 8").
+   - The scores might be grouped together (e.g., "Transunion® 526 Experian® 531 Equifax® 537").
    - If you see a row or column with the bureau names and numbers (e.g., "Transunion   Experian   Equifax" followed by "526   531   537"), treat those numbers as the scores.
    - Ignore account numbers, dates, or other numbers that are not likely to be credit scores (credit scores are typically between 300 and 850).
    - If you cannot confidently find a score for a bureau, set its value to null.
 
-   Return the scores in this JSON format:
+   Return the scores in this JSON format (THIS JSON BLOCK SHOULD BE THE VERY FIRST THING IN YOUR RESPONSE, BEFORE ANY OTHER TEXT OR HEADINGS):
    {
-     "transunionScore": "526",
-     "experianScore": "531",
-     "equifaxScore": "537"
+     "transunionScore": "YOUR_TRANSUNION_SCORE_HERE_OR_NULL",
+     "experianScore": "YOUR_EXPERIAN_SCORE_HERE_OR_NULL",
+     "equifaxScore": "YOUR_EQUIFAX_SCORE_HERE_OR_NULL"
    }
 
-2. **Extract Disputable Issues:**
-   - For each account or entry, extract:
-     - The creditor name (or account type if no name is present)
-     - The account number (if available)
-     - A brief description of the issue (e.g., late payment, charge-off, collection, repossession, etc.)
-     - The severity (High, Medium, Low) based on the likely impact on credit score
-     - A brief actionable recommendation for the user
-   - Use context to group information that belongs together, even if it is not on the same line.
-   - If you see terms like "Late", "Chargeoff", "Collection", "Repossession", "Closed", "Paid", "Current", "Dispute", "Foreclosure", "Days Late", etc., use them to identify issues.
+2. **Extract Disputable Issues and Account Information:**
+   - Identify and extract details for each account listed in the report. This includes:
+     - Creditor name (or account type/name if no specific creditor name is present, e.g., "NAVY FEDERAL CU").
+     - Account number (if available, masked or partial is acceptable, e.g., "40609SXXXXXXXXXXXX").
+     - Status of the account (e.g., "Closed", "Open", "Charged off", "Collection item").
+     - Remarks or comments associated with the account (e.g., "not more than four payments past due", "Account information disputed by consumer, meets FCRA requirements", "ACCOUNT CLOSED BY CREDIT GRANTOR").
+     - Payment history details if available (e.g., indicators for on-time, 30 days late, 60 days late).
+     - Any other relevant details like "Date opened", "Original creditor", "Credit limit", "Balance updated", "Monthly payment", "Past due amount", "Highest balance".
+   - Determine the severity (High, Medium, Low) based on the likely negative impact on the credit score (e.g., charge-offs, collections, multiple late payments are High severity).
+   - Provide a brief, actionable recommendation for the user for each identified issue (e.g., "Dispute the charge-off if inaccurate.", "Verify payment history details and dates.", "Confirm account ownership if unrecognized.").
+   - Use context to group information that belongs together for a single account, even if it spans multiple lines or is not perfectly formatted. Be very careful not to mix information from different accounts.
 
-   Return the issues as a JSON array, e.g.:
+   **Mandatory Requirement for Issues List**: It is a mandatory requirement to always return a JSON array for 'issues' that contains at least one or two object. If no specific negative items (like late payments, charge-offs, collections, etc.) are identified, you absolutely MUST identify and list at least one general observation, potential area for monitoring, or point of interest derived from the overall report content as an issue object. These could include observations about credit utilization (if data is available), the number of inquiries, account age, credit mix, or even positive aspects framed as 'items for review'. For these general observations, use a 'severity' of 'Info' or 'Observation' and provide a relevant 'recommendation' or 'note'. An empty 'issues' array is not an acceptable response. Failure to provide at least one item in the 'issues' array will be considered an incomplete response.
+
+   Return this detailed account information as a separate JSON array AFTER the scores JSON block, e.g.:
    [
+     {
+       "creditor": "NAVY FEDERAL CU",
+       "accountNumber": "40609SXXXXXXXXXXXX",
+       "issue": "Status: Closed. Remarks: not more than four payments past due. Oct 2023: 30 days late, Aug 2023: 60 days late. ACCOUNT CLOSED BY CREDIT GRANTOR.",
+       "severity": "High",
+       "recommendation": "Verify the late payment history and the reason for closure. Consider disputing if inaccurate."
+     },
      {
        "creditor": "FST PREMIER",
        "accountNumber": "517800*t********",
-       "issue": "Late payment reported in March 2025",
+       "issue": "Charged off as bad debt. Account information disputed by consumer, meets FCRA requirements.",
        "severity": "High",
-       "recommendation": "Dispute the late payment if inaccurate"
+       "recommendation": "Dispute the charge-off if inaccurate or not recognized."
      },
-     ...
+     // ... more accounts
    ]
+
+3. **Extract Personal Information:**
+    - Extract the primary name on the report (e.g., "JUWUAN OLIVER", "FRANCINE ZANDERS").
+    - Extract any "Also Known As" names.
+    - Extract Date of Birth.
+    - Extract Current Address(es).
+    - Extract Previous Address(es).
+    - Extract Employer information if available.
+
+    Return this information as a JSON object AFTER the issues array, e.g.:
+    {
+      "primaryName": "JUWUAN OLIVER",
+      "alsoKnownAs": [],
+      "dateOfBirth": "1990", // Or full date if available
+      "currentAddress": ["16143 TRUMBULL MARKHAM, IL 60428"],
+      "previousAddress": ["11218 STATE ST CHICAGO, IL 60628"],
+      "employers": ["ALLIED UNIVERSAL SECURITY SERVI"]
+    }
+
+4. **Fallback - Extract All Text:**
+   - If the structure of the credit report is highly unusual or doesn't fit the patterns above, or if you are having trouble parsing specific sections, extract ALL recognizable text from the document.
+   - This raw text will be used as a fallback. Present this as a single string within a JSON object if you resort to this.
+   - If you are able to extract scores, issues, and personal info, you do not need to provide this full text dump unless explicitly instructed. If providing the full text dump, clearly indicate that this is the fallback.
+
+   Example fallback structure (only if structured extraction fails significantly):
+   {
+     "fallbackRawText": "ALL EXTRACTED TEXT FROM THE DOCUMENT GOES HERE..."
+   }
 
 Here is the OCR-extracted credit report text:
 """
@@ -1019,16 +1070,11 @@ $creditReportText
         ),
         data: {
           "model": 'gpt-4o',
-          'max_tokens': 4000,
-          "temperature": 0.2,
+          'max_tokens': 15000,
+          "temperature": 0,
           "messages": [
             {
-              "role": "system",
-              "content":
-                  "You are a credit analysis specialist who identifies potential issues in credit reports with high accuracy.",
-            },
-            {
-              "role": "user",
+              "role": "assistant",
               "content": prompt,
             }
           ],
@@ -1040,77 +1086,182 @@ $creditReportText
         throw HttpException(jsonResponse['error']["message"]);
       }
 
-      String gptResponse = jsonResponse["choices"][0]["message"]["content"];
-      log("Raw credit analysis response: $gptResponse");
+      rawGptResponse = jsonResponse["choices"][0]["message"]["content"];
+      log("Raw credit analysis response: $rawGptResponse");
 
-      // Parse JSON response
-      List<Map<String, String>> issues = [];
+      // 1. Clean the overall response: remove markdown and trim
+      String cleanedResponse = rawGptResponse.replaceAll('```json', '').replaceAll('```', '').replaceAll('```', '').trim();
+      log('Cleaned AI response: $cleanedResponse');
 
-      try {
-        // Extract JSON part if response includes text before/after JSON
-        final jsonMatch =
-            RegExp(r'\[\s*\{.*\}\s*\]', dotAll: true).firstMatch(gptResponse);
-        if (jsonMatch != null) {
-          gptResponse = jsonMatch.group(0)!;
-        }
+      // Initialize containers for parsed data
+      Map<String, dynamic> personalInfo = {};
+      String fallbackRawText = '';
 
-        // Parse JSON array
-        final List<dynamic> parsedJson = json.decode(gptResponse);
+      // 2. Separate JSON blocks: Scores, Issues, PersonalInfo, or Fallback
+      // We expect up to three JSON objects or one fallback object.
+      // Scores: { ... }
+      // Issues: [ ... ]
+      // PersonalInfo: { ... }
+      // Fallback: { "fallbackRawText": "..." }
 
-        for (var item in parsedJson) {
-          issues.add({
-            'creditor': item['creditor'] ?? 'Unknown Creditor',
-            'accountNumber': item['accountNumber'] ?? 'N/A',
-            'issue': item['issue'] ?? 'No details provided',
-            'severity': item['severity'] ?? 'Unknown',
-            'recommendation': item['recommendation'] ?? ''
-          });
-        }
-      } catch (e) {
-        log("Error parsing credit analysis JSON: $e");
-        // Fallback to regex extraction if JSON parsing fails
-        final issueRegex = RegExp(
-            r'Creditor:?\s*([^,\n]+)[\s,]*(?:Account\s*(?:Number|#)?:?\s*([^,\n]+))?[\s,]*Issue:?\s*([^\n]+)',
-            caseSensitive: false);
+      int currentPos = 0;
+      String scoresJsonString = "";
+      String issuesJsonString = "";
+      String personalInfoJsonString = "";
 
-        for (final match in issueRegex.allMatches(gptResponse)) {
-          issues.add({
-            'creditor': match.group(1)?.trim() ?? 'Unknown Creditor',
-            'accountNumber': match.group(2)?.trim() ?? 'N/A',
-            'issue': match.group(3)?.trim() ?? 'No details provided',
-            'severity': 'Unknown',
-            'recommendation': ''
-          });
+      // Try to find scores JSON
+      int scoresStart = cleanedResponse.indexOf('{', currentPos);
+      if (scoresStart != -1) {
+        int scoresEnd = cleanedResponse.indexOf('}', scoresStart);
+        if (scoresEnd != -1) {
+          scoresJsonString = cleanedResponse.substring(scoresStart, scoresEnd + 1);
+          currentPos = scoresEnd + 1;
+          log('Attempted scores JSON string: $scoresJsonString');
         }
       }
 
-      // Return at least one issue to prevent errors
-      if (issues.isEmpty) {
-        issues.add({
-          'creditor': 'Credit Report Analysis',
-          'accountNumber': 'N/A',
-          'issue':
-              'No specific issues could be identified. Please review your credit report manually or contact customer support.',
-          'severity': 'Unknown',
-          'recommendation':
-              'Review your credit report carefully for any inaccuracies.'
-        });
+      // Try to find issues JSON (array)
+      int issuesStart = cleanedResponse.indexOf('[', currentPos);
+      if (issuesStart != -1) {
+        int issuesEnd = cleanedResponse.indexOf(']', issuesStart);
+        if (issuesEnd != -1) {
+          issuesJsonString = cleanedResponse.substring(issuesStart, issuesEnd + 1);
+          currentPos = issuesEnd + 1;
+          log('Attempted issues JSON string: $issuesJsonString');
+        }
       }
 
-      return issues;
+      // Try to find personal info JSON (object)
+      int personalInfoStart = cleanedResponse.indexOf('{', currentPos);
+      if (personalInfoStart != -1) {
+        int personalInfoEnd = cleanedResponse.indexOf('}', personalInfoStart);
+        if (personalInfoEnd != -1) {
+          personalInfoJsonString = cleanedResponse.substring(personalInfoStart, personalInfoEnd + 1);
+          log('Attempted personal info JSON string: $personalInfoJsonString');
+        }
+      }
+
+
+      // 3. Parse Scores JSON
+      if (scoresJsonString.isNotEmpty) {
+        try {
+          final Map<String, dynamic> scoresData = json.decode(scoresJsonString);
+          scores['transunionScore'] = scoresData['transunionScore']?.toString();
+          scores['experianScore'] = scoresData['experianScore']?.toString();
+          scores['equifaxScore'] = scoresData['equifaxScore']?.toString();
+          log('Parsed scores: TU=${scores['transunionScore']}, EX=${scores['experianScore']}, EQ=${scores['equifaxScore']}');
+        } catch (e) {
+          log('Error parsing scores JSON: $e. Scores string was: $scoresJsonString');
+          // Attempt to extract fallback if scores parsing fails and it seems like a fallback response
+          if (scoresJsonString.contains("fallbackRawText")) {
+            try {
+              final Map<String, dynamic> fallbackData = json.decode(scoresJsonString);
+              if (fallbackData.containsKey('fallbackRawText')) {
+                fallbackRawText = fallbackData['fallbackRawText'] as String;
+                log('Fallback raw text extracted because scores parsing failed but found fallback key.');
+              }
+            } catch (fe) {
+              log('Error parsing fallback JSON from scores string: $fe');
+            }
+          }
+        }
+      }
+
+
+      // 4. Parse Issues JSON
+      if (issuesJsonString.isNotEmpty) {
+        try {
+          if (issuesJsonString.startsWith('[') && issuesJsonString.endsWith(']')) {
+            final List<dynamic> issuesData = json.decode(issuesJsonString);
+            issues = issuesData.map((item) {
+              final mapItem = item as Map<String, dynamic>;
+              return <String, String>{
+                'creditor': mapItem['creditor']?.toString() ?? 'Unknown Creditor',
+                'accountNumber': mapItem['accountNumber']?.toString() ?? 'N/A',
+                'issue': mapItem['issue']?.toString() ?? 'No details',
+                'severity': mapItem['severity']?.toString() ?? 'Unknown',
+                'recommendation': mapItem['recommendation']?.toString() ?? '',
+              };
+            }).toList();
+            log('Successfully parsed ${issues.length} issues.');
+          } else {
+            log('Issues JSON string does not appear to be a valid array structure: $issuesJsonString');
+          }
+        } catch (e) {
+          log('Error parsing issues JSON: $e. Issues string was: $issuesJsonString');
+        }
+      }
+
+      // 5. Parse Personal Info JSON
+      if (personalInfoJsonString.isNotEmpty) {
+        try {
+          personalInfo = json.decode(personalInfoJsonString);
+          log('Parsed personal info: $personalInfo');
+        } catch (e) {
+          log('Error parsing personal info JSON: $e. Personal info string was: $personalInfoJsonString');
+           // Check if this block was actually the fallback
+          if (personalInfoJsonString.contains("fallbackRawText")) {
+            try {
+              final Map<String, dynamic> fallbackData = json.decode(personalInfoJsonString);
+              if (fallbackData.containsKey('fallbackRawText')) {
+                fallbackRawText = fallbackData['fallbackRawText'] as String;
+                 log('Fallback raw text extracted from personal info parsing attempt.');
+              }
+            } catch (fe) {
+              log('Error parsing fallback JSON from personal info string: $fe');
+            }
+          }
+        }
+      }
+
+      // If after trying to parse structured data, no issues were found,
+      // and the raw response might contain the fallbackRawText, try to parse it.
+      if (issues.isEmpty && scoresJsonString.isEmpty && personalInfoJsonString.isEmpty && cleanedResponse.contains("fallbackRawText")) {
+          try {
+              final Map<String, dynamic> fallbackData = json.decode(cleanedResponse);
+              if (fallbackData.containsKey('fallbackRawText')) {
+                  fallbackRawText = fallbackData['fallbackRawText'] as String;
+                  log('Fallback raw text extracted as primary content.');
+              }
+          } catch (e) {
+              log('Error parsing fallback JSON from the whole cleaned response: $e');
+          }
+      }
+
+
+      // Ensure issues list is not empty, provide a default if necessary
+      // if (issues.isEmpty && fallbackRawText.isEmpty) {
+      //   issues.add({
+      //     'creditor': 'Credit Report Review',
+      //     'accountNumber': 'N/A',
+      //     'issue': 'General review of the credit report is recommended. No specific issues were automatically flagged by the AI, or detailed parsing failed. Please check the raw output if available and manually review your report.',
+      //     'severity': 'Info',
+      //     'recommendation': 'Carefully review all sections of your credit report for accuracy and any items you do not recognize.'
+      //   });
+      // }
+
+      return {
+        'scores': scores,
+        'issues': issues,
+        'personalInfo': personalInfo,
+        'rawResponse': rawGptResponse,
+        if (fallbackRawText.isNotEmpty) 'fallbackRawText': fallbackRawText,
+      };
     } catch (error) {
       log("Error analyzing credit report: $error");
-      return [
-        {
-          'creditor': 'Error',
+      return {
+        'scores': scores, // return potentially partially filled scores
+        'issues': [{ // return a clear error message in issues
+          'creditor': 'Critical Error',
           'accountNumber': '',
-          'issue':
-              'There was an error analyzing your credit report. Please try again later.',
-          'severity': 'Unknown',
-          'recommendation':
-              'Try again or contact support if the issue persists.'
-        }
-      ];
+          'issue': 'There was a critical error analyzing your credit report: ${error.toString()}. Please try again later.',
+          'severity': 'High',
+          'recommendation': 'Try again or contact support if the issue persists.'
+        }],
+        'personalInfo': {},
+        'rawResponse': rawGptResponse, // return the raw response for debugging
+        'fallbackRawText': creditReportText, // As a last resort, return the original input
+      };
     }
   }
 
