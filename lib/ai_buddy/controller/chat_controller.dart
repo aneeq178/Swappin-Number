@@ -977,82 +977,62 @@ Never Start with your limitations or with formals explaining the user what to do
       final prompt = '''
 Analyze the following OCR-extracted credit report text and do the following:
 
-1. **Extract Credit Scores:**
-   - Find the most likely credit score for each bureau: TransUnion, Experian, and Equifax.
-   - Look for numbers that appear directly under, above, or next to the bureau names (e.g., "Transunion", "Experian", "Equifax"), even if the word "score" is not present.
-   - Scores might also be presented with a FICO score indicator (e.g., "FICO® Score 8").
-   - The scores might be grouped together (e.g., "Transunion® 526 Experian® 531 Equifax® 537").
-   - If you see a row or column with the bureau names and numbers (e.g., "Transunion   Experian   Equifax" followed by "526   531   537"), treat those numbers as the scores.
-   - Ignore account numbers, dates, or other numbers that are not likely to be credit scores (credit scores are typically between 300 and 850).
-   - If you cannot confidently find a score for a bureau, set its value to null.
+1.  **Extract Credit Scores:**
+    *   Identify and extract Transunion, Experian, and Equifax credit scores if present. Look for phrases like "Credit Score:", "FICO Score:", "VantageScore:", or scores listed under bureau names.
+    *   The scores are typically 3-digit numbers (e.g., 300-850).
+    *   If a score is explicitly stated as "not available", "N/A", or "cannot be calculated", reflect that.
+    *   Return these as part of a JSON object, like:
+        {
+          "transunionScore": "720", // or "N/A" or null if not found
+          "experianScore": "710",
+          "equifaxScore": "715"
+        }
 
-   Return the scores in this JSON format (THIS JSON BLOCK SHOULD BE THE VERY FIRST THING IN YOUR RESPONSE, BEFORE ANY OTHER TEXT OR HEADINGS):
-   {
-     "transunionScore": "YOUR_TRANSUNION_SCORE_HERE_OR_NULL",
-     "experianScore": "YOUR_EXPERIAN_SCORE_HERE_OR_NULL",
-     "equifaxScore": "YOUR_EQUIFAX_SCORE_HERE_OR_NULL"
-   }
+2.  **Identify and List Potential Issues:**
+    *   Scan all sections of the report (e.g., Personal Information, Public Records, Credit Accounts/Tradelines, Inquiries).
+    *   Identify and list potential issues, inaccuracies, or negative items for each account. For each issue, provide:
+      - The creditor or furnisher name currently reporting the item.
+        - For collection accounts, this must be the name of the collection agency.
+        - For other accounts (loans, credit cards), this is typically the financial institution or company name (e.g., "Discover Bank", "Capital One Auto Loans", "Verizon Wireless").
+        - Ensure that the name provided in the "creditor" field is the entity that is currently furnishing the information to the credit bureau for that specific tradeline or collection item. If an "Original Creditor" is mentioned for a collection item, the Collection Agency's name should still be used for this "creditor" field.
+      - The partial or full account number associated with the item.
+      - A concise description of the issue (e.g., "Late payment reported", "Account incorrectly listed as closed", "Unauthorized inquiry", "Incorrect balance").
+      - An estimated severity level (High, Medium, Low) based on its potential impact on the credit score.
+      - A brief recommendation or action the user might consider (e.g., "Verify payment history and dispute if inaccurate", "Contact creditor to update status", "Send a dispute letter to the credit bureau").
+    *   Present these issues as a JSON array of objects, like this:
+        [
+          {
+            "creditor": "Capital One",
+            "accountNumber": "xxxx-xxxx-xxxx-1234",
+            "issue": "Late payment reported for Jan 2023.",
+            "severity": "High",
+            "recommendation": "Verify payment history and dispute if inaccurate."
+          }
+          // ... more issues (ensure you extract ALL relevant issues you can find)
+        ]
+    *   If no specific issues are found, return an empty array for "issues".
 
-2. **Extract Disputable Issues and Account Information:**
-   - Identify and extract details for each account listed in the report. This includes:
-     - Creditor name (or account type/name if no specific creditor name is present, e.g., "NAVY FEDERAL CU").
-     - Account number (if available, masked or partial is acceptable, e.g., "40609SXXXXXXXXXXXX").
-     - Status of the account (e.g., "Closed", "Open", "Charged off", "Collection item").
-     - Remarks or comments associated with the account (e.g., "not more than four payments past due", "Account information disputed by consumer, meets FCRA requirements", "ACCOUNT CLOSED BY CREDIT GRANTOR").
-     - Payment history details if available (e.g., indicators for on-time, 30 days late, 60 days late).
-     - Any other relevant details like "Date opened", "Original creditor", "Credit limit", "Balance updated", "Monthly payment", "Past due amount", "Highest balance".
-   - Determine the severity (High, Medium, Low) based on the likely negative impact on the credit score (e.g., charge-offs, collections, multiple late payments are High severity).
-   - Provide a brief, actionable recommendation for the user for each identified issue (e.g., "Dispute the charge-off if inaccurate.", "Verify payment history details and dates.", "Confirm account ownership if unrecognized.").
-   - Use context to group information that belongs together for a single account, even if it spans multiple lines or is not perfectly formatted. Be very careful not to mix information from different accounts.
+3.  **Extract Personal Information:**
+    *   Extract the primary name on the report (e.g., "JUWUAN OLIVER", "FRANCINE ZANDERS").
+    *   Extract any "Also Known As" names.
+    *   Extract Date of Birth.
+    *   Extract Current Address(es).
+    *   Extract Previous Address(es).
+    *   Extract Employer information if available.
+    *   Return this information as a JSON object AFTER the issues array, e.g.:
+        {
+          "primaryName": "JUWUAN OLIVER",
+          "alsoKnownAs": [],
+          "dateOfBirth": "1990", // Or full date if available
+          "currentAddress": ["16143 TRUMBULL MARKHAM, IL 60428"],
+          "previousAddress": ["11218 STATE ST CHICAGO, IL 60628"],
+          "employers": ["ALLIED UNIVERSAL SECURITY SERVI"]
+        }
 
-   **Mandatory Requirement for Issues List**: It is a mandatory requirement to always return a JSON array for 'issues' that contains at least one objects. If no specific negative items (like late payments, charge-offs, collections, etc.) are identified, you absolutely MUST identify and list at least one general observation, potential area for monitoring, or point of interest derived from the overall report content as an issue object. These could include observations about credit utilization (if data is available), the number of inquiries, account age, credit mix, or even positive aspects framed as 'items for review'. For these general observations, use a 'severity' of 'Info' or 'Observation' and provide a relevant 'recommendation' or 'note'. An empty 'issues' array is not an acceptable response. Failure to provide at least one item in the 'issues' array will be considered an incomplete response.
-
-   Return this detailed account information as a separate JSON array AFTER the scores JSON block, e.g.:
-   [
-     {
-       "creditor": "NAVY FEDERAL CU",
-       "accountNumber": "40609SXXXXXXXXXXXX",
-       "issue": "Status: Closed. Remarks: not more than four payments past due. Oct 2023: 30 days late, Aug 2023: 60 days late. ACCOUNT CLOSED BY CREDIT GRANTOR.",
-       "severity": "High",
-       "recommendation": "Verify the late payment history and the reason for closure. Consider disputing if inaccurate."
-     },
-     {
-       "creditor": "FST PREMIER",
-       "accountNumber": "517800*t********",
-       "issue": "Charged off as bad debt. Account information disputed by consumer, meets FCRA requirements.",
-       "severity": "High",
-       "recommendation": "Dispute the charge-off if inaccurate or not recognized."
-     },
-     // ... more accounts
-   ]
-
-3. **Extract Personal Information:**
-    - Extract the primary name on the report (e.g., "JUWUAN OLIVER", "FRANCINE ZANDERS").
-    - Extract any "Also Known As" names.
-    - Extract Date of Birth.
-    - Extract Current Address(es).
-    - Extract Previous Address(es).
-    - Extract Employer information if available.
-
-    Return this information as a JSON object AFTER the issues array, e.g.:
-    {
-      "primaryName": "JUWUAN OLIVER",
-      "alsoKnownAs": [],
-      "dateOfBirth": "1990", // Or full date if available
-      "currentAddress": ["16143 TRUMBULL MARKHAM, IL 60428"],
-      "previousAddress": ["11218 STATE ST CHICAGO, IL 60628"],
-      "employers": ["ALLIED UNIVERSAL SECURITY SERVI"]
-    }
-
-4. **Fallback - Extract All Text:**
-   - If the structure of the credit report is highly unusual or doesn't fit the patterns above, or if you are having trouble parsing specific sections, extract ALL recognizable text from the document.
-   - This raw text will be used as a fallback. Present this as a single string within a JSON object if you resort to this.
-   - If you are able to extract scores, issues, and personal info, you do not need to provide this full text dump unless explicitly instructed. If providing the full text dump, clearly indicate that this is the fallback.
-
-   Example fallback structure (only if structured extraction fails significantly):
-   {
-     "fallbackRawText": "ALL EXTRACTED TEXT FROM THE DOCUMENT GOES HERE..."
-   }
+4.  **Output Format:**
+    *   Combine all extracted information into a SINGLE VALID JSON object.
+    *   The JSON object should have top-level keys: "scores", "issues", and "personalInfo".
+    *   Ensure the entire output is a valid JSON. Do not include any explanatory text before or after the JSON block.
 
 Here is the OCR-extracted credit report text:
 """
@@ -1127,7 +1107,7 @@ $creditReportText
         if (issuesEnd != -1) {
           issuesJsonString = cleanedResponse.substring(issuesStart, issuesEnd + 1);
           currentPos = issuesEnd + 1;
-          log('Attempted issues JSON string: $issuesJsonString');
+          log('DETAILED AI ISSUES JSON CONTENT: $issuesJsonString');
         }
       }
 
@@ -1171,6 +1151,7 @@ $creditReportText
       // 4. Parse Issues JSON
       if (issuesJsonString.isNotEmpty) {
         try {
+          log('FINAL issuesJsonString before json.decode: $issuesJsonString');
           if (issuesJsonString.startsWith('[') && issuesJsonString.endsWith(']')) {
             final List<dynamic> issuesData = json.decode(issuesJsonString);
             issues = issuesData.map((item) {
@@ -1211,6 +1192,20 @@ $creditReportText
               log('Error parsing fallback JSON from personal info string: $fe');
             }
           }
+        }
+      }
+
+      // Add primaryName to each issue if available
+      if (personalInfo.containsKey('primaryName') && personalInfo['primaryName'] != null) {
+        String primaryName = personalInfo['primaryName'].toString();
+        if (primaryName.isNotEmpty) {
+          issues = issues.map((issue) {
+            return {
+              ...issue,
+              'personName': primaryName,
+            };
+          }).toList();
+          log('Added primaryName to issues.');
         }
       }
 

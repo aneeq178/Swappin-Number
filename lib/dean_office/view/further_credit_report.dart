@@ -82,6 +82,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
             setState(() {
               issuesList = savedIssues.map((item) => Map<String, String>.from(
                 {
+                  'personName': item['personName'] ?? '',
                   'creditor': item['creditor'] ?? '',
                   'accountNumber': item['accountNumber'] ?? '',
                   'issue': item['issue'] ?? '',
@@ -735,7 +736,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      issue['creditor'] ?? 'Unknown Creditor',
+                                      issue['personName'] ?? '',
                                       style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
                                     ),
                                   ),
@@ -760,9 +761,17 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (issue['accountNumber'] != null && issue['accountNumber']!.isNotEmpty && issue['accountNumber'] != 'N/A')
+                                  if (issue['creditor'] != null && issue['creditor']!.isNotEmpty)
                                     Padding(
                                       padding: EdgeInsets.only(top: 4.h, bottom: 2.h),
+                                      child: Text(
+                                        'Creditor: ${issue['creditor']}',
+                                        style: TextStyle(color: Colors.black87, fontSize: 12.sp, fontWeight: FontWeight.w500),
+                                      ),
+                                    ),
+                                  if (issue['accountNumber'] != null && issue['accountNumber']!.isNotEmpty && issue['accountNumber'] != 'N/A')
+                                    Padding(
+                                      padding: EdgeInsets.only(top: 2.h, bottom: 2.h),
                                       child: Text(
                                         'Account: ${issue['accountNumber']}',
                                         style: TextStyle(color: Colors.grey.shade800, fontSize: 12.sp, fontWeight: FontWeight.w500),

@@ -203,19 +203,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           trailing: Icon(Icons.arrow_forward_ios),
                         ),
                       ),
-                      // GestureDetector(
-                      //   onTap: () {
-                      //     Navigator.of(context).push(MaterialPageRoute(
-                      //       builder: (context) => UserDisputesScreen(),
-                      //     ));
-                      //   },
-                      //   child: const ListTile(
-                      //     leading: Icon(Icons.admin_panel_settings),
-                      //     title: Text('View Disputes',
-                      //         style: TextStyle(color: Colors.black54)),
-                      //     trailing: Icon(Icons.arrow_forward_ios),
-                      //   ),
-                      // ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).push(MaterialPageRoute(
+                            builder: (context) => UserDisputesScreen(),
+                          ));
+                        },
+                        child: const ListTile(
+                          leading: Icon(Icons.admin_panel_settings),
+                          title: Text('View Disputes',
+                              style: TextStyle(color: Colors.black54)),
+                          trailing: Icon(Icons.arrow_forward_ios),
+                        ),
+                      ),
                       // GestureDetector(
                       //   onTap: () {
                       //     Navigator.of(context).push(MaterialPageRoute(

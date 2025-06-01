@@ -9,6 +9,7 @@ import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/auditorium/auditorium_home.dart';
 import 'package:swappin_numbers/dean_office/dean_no_activity_screen.dart';
+import 'package:swappin_numbers/dean_office/view/dean_zero_activity_screen.dart';
 import 'package:swappin_numbers/dean_office/view/further_credit_report.dart';
 import 'package:swappin_numbers/frat_houuse/view/posts_feed.dart';
 import 'package:swappin_numbers/profile/view/profile_screen.dart';
