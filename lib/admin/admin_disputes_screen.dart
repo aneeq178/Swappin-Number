@@ -135,7 +135,7 @@ class DisputeListTab extends StatelessWidget {
       stream: _disputeController.getAllDisputesStream(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CustomLoadingIndicator(size: 50.w));
+          return Center(child: CustomLoadingIndicator(size: 25.w));
         }
 
         if (snapshot.hasError) {
@@ -482,7 +482,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         title: const Text('Dispute Details'),
       ),
       body: _isLoading
-          ? Center(child: CustomLoadingIndicator(size: 50.w))
+          ? Center(child: CustomLoadingIndicator(size: 25.w))
           : SingleChildScrollView(
               padding: EdgeInsets.all(16.w),
               child: Column(

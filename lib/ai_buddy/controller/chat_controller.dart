@@ -752,18 +752,19 @@ You are a legal assistant tasked with generating a formal credit dispute letter.
 *IMPORTANT:*  
 - The labels "Header:", "Subject:", and "Body:" are for internal structuring only and must not be printed in the final output.
 - Only include the final formatted letter content as specified below.
-- include labels Name,Address,ZIP Code
+- include labels Name,Address,ZIP Code,Date
+- in date label replace it with todays actual date
 Follow these strict guidelines:
 
 --------------------------------------------------
 
 [Header Section]
 * Name: ${accounts.first['creditorName']}  (The account number must be written as digits followed by ***.)
-* Address: [YOUR ADDRESS]  
 * [YOUR SOCIAL SECURITY NUMBER]
 * [YOUR BIRTHDAY]
-* ZIP Code: [YOUR ZIP CODE]  
+* [Address:City,State and Zip Code]
 
+* date(enter todays date)
 
 [Subject Section]
 RE: Formal Dispute of Accounts - Demand for Correction Under FCRA  
@@ -815,7 +816,10 @@ and you need to access the $rulesData to have all relevant data and reference ev
   4. Full Address (including street, city, state).
   5. A list of account numbers ending with "*".
   6. The issue associated with each account number (if available).
-  7. You must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
+  7. dont include heading in the response like "1. Header:" ,"• Opening Paragraph:" ,"2. Subject Line:", "3. Body:" ,"4. Signature:"
+  8. dont include any thing like "Here is the credit report:" or anything similar to that
+  9. date should be in the format of mm/dd/yyyy in the header section
+  10. You must also extract all account numbers in the credit report(there can be 10-20 account numbers in the credit report you must fetch them all) with their respective issues, the account numbers
 usually end with "*" number of stars and dont write account numbers as account number+tt* only write account number in digits and add * in the end and 
 there are 20 account numbers in the credit report you must fetch them all and every account number has its 
 own owner name or the persons name field so dont repeat any name and dont write ttt in the end of 
@@ -828,10 +832,11 @@ and make sure the user to extract a persons name not a bank name and the letter 
 Each letter should include:
 1. Header:
 • $name or name tag if not available
+• Social Security Number
 • Your Address
 • Birthday
-• Social Security Number
 • City, State, Zip Code
+• Date(enter todays actual date)
 
 • Opening Paragraph:
 State that you are disputing inaccurate and unverifiable information on your credit report. Cite FCRA
@@ -868,6 +873,7 @@ Reiterate your demand for immediate correction or deletion and remind the credit
 obligations.
 • Custom Invoice:
 Generate an invoice for \$1,000 per violation.
+
 4. Signature:
 Sign the letter with $name.
 :
@@ -1021,7 +1027,7 @@ Analyze the following OCR-extracted credit report text and do the following:
     *   Extract Employer information if available.
     *   Return this information as a JSON object AFTER the issues array, e.g.:
         {
-          "primaryName": "JUWUAN OLIVER",
+          "primaryName": "name",
           "alsoKnownAs": [],
           "dateOfBirth": "1990", // Or full date if available
           "currentAddress": ["16143 TRUMBULL MARKHAM, IL 60428"],
@@ -1033,6 +1039,8 @@ Analyze the following OCR-extracted credit report text and do the following:
     *   Combine all extracted information into a SINGLE VALID JSON object.
     *   The JSON object should have top-level keys: "scores", "issues", and "personalInfo".
     *   Ensure the entire output is a valid JSON. Do not include any explanatory text before or after the JSON block.
+
+5.   **Mandatory Requirement for Issues List**: It is a mandatory requirement to always return a JSON array for 'issues' that contains at least t objects. If no specific negative items (like late payments, charge-offs, collections, etc.) are identified, you absolutely MUST identify and list at least one general observation, potential area for monitoring, or point of interest derived from the overall report content as an issue object. These could include observations about credit utilization (if data is available), the number of inquiries, account age, credit mix, or even positive aspects framed as 'items for review'. For these general observations, use a 'severity' of 'Info' or 'Observation' and provide a relevant 'recommendation' or 'note'. An empty 'issues' array is not an acceptable response. Failure to provide at least one item in the 'issues' array will be considered an incomplete response.
 
 Here is the OCR-extracted credit report text:
 """

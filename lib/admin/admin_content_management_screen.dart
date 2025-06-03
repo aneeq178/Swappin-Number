@@ -117,7 +117,7 @@ class _AdminContentManagementScreenState
                   width: 100.w,
                   height: 120.h,
                   color: Colors.grey[300],
-                  child: Center(child: CustomLoadingIndicator(size: 30.w)),
+                  child: Center(child: CustomLoadingIndicator(size: 25.w)),
                 ),
                 errorWidget: (context, url, error) => Container(
                   width: 100.w,
@@ -239,7 +239,7 @@ class _AdminContentManagementScreenState
                 stream: getBooksStream(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting && !_isDeleting) {
-                    return Center(child: CustomLoadingIndicator(size: 40.w));
+                    return Center(child: CustomLoadingIndicator(size: 25.w));
                   }
                   if (snapshot.hasError) {
                     return Center(child: Text('Error: ${snapshot.error}'));
@@ -296,7 +296,7 @@ class _AdminContentManagementScreenState
                 stream: getCoursesStream(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting && !_isDeleting) {
-                    return Center(child: CustomLoadingIndicator(size: 40.w));
+                    return Center(child: CustomLoadingIndicator(size: 25.w));
                   }
                   if (snapshot.hasError) {
                     return Center(child: Text('Error: ${snapshot.error}'));
@@ -353,7 +353,7 @@ class _AdminContentManagementScreenState
           if (_isDeleting)
             Container(
               color: Colors.black.withOpacity(0.3),
-              child: Center(child: CustomLoadingIndicator(size: 40.w, color: Colors.white)),
+              child: Center(child: CustomLoadingIndicator(size: 25.w, color: Colors.white)),
             ),
         ],
       ),

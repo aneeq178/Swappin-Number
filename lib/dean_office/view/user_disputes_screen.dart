@@ -438,21 +438,14 @@ class DisputeCard extends StatelessWidget {
                                 if (dispute.postGridResponse != null) ...[
                                   Text(
                                       'Status: ${dispute.postGridResponse?['status'] ?? 'Unknown'}'),
-                                  SizedBox(height: 8.h),
-                                  Text(
+                                 if(dispute.postGridResponse?['description'] != null) SizedBox(height: 8.h),
+                                 if(dispute.postGridResponse?['description'] != null) Text(
                                       'Description: ${dispute.postGridResponse?['description'] ?? 'N/A'}'),
                                   SizedBox(height: 8.h),
                                   Text(
                                       'Created: ${DateFormat('MMM d, yyyy h:mm a').format(DateTime.parse(dispute.postGridResponse?['createdAt'] ?? DateTime.now().toIso8601String()))}'),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                      'Envelope Type: ${dispute.postGridResponse?['envelopeType'] ?? 'Standard'}'),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                      'Color: ${dispute.postGridResponse?['color'] == true ? 'Yes' : 'No'}'),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                      'Double Sided: ${dispute.postGridResponse?['doubleSided'] == true ? 'Yes' : 'No'}'),
+                                 
+                                
                                 ] else ...[
                                   const Text(
                                       'No tracking information available'),

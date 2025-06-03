@@ -7,7 +7,7 @@ import '../admin/admin_content_upload_screen.dart';
 import '../admin/admin_disputes_screen.dart';
 // import '../admin/view/admin_posts_screen.dart';
 import '../admin/admin_posts_screen.dart';
-import '../dean_office/view/statics_screen.dart';
+import '../admin/user_management.dart';
 
 class AdminNavBar extends StatefulWidget {
   const AdminNavBar({super.key});
@@ -24,6 +24,7 @@ class _AdminNavBarState extends State<AdminNavBar> {
     AdminUploadContentScreen(),
     const AdminDisputesScreen(),
     const AdminPostsFeed(),
+    const UserManagementScreen(),
   ];
 
   @override
@@ -82,6 +83,19 @@ class _AdminNavBarState extends State<AdminNavBar> {
             labelStyle: TextStyle(
               fontSize: 10.sp,
               color: _page == 2 ? AppColors.primaryButtonColor : Colors.black,
+            ),
+          ),
+           CurvedNavigationBarItem(
+            child: Image.asset(
+              'assets/images/frat.png',
+              width: 24.w,
+              height: 24.h,
+              color: _page == 3 ? AppColors.primaryButtonColor : Colors.black,
+            ),
+            label: 'Users',
+            labelStyle: TextStyle(
+              fontSize: 10.sp,
+              color: _page == 3 ? AppColors.primaryButtonColor : Colors.black,
             ),
           ),
         ],
