@@ -293,7 +293,7 @@ class _MembershipAgreementDialogState extends State<MembershipAgreementDialog> {
                         ),
                         Expanded(
                           child: Text(
-                            "I have read and agree to the terms of this Membership Agreement and understand that no agreement means no service.",
+                            "I have read and agree to the terms of this Membership Agreement",
                             style: TextStyle(fontSize: 13.sp),
                           ),
                         ),

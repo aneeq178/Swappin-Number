@@ -82,7 +82,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       // If they decline or close the agreement, go back to previous screen
       Get.snackbar(
         'Agreement Required', 
-        'You must sign the membership agreement to create an account. No agreement = No service.',
+        'You must sign the membership agreement to create an account.',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
       );
@@ -344,7 +344,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     if (!_membershipAgreementSigned) ...[
                       SizedBox(height: 12.h),
                       Text(
-                        "You must review and sign our membership agreement before creating your account. No agreement = No service.",
+                        "You must review and sign our membership agreement before creating your account.",
                         style: TextStyle(
                           fontSize: 13.sp,
                           color: Colors.orange.shade800,
