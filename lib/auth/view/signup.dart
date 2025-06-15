@@ -13,6 +13,7 @@ import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/eula_dialog.dart';
+import 'package:swappin_numbers/common/membership_agreement_dialog.dart';
 
 import '../../common/custom_loading_indicator.dart';
 
@@ -30,20 +31,96 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final String _phone = '';
   final authController = Get.put(AuthController());
   bool isLoading = false;
-  @override
+  bool _membershipAgreementSigned = false;
+  Map<String, dynamic> _agreementData = {};
   
+  @override
   void initState() {
-    // TODO: implement initState
-    // _phoneNumber=_initialNumber.phoneNumber.toString();
     super.initState();
+    // Check for existing agreement data when screen loads
+    _checkExistingAgreement();
   }
 
+  Future<void> _checkExistingAgreement() async {
+    final hasAgreement = await authController.hasMembershipAgreement();
+    
+    if (hasAgreement) {
+      final agreementData = await authController.getMembershipAgreement();
+      setState(() {
+        _membershipAgreementSigned = true;
+        _agreementData = agreementData;
+      });
+      
+      Get.snackbar(
+        'Agreement Found', 
+        'Your previously signed membership agreement has been loaded.',
+        backgroundColor: Colors.blue.shade100,
+        colorText: Colors.blue.shade800,
+      );
+    }
+  }
+
+  Future<void> _showMembershipAgreementDialog() async {
+    final result = await MembershipAgreementHelper.showMembershipAgreementDialog(context);
+    
+    if (result['accepted'] == true) {
+      setState(() {
+        _membershipAgreementSigned = true;
+        _agreementData = result;
+      });
+      
+      // Store agreement data locally
+      await authController.storeMembershipAgreement(result);
+      
+      Get.snackbar(
+        'Agreement Signed', 
+        'Welcome! You can now proceed with creating your account.',
+        backgroundColor: Colors.green.shade100,
+        colorText: Colors.green.shade800,
+      );
+    } else {
+      // If they decline or close the agreement, go back to previous screen
+      Get.snackbar(
+        'Agreement Required', 
+        'You must sign the membership agreement to create an account. No agreement = No service.',
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade800,
+      );
+      // Navigator.pop(context);
+    }
+  }
+
+  // Future<void> _clearAgreementData() async {
+  //   // await authController.clearMembershipAgreement();
+  //   setState(() {
+  //     _membershipAgreementSigned = false;
+  //     _agreementData = {};
+  //   });
+    
+  //   Get.snackbar(
+  //     'Agreement Cleared', 
+  //     'Previous agreement data has been cleared. You can now sign a new agreement.',
+  //     backgroundColor: Colors.orange.shade100,
+  //     colorText: Colors.orange.shade800,
+  //   );
+  // }
+
   void signUp(String phoneNumber) {
+    if (!_membershipAgreementSigned) {
+      Get.snackbar(
+        'Agreement Required', 
+        'You must sign the membership agreement first.',
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade800,
+      );
+      _showMembershipAgreementDialog();
+      return;
+    }
+
     if (_controller.text.contains(' ')) {
       Get.snackbar('Error', 'Number cannot have white spaces in between');
     } else if (_controller.text.isEmpty) {
       Get.snackbar('Error', 'Number cannot be empty');
-
       log('empty number');
     } else {
       _showConfirmationDialog(_phoneNumber);
@@ -195,101 +272,261 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   color: const Color(0xFF5A5555),
                 ),
               ),
-              SizedBox(height: 130.h),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 10.0.r),
-                child: const Text(
-                  'Telephone',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
+              SizedBox(height: 32.h),
+              
+              // Membership Agreement Status Section
               Container(
+                padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(width: 1, color: Colors.black),
+                  color: _membershipAgreementSigned 
+                      ? Colors.green.shade50 
+                      : Colors.orange.shade50,
+                  border: Border.all(
+                    color: _membershipAgreementSigned 
+                        ? Colors.green.shade300 
+                        : Colors.orange.shade300,
+                  ),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Padding(
-                  padding: EdgeInsets.all(1.r),
-                  child: Row(
-                    children: [
-                      // Country Code Picker
-                      Expanded(
-                        flex: 1,
-                        child: InternationalPhoneNumberInput(
-                          onInputChanged: (PhoneNumber number) {
-                            log(number.phoneNumber.toString());
-                            setState(() {
-                              _phoneNumber = number.phoneNumber.toString();
-                            });
-                            // log(number.isoCode.toString());
-                          },
-
-                          selectorConfig: const SelectorConfig(
-                            selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
-                            showFlags: true,
-                          ),
-                          ignoreBlank: false,
-                          autoValidateMode: AutovalidateMode.disabled,
-                          selectorTextStyle: TextStyle(fontSize: 14.sp),
-                          initialValue: _initialNumber,
-                          // textFieldController: _controller,
-                          formatInput: false,
-                          inputDecoration: const InputDecoration(
-                            border: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            hintText: '',
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            signed: true,
-                            decimal: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _membershipAgreementSigned 
+                              ? Icons.check_circle 
+                              : Icons.warning_amber,
+                          color: _membershipAgreementSigned 
+                              ? Colors.green.shade700 
+                              : Colors.orange.shade700,
+                          size: 24.sp,
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _membershipAgreementSigned 
+                                    ? "Membership Agreement Signed ✓" 
+                                    : "Membership Agreement Required",
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: _membershipAgreementSigned 
+                                      ? Colors.green.shade800 
+                                      : Colors.orange.shade800,
+                                ),
+                              ),
+                              if (_membershipAgreementSigned) ...[
+                                SizedBox(height: 4.h),
+                                Text(
+                                  "Signed by: ${_agreementData['name']}",
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
+                                Text(
+                                  "Date: ${DateTime.parse(_agreementData['date']).toLocal().toString().split(' ')[0]}",
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
+                      ],
+                    ),
+                    if (!_membershipAgreementSigned) ...[
+                      SizedBox(height: 12.h),
+                      Text(
+                        "You must review and sign our membership agreement before creating your account. No agreement = No service.",
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: Colors.orange.shade800,
+                        ),
                       ),
-                      // Phone Number Text Field
+                      SizedBox(height: 16.h),
                       SizedBox(
-                        width: 0.52.sw,
-                        // height: 44.h,
-                        child: TextField(
-                          controller: _controller,
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            hintText: '4151234567',
-                            hintStyle: TextStyle(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _showMembershipAgreementDialog,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryButtonColor,
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                          ),
+                          child: Text(
+                            "Sign Membership Agreement",
+                            style: TextStyle(
+                              color: Colors.white,
                               fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          keyboardType: TextInputType.number,
                         ),
                       ),
-                      // Telephone Icon
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10.0.r),
-                        child: const Icon(
-                          Icons.phone,
-                          color: Colors.black,
-                        ),
+                    ] else ...[
+                      SizedBox(height: 12.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              "Great! You can now proceed with your phone number verification.",
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: Colors.green.shade800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      // SizedBox(height: 12.h),
+                      // Row(
+                      //   children: [
+                      //     Expanded(
+                      //       child: OutlinedButton(
+                      //         onPressed: _showMembershipAgreementDialog,
+                      //         style: OutlinedButton.styleFrom(
+                      //           side: BorderSide(color: Colors.green.shade600),
+                      //           padding: EdgeInsets.symmetric(vertical: 8.h),
+                      //         ),
+                      //         child: Text(
+                      //           "View Agreement",
+                      //           style: TextStyle(
+                      //             color: Colors.green.shade700,
+                      //             fontSize: 12.sp,
+                      //           ),
+                      //         ),
+                      //       ),
+                      //     ),
+                      //     SizedBox(width: 12.w),
+                      //     Expanded(
+                      //       child: OutlinedButton(
+                      //         onPressed: () {
+                      //           // Show confirmation dialog before clearing
+                      //           showDialog(
+                      //             context: context,
+                      //             builder: (BuildContext context) {
+                      //               return AlertDialog(
+                      //                 title: Text(
+                      //                   "Clear Agreement",
+                      //                   style: TextStyle(fontSize: 16.sp),
+                      //                 ),
+                      //                 content: Text(
+                      //                   "Are you sure you want to clear the current agreement? You'll need to sign a new one.",
+                      //                   style: TextStyle(fontSize: 14.sp),
+                      //                 ),
+                      //                 actions: [
+                      //                   TextButton(
+                      //                     onPressed: () => Navigator.pop(context),
+                      //                     child: Text(
+                      //                       "Cancel",
+                      //                       style: TextStyle(
+                      //                         color: Colors.grey.shade600,
+                      //                       ),
+                      //                     ),
+                      //                   ),
+                      //                   TextButton(
+                      //                     onPressed: () {
+                      //                       Navigator.pop(context);
+                      //                       _clearAgreementData();
+                      //                     },
+                      //                     child: Text(
+                      //                       "Clear",
+                      //                       style: TextStyle(
+                      //                         color: Colors.orange.shade700,
+                      //                       ),
+                      //                     ),
+                      //                   ),
+                      //                 ],
+                      //               );
+                      //             },
+                      //           );
+                      //         },
+                      //         style: OutlinedButton.styleFrom(
+                      //           side: BorderSide(color: Colors.orange.shade600),
+                      //           padding: EdgeInsets.symmetric(vertical: 8.h),
+                      //         ),
+                      //         child: Text(
+                      //           "Clear Agreement",
+                      //           style: TextStyle(
+                      //             color: Colors.orange.shade700,
+                      //             fontSize: 12.sp,
+                      //           ),
+                      //         ),
+                      //       ),
+                      //     ),
+                      //   ],
+                      // ),
                     ],
-                  ),
+                  ],
                 ),
               ),
+              
               SizedBox(height: 32.h),
+              
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 10.0.r),
+                child: InternationalPhoneNumberInput(
+                  onInputChanged: (PhoneNumber number) {
+                    print(number.phoneNumber);
+                    _phoneNumber = number.dialCode ?? '+1';
+                  },
+                  onInputValidated: (bool value) {
+                    print(value);
+                  },
+                  selectorConfig: const SelectorConfig(
+                    selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
+                    leadingPadding: 0,
+                    setSelectorButtonAsPrefixIcon: true,
+                  ),
+                  ignoreBlank: false,
+                  autoValidateMode: AutovalidateMode.disabled,
+                  selectorTextStyle: const TextStyle(
+                    color: Colors.black,
+                  ),
+                  initialValue: _initialNumber,
+                  textFieldController: _controller,
+                  formatInput: false,
+                  keyboardType: const TextInputType.numberWithOptions(
+                      signed: true, decimal: true),
+                  inputBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  onSaved: (PhoneNumber number) {
+                    print('On Saved: $number');
+                  },
+                ),
+              ),
+              SizedBox(height: 130.h),
               SizedBox(
                 width: double.infinity,
                 height: 52.h,
-                child: CupertinoButton(
-                  color: AppColors.primaryButtonColor,
-                  onPressed: () {
-                    // Directly call signup without EULA check
-                    signUp(_controller.text);
-                  },
+                child: ElevatedButton(
+                  onPressed: _membershipAgreementSigned
+                      ? () => signUp(_phoneNumber)
+                      : null,
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStateProperty.all(
+                        _membershipAgreementSigned
+                            ? AppColors.primaryButtonColor
+                            : Colors.grey),
+                    shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                    ),
+                  ),
                   child: Text(
-                    'Sign Up',
+                    _membershipAgreementSigned
+                        ? 'Sign Up'
+                        : 'Sign Up',
                     style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 16.sp,
                         color: Colors.white,
                         fontWeight: FontWeight.w700),
                   ),
@@ -300,13 +537,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: "Already Have an Account? ",
-                    style: TextStyle(color: const Color(0xFF5A5555), fontSize: 14.sp),
+                    style: TextStyle(
+                      color: const Color(0xFF5A5555),
+                      fontSize: 14.sp,
+                    ),
                     children: [
                       TextSpan(
                         text: 'Login',
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: Colors.orange,
-                          fontSize: 14.sp,
                           decoration: TextDecoration.underline,
                           fontWeight: FontWeight.w600,
                         ),
@@ -314,9 +553,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ..onTap = () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (context) => LoginPhoneScreen(),
+                                builder: (context) =>
+                                    LoginPhoneScreen(),
                               ),
                             );
+                            // Handle login action
                           },
                       ),
                     ],

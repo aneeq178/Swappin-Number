@@ -17,6 +17,7 @@ class UserModel {
   List<String> booksPurchased;
   List<String> blockedUsers; // List of user IDs that this user has blocked
   String contentFilterLevel; // "low", "medium", "high" - determines the level of content filtering
+  Map<String, dynamic> membershipAgreement; // Store membership agreement data
 
   UserModel({
     required this.id,
@@ -37,9 +38,11 @@ class UserModel {
     List<String>? booksPurchased,
     List<String>? blockedUsers,
     this.contentFilterLevel = 'medium',
+    Map<String, dynamic>? membershipAgreement,
   })  : following = following ?? [],
         booksPurchased = booksPurchased ?? [],
-        blockedUsers = blockedUsers ?? [];
+        blockedUsers = blockedUsers ?? [],
+        membershipAgreement = membershipAgreement ?? {};
 
   // Convert UserModel to Map for Firestore
   Map<String, dynamic> toMap() {
@@ -63,6 +66,7 @@ class UserModel {
       'blockedUsers': blockedUsers,
       'contentFilterLevel': contentFilterLevel,
       'userAvatar': userAvatar,
+      'membershipAgreement': membershipAgreement,
     };
   }
 
@@ -87,6 +91,7 @@ class UserModel {
       booksPurchased: List<String>.from(map['booksPurchased'] ?? []),
       blockedUsers: List<String>.from(map['blockedUsers'] ?? []),
       contentFilterLevel: map['contentFilterLevel'] ?? 'medium',
+      membershipAgreement: Map<String, dynamic>.from(map['membershipAgreement'] ?? {}),
     );
   }
 
@@ -110,6 +115,7 @@ class UserModel {
     List<String>? booksPurchased,
     List<String>? blockedUsers,
     String? contentFilterLevel,
+    Map<String, dynamic>? membershipAgreement,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -131,6 +137,7 @@ class UserModel {
       booksPurchased: booksPurchased ?? this.booksPurchased,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       contentFilterLevel: contentFilterLevel ?? this.contentFilterLevel,
+      membershipAgreement: membershipAgreement ?? this.membershipAgreement,
     );
   }
 }

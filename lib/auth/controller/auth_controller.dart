@@ -372,11 +372,72 @@ class AuthController extends GetxController {
     }
   }
 
+  Future<void> storeMembershipAgreement(Map<String, dynamic> agreementData) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Store each field separately for easier retrieval
+      await prefs.setString('agreement_name', agreementData['name'] ?? '');
+      await prefs.setString('agreement_signature', agreementData['signature'] ?? '');
+      await prefs.setString('agreement_date', agreementData['date'] ?? '');
+      await prefs.setBool('agreement_accepted', agreementData['accepted'] ?? false);
+      
+      log('Membership agreement stored locally');
+    } catch (e) {
+      log('Error storing membership agreement: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> getMembershipAgreement() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      return {
+        'name': prefs.getString('agreement_name') ?? '',
+        'signature': prefs.getString('agreement_signature') ?? '',
+        'date': prefs.getString('agreement_date') ?? '',
+        'accepted': prefs.getBool('agreement_accepted') ?? false,
+      };
+    } catch (e) {
+      log('Error retrieving membership agreement: $e');
+      return {
+        'name': '',
+        'signature': '',
+        'date': '',
+        'accepted': false,
+      };
+    }
+  }
+
+  Future<void> clearMembershipAgreement() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      await prefs.remove('agreement_name');
+      await prefs.remove('agreement_signature');
+      await prefs.remove('agreement_date');
+      await prefs.remove('agreement_accepted');
+      
+      log('Membership agreement data cleared from local storage');
+    } catch (e) {
+      log('Error clearing membership agreement: $e');
+    }
+  }
+
+  Future<bool> hasMembershipAgreement() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('agreement_accepted') ?? false;
+    } catch (e) {
+      log('Error checking membership agreement: $e');
+      return false;
+    }
+  }
+
   void linkEmailAndPassword(
       String email, String password, String name, BuildContext context) async {
     if (email.isEmpty || password.isEmpty || name.isEmpty) {
       Get.snackbar('Error', 'Please fill in all the fields');
-
       return;
     }
 
@@ -409,7 +470,17 @@ class AuthController extends GetxController {
           EmailAuthProvider.credential(email: email, password: password);
       await currentUser!.linkWithCredential(credential);
 
-      // Create a user model
+      // Retrieve membership agreement data from local storage
+      final membershipAgreement = await getMembershipAgreement();
+      
+      // Verify that agreement was actually signed
+      if (!membershipAgreement['accepted']) {
+        // Navigator.pop(context);
+        Get.snackbar('Error', 'Membership agreement is required. Please sign the agreement first.');
+        return;
+      }
+
+      // Create a user model with membership agreement data from local storage
       UserModel userModel = UserModel(
         id: currentUser.uid,
         name: name,
@@ -417,6 +488,7 @@ class AuthController extends GetxController {
         password: password,
         phoneNumber: phoneNumber.value,
         phoneCode: phoneCode.value,
+        membershipAgreement: membershipAgreement,
       );
 
       // Store user details in Firestore
@@ -428,6 +500,9 @@ class AuthController extends GetxController {
       // Clear registration tracking since it's now complete
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('registration_started');
+      
+      // Clear membership agreement data after successful account creation
+      await clearMembershipAgreement();
 
       Get.snackbar('Success', 'Account created successfully!');
       Get.offAll(const CustomNavBar());
@@ -639,6 +714,9 @@ class AuthController extends GetxController {
       
       // Store current user ID to check in case it persists
       final String? currentUserId = _auth.currentUser?.uid;
+      
+      // Clear membership agreement data on logout
+      // await clearMembershipAgreement();
       
       // Complete Firebase Auth reset
       await _resetFirebaseAuth();
