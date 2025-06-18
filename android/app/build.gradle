@@ -34,7 +34,7 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('C:/key.jks')
+            storeFile file('D:/key.jks')
             storePassword 'swappin123'
             keyAlias 'my-key-alias'
             keyPassword 'swappin123'

@@ -35,34 +35,35 @@ class ProfileController extends GetxController {
   Future<void> fetchUser() async {
     try {
       isLoading.value = true;
-      
+
       // Get the current Firebase Auth user - force reload first
       if (_auth.currentUser != null) {
         await _auth.currentUser!.reload();
       }
-      
+
       User? currentUser = _auth.currentUser;
       if (currentUser == null) {
         log('No authenticated user found');
         return;
       }
-      
+
       String uid = currentUser.uid;
       log('Fetching user data for UID: $uid, Email: ${currentUser.email}');
-      
+
       // Get user document from Firestore
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(uid).get();
-      
+      DocumentSnapshot userDoc =
+          await _firestore.collection('users').doc(uid).get();
+
       if (userDoc.exists) {
         Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
         log('User data found: ${data['email']}');
-        
+
         // Create new UserModel with fresh data
         userModel.value = UserModel.fromMap(data);
-        
+
         // Force update observers
         userModel.refresh();
-        
+
         log('User profile loaded successfully: ${userModel.value?.email}');
       } else {
         log('User document does not exist in Firestore for UID: $uid');
@@ -81,35 +82,37 @@ class ProfileController extends GetxController {
     try {
       isLoading.value = true;
       String uid = _auth.currentUser!.uid;
-      
+
       // Update in Firestore
       await _firestore.collection('users').doc(uid).update({
         'contentFilterLevel': level,
       });
-      
+
       // Update local model
       userModel.update((user) {
         if (user != null) {
           user.contentFilterLevel = level;
         }
       });
-      
+
       Get.snackbar('Success', 'Content filter settings updated.');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update content filter settings: ${e.toString()}');
+      Get.snackbar(
+          'Error', 'Failed to update content filter settings: ${e.toString()}');
       log('Error updating content filter: $e');
     } finally {
       isLoading.value = false;
     }
   }
-  
+
   /// Get blocked users
   Future<List<String>> getBlockedUsers() async {
     try {
       isLoading.value = true;
       String uid = _auth.currentUser!.uid;
-      
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(uid).get();
+
+      DocumentSnapshot userDoc =
+          await _firestore.collection('users').doc(uid).get();
       if (userDoc.exists) {
         Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
         return List<String>.from(data['blockedUsers'] ?? []);
@@ -230,7 +233,8 @@ class ProfileController extends GetxController {
         bool isEmailVerified = false;
 
         while (!isEmailVerified) {
-          await Future.delayed(const Duration(seconds: 5)); // Poll every 5 seconds
+          await Future.delayed(
+              const Duration(seconds: 5)); // Poll every 5 seconds
           await _auth.currentUser!
               .reload(); // Reload the user to get updated info
 
@@ -380,7 +384,7 @@ class ProfileController extends GetxController {
   }
 
   Future<String> getSubscriptionStatus() async {
-    if(FirebaseAuth.instance.currentUser?.email=="teryarabuzar0322@gmail.com"){
+    if (FirebaseAuth.instance.currentUser?.email == "safdar12@gmail.com") {
       log("Admin is logged in, skipping subscription status check");
       return "Active";
     }
@@ -389,7 +393,7 @@ class ProfileController extends GetxController {
       log('Subscription ID is empty or null, skipping API call');
       return "NoSubscription";
     }
-    
+
     final url = Uri.parse('https://api.authorize.net/xml/v1/request.api');
     final headers = {'Content-Type': 'application/json'};
     final body = {
@@ -400,11 +404,11 @@ class ProfileController extends GetxController {
               "697Y5TvmaT9m3JTK", // Replace with your Transaction Key
         },
         "refId": "201100135772", // Optional, can be a unique reference ID
-        "subscriptionId":
-            userModel.value!.subscriptionId, // The subscription ID to check status
+        "subscriptionId": userModel
+            .value!.subscriptionId, // The subscription ID to check status
       }
     };
-    
+
     try {
       final response =
           await http.post(url, headers: headers, body: json.encode(body));
@@ -421,8 +425,7 @@ class ProfileController extends GetxController {
           }
           return status;
         } else {
-          log(
-              "Error fetching subscription status: ${responseData['messages']['message'][0]['text']}");
+          log("Error fetching subscription status: ${responseData['messages']['message'][0]['text']}");
           return "Error";
         }
       } else {
@@ -441,47 +444,49 @@ class ProfileController extends GetxController {
       isLoading.value = true;
       final User? user = _auth.currentUser;
       if (user == null) throw Exception('User not authenticated');
-      
+
       final String uid = user.uid;
-      
+
       // 1. Delete user posts
       QuerySnapshot postsSnapshot = await _firestore
           .collection('posts')
           .where('userId', isEqualTo: uid)
           .get();
-          
+
       for (QueryDocumentSnapshot postDoc in postsSnapshot.docs) {
         await postDoc.reference.delete();
       }
-      
+
       // 2. Delete user comments
       QuerySnapshot commentsSnapshot = await _firestore
           .collection('comments')
           .where('userId', isEqualTo: uid)
           .get();
-          
+
       for (QueryDocumentSnapshot commentDoc in commentsSnapshot.docs) {
         await commentDoc.reference.delete();
       }
-      
+
       // 3. Delete user profile data from Firestore
       await _firestore.collection('users').doc(uid).delete();
-      
+
       // 4. Delete user avatar from Storage if it exists
-      if (userModel.value?.userAvatar != null && userModel.value!.userAvatar.isNotEmpty) {
+      if (userModel.value?.userAvatar != null &&
+          userModel.value!.userAvatar.isNotEmpty) {
         try {
           // Extract the file path from the URL
-          String filePath = userModel.value!.userAvatar.split('user_avatars/')[1];
+          String filePath =
+              userModel.value!.userAvatar.split('user_avatars/')[1];
           await _storage.ref().child('user_avatars').child(filePath).delete();
         } catch (storageError) {
           // Continue with account deletion even if avatar deletion fails
           log('Error deleting avatar: $storageError');
         }
       }
-      
+
       // 5. Delete the Firebase Auth user account
       await user.delete();
-      
+
       log('Account successfully deleted');
     } catch (e) {
       log('Error deleting account: $e');
@@ -494,7 +499,7 @@ class ProfileController extends GetxController {
   Future<void> loadUserProfile() async {
     try {
       isLoading.value = true;
-      
+
       // Force reload the current user to ensure we have the latest data
       try {
         final currentUser = _auth.currentUser;
@@ -504,10 +509,11 @@ class ProfileController extends GetxController {
       } catch (e) {
         log('Error reloading user: $e');
       }
-      
+
       User? user = _auth.currentUser;
       if (user != null) {
-        DocumentSnapshot userDoc = await _firestore.collection('users').doc(user.uid).get();
+        DocumentSnapshot userDoc =
+            await _firestore.collection('users').doc(user.uid).get();
         // Rest of the method...
       }
     } catch (e) {

@@ -108,51 +108,55 @@ class AuthController extends GetxController {
     try {
       // Reset Firebase Auth completely
       await _resetFirebaseAuth();
-    
+
       // First check if user with this phone number already exists
       final userDocs = await _firestore
           .collection('users')
           .where('phoneNumber', isEqualTo: phonenumber)
           .get();
-          
+
       // If user already exists, redirect to login
       if (userDocs.docs.isNotEmpty) {
-        Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+        Get.snackbar('Account Exists',
+            'This phone number is already registered. Please login instead.');
         Get.to(() => const LoginPhoneScreen());
         return;
       }
-      
+
       log('verifying...');
       await _auth.verifyPhoneNumber(
         phoneNumber: phonecode + phonenumber,
-        timeout: const Duration(seconds: 60),  // Increased timeout
+        timeout: const Duration(seconds: 60), // Increased timeout
         verificationCompleted: (PhoneAuthCredential credential) async {
           log('Verification completed with credential: $credential');
           try {
             // First sign in with the credential
             await _auth.signInWithCredential(credential);
             log('User signed in automatically.');
-            
+
             // Check if user exists in Firestore and direct accordingly
             final userDocs = await _firestore
                 .collection('users')
                 .where('phoneNumber', isEqualTo: phonenumber)
                 .get();
-                
+
             // If this is an existing user trying to sign up again
             if (userDocs.docs.isNotEmpty) {
-              Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+              Get.snackbar('Account Exists',
+                  'This phone number is already registered. Please login instead.');
               // Sign out from the current session
               await _auth.signOut();
               // Redirect to login screen
-              Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
+              Get.offAll(() => const LoginPhoneScreen(),
+                  predicate: (_) => false);
               return;
             }
-            
+
             // For new users, continue with registration
             final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('registration_started', DateTime.now().toIso8601String());
-            
+            await prefs.setString(
+                'registration_started', DateTime.now().toIso8601String());
+
             // Since we already checked if the user exists in the Firestore collection before,
             // we can assume this is a new user registration
             Get.to(() => const CreateAccount());
@@ -189,47 +193,56 @@ class AuthController extends GetxController {
   Future<void> verifyOTP(String otpCode, bool login) async {
     try {
       log('Verifying OTP: $otpCode, login: $login');
-      
+
       // Validate OTP length
       if (otpCode.length != 6) {
         Get.snackbar('Error', 'Please enter a valid 6-digit OTP');
         return;
       }
-      
+
       // Perform a full reset of Firebase Auth
       await _resetFirebaseAuth();
-      
+
       log('Setting up credentials with verification ID: ${verificationId.value}');
-      
+
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
         verificationId: verificationId.value,
         smsCode: otpCode,
       );
-      
+
       // Sign in with the credential
       log('Attempting to sign in with credential');
       final userCredential = await _auth.signInWithCredential(credential);
       final user = userCredential.user;
       log('Sign in successful, user: ${user?.uid}');
-      
+
       // Force refresh auth state to ensure UI updates properly
       await forceRefreshAuthState();
-      
+
       if (user != null) {
         // Check if user exists in Firestore
-        final userDoc = await _firestore.collection('users').doc(user.uid).get();
+        final userDoc =
+            await _firestore.collection('users').doc(user.uid).get();
         log('User document exists: ${userDoc.exists}');
-        
+
         if (login) {
           // Login flow
           if (userDoc.exists) {
+            // Get Firebase auth token, print it and save to shared preferences
+            final authToken = await user.getIdToken();
+            print('Firebase Auth Token: $authToken');
+
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('authToken', authToken ?? '');
+            log('Auth token saved to shared preferences');
+
             // User exists, go to home screen
             Get.snackbar('Success', 'Logged in successfully');
-            
+
             // Force refresh the profile controller to load the correct user data
             final profileController = Get.find<ProfileController>();
             await profileController.fetchUser();
-            
+
             Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
           } else {
             // User doesn't exist in database yet
@@ -242,7 +255,8 @@ class AuthController extends GetxController {
           // Signup flow
           if (userDoc.exists) {
             // User already exists, redirect to login
-            Get.snackbar('Account Exists', 'This phone number is already registered. Please login instead.');
+            Get.snackbar('Account Exists',
+                'This phone number is already registered. Please login instead.');
             await _auth.signOut();
             Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
           } else {
@@ -263,23 +277,23 @@ class AuthController extends GetxController {
     log('Login attempt with phone: $phoneNumber and code: $phoneCode');
     try {
       final fullPhoneNumber = phoneCode + phoneNumber;
-      
-      // Reset Firebase Auth completely 
+
+      // Reset Firebase Auth completely
       await _resetFirebaseAuth();
-      
+
       // // Check if the user exists in Firestore
       // final userDocs = await _firestore
       //     .collection('users')
       //     .where('phoneNumber', isEqualTo: phoneNumber)
       //     .get();
-          
+
       // // If user does not exist, show an error message and redirect to signup
       // if (userDocs.docs.isEmpty) {
       //   Get.snackbar('Account Not Found', 'No account found with this phone number. Please sign up first.');
       //   Get.to(() => const SignUpScreen());
       //   return;
       // }
-      
+
       // // Check if the user exists but has incomplete registration
       // bool hasIncompleteRegistration = false;
       // for (final doc in userDocs.docs) {
@@ -289,7 +303,7 @@ class AuthController extends GetxController {
       //     break;
       //   }
       // }
-      
+
       // if (hasIncompleteRegistration) {
       //   // User exists but registration is incomplete
       //   log('Found user with incomplete registration');
@@ -297,7 +311,7 @@ class AuthController extends GetxController {
       //   this.phoneCode.value = phoneCode;
       //   this.phoneNumber.value = phoneNumber;
       // }
-      
+
       // Proceed with the phone authentication flow - always require OTP
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhoneNumber,
@@ -305,18 +319,20 @@ class AuthController extends GetxController {
         verificationCompleted: (PhoneAuthCredential credential) async {
           try {
             await _auth.signInWithCredential(credential);
-            
+
             // Even with automatic verification, ensure user exists in database
             final user = _auth.currentUser;
             if (user != null) {
-              final userDoc = await _firestore.collection('users').doc(user.uid).get();
-              
+              final userDoc =
+                  await _firestore.collection('users').doc(user.uid).get();
+
               if (userDoc.exists) {
                 Get.snackbar('Success', 'Logged in automatically');
                 Get.offAll(() => const CustomNavBar());
               } else {
                 // User authenticated but no Firestore record exists
-                Get.snackbar('Error', 'Account information missing. Please sign up first.');
+                Get.snackbar('Error',
+                    'Account information missing. Please sign up first.');
                 await _auth.signOut();
                 Get.offAll(() => const SignUpScreen());
               }
@@ -372,16 +388,19 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> storeMembershipAgreement(Map<String, dynamic> agreementData) async {
+  Future<void> storeMembershipAgreement(
+      Map<String, dynamic> agreementData) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      
+
       // Store each field separately for easier retrieval
       await prefs.setString('agreement_name', agreementData['name'] ?? '');
-      await prefs.setString('agreement_signature', agreementData['signature'] ?? '');
+      await prefs.setString(
+          'agreement_signature', agreementData['signature'] ?? '');
       await prefs.setString('agreement_date', agreementData['date'] ?? '');
-      await prefs.setBool('agreement_accepted', agreementData['accepted'] ?? false);
-      
+      await prefs.setBool(
+          'agreement_accepted', agreementData['accepted'] ?? false);
+
       log('Membership agreement stored locally');
     } catch (e) {
       log('Error storing membership agreement: $e');
@@ -391,7 +410,7 @@ class AuthController extends GetxController {
   Future<Map<String, dynamic>> getMembershipAgreement() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      
+
       return {
         'name': prefs.getString('agreement_name') ?? '',
         'signature': prefs.getString('agreement_signature') ?? '',
@@ -412,12 +431,12 @@ class AuthController extends GetxController {
   Future<void> clearMembershipAgreement() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      
+
       await prefs.remove('agreement_name');
       await prefs.remove('agreement_signature');
       await prefs.remove('agreement_date');
       await prefs.remove('agreement_accepted');
-      
+
       log('Membership agreement data cleared from local storage');
     } catch (e) {
       log('Error clearing membership agreement: $e');
@@ -472,11 +491,12 @@ class AuthController extends GetxController {
 
       // Retrieve membership agreement data from local storage
       final membershipAgreement = await getMembershipAgreement();
-      
+
       // Verify that agreement was actually signed
       if (!membershipAgreement['accepted']) {
         // Navigator.pop(context);
-        Get.snackbar('Error', 'Membership agreement is required. Please sign the agreement first.');
+        Get.snackbar('Error',
+            'Membership agreement is required. Please sign the agreement first.');
         return;
       }
 
@@ -488,7 +508,7 @@ class AuthController extends GetxController {
         password: password,
         phoneNumber: phoneNumber.value,
         phoneCode: phoneCode.value,
-        membershipAgreement: membershipAgreement,
+        // membershipAgreement: membershipAgreement,
       );
 
       // Store user details in Firestore
@@ -496,11 +516,11 @@ class AuthController extends GetxController {
           .collection('users')
           .doc(currentUser.uid)
           .set(userModel.toMap());
-          
+
       // Clear registration tracking since it's now complete
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('registration_started');
-      
+
       // Clear membership agreement data after successful account creation
       await clearMembershipAgreement();
 
@@ -521,9 +541,18 @@ class AuthController extends GetxController {
     try {
       // Reset Firebase Auth completely
       await _resetFirebaseAuth();
-      await _auth
-          .signInWithEmailAndPassword(email: email, password: password);
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
       log('Login successful for email: $email');
+
+      // Get Firebase auth token, print it and save to shared preferences
+      if (_auth.currentUser != null) {
+        final authToken = await _auth.currentUser!.getIdToken();
+        print('Firebase Auth Token: $authToken');
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('authToken', authToken ?? '');
+        log('Auth token saved to shared preferences');
+      }
 
       try {
         log('Fetching user data...');
@@ -608,19 +637,19 @@ class AuthController extends GetxController {
     try {
       // Get current user
       final currentUser = _auth.currentUser;
-      
+
       if (currentUser != null) {
         // Try to refresh the token
         await currentUser.reload();
         log('User reloaded: ${currentUser.uid}');
       }
-      
+
       // Cancel and restart all auth listeners
       final stateListener = _auth.authStateChanges().listen((user) {
         log('Auth state changed: ${user?.uid ?? 'null'}');
       });
       await stateListener.cancel();
-      
+
       // Force UI update through Get
       update();
     } catch (e) {
@@ -656,12 +685,11 @@ class AuthController extends GetxController {
       final appDocDir = await getApplicationDocumentsDirectory();
       if (appDocDir.existsSync()) {
         // Only delete cache-related files, not all documents
-        final cacheFiles = appDocDir.listSync().where((entity) => 
-          entity.path.contains('cache') || 
-          entity.path.contains('firebase') ||
-          entity.path.contains('auth')
-        );
-        
+        final cacheFiles = appDocDir.listSync().where((entity) =>
+            entity.path.contains('cache') ||
+            entity.path.contains('firebase') ||
+            entity.path.contains('auth'));
+
         for (var entity in cacheFiles) {
           try {
             if (entity.existsSync()) {
@@ -673,7 +701,7 @@ class AuthController extends GetxController {
         }
         log('Document cache cleared');
       }
-      
+
       log('App cache cleared successfully');
     } catch (e) {
       log('Error clearing cache: $e');
@@ -683,24 +711,24 @@ class AuthController extends GetxController {
   // Complete reset of Firebase Auth state with cache clearing
   Future<void> _resetFirebaseAuth() async {
     log('Performing Firebase Auth reset');
-    
+
     try {
       // Clear app cache first
       await clearAppCache();
-      
+
       // Sign out any current user
       if (_auth.currentUser != null) {
         await _auth.signOut();
       }
-      
+
       // Instead of deleting the app (which causes errors), create a fresh FirebaseAuth instance
       _auth = FirebaseAuth.instance;
-      
+
       // Force refresh all listeners
       _auth.authStateChanges();
       _auth.idTokenChanges();
       _auth.userChanges();
-      
+
       log('Firebase Auth reset complete');
     } catch (e) {
       log('Error during Firebase Auth reset: $e');
@@ -711,47 +739,48 @@ class AuthController extends GetxController {
   void logOut() async {
     try {
       log('Starting logout process with complete reset');
-      
+
       // Store current user ID to check in case it persists
       final String? currentUserId = _auth.currentUser?.uid;
-      
+
       // Clear membership agreement data on logout
       // await clearMembershipAgreement();
-      
+
       // Complete Firebase Auth reset
       await _resetFirebaseAuth();
-      
+
       // Double-check if same user is still logged in
-      if (_auth.currentUser != null && _auth.currentUser?.uid == currentUserId) {
+      if (_auth.currentUser != null &&
+          _auth.currentUser?.uid == currentUserId) {
         log('WARNING: User still logged in after reset, forcing manual signout');
         await _auth.signOut();
       }
-      
+
       // Delete any remnant Firebase Auth files
       await clearSpecificAuthCacheFiles();
-      
+
       // Show logout success message
       Get.snackbar('Logged Out', 'You have successfully logged out.');
-      
+
       // Add a short delay to ensure the UI updates and message is shown
       await Future.delayed(const Duration(milliseconds: 500));
-      
+
       // Force a complete navigation stack clear and go to onboarding
       Get.offAll(() => const OnBoardingScreens(), predicate: (_) => false);
-      
+
       log('User logged out successfully');
     } catch (e) {
       log('Error during logout: $e');
       Get.snackbar('Error', 'Failed to log out: $e');
     }
   }
-  
+
   // Method to target specific Firebase Auth cache files
   Future<void> clearSpecificAuthCacheFiles() async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
       final cacheDir = await getTemporaryDirectory();
-      
+
       // List of file patterns related to Firebase Auth
       final patterns = [
         'com.google.firebase.auth',
@@ -762,25 +791,26 @@ class AuthController extends GetxController {
         'frc:',
         '.token'
       ];
-      
+
       // Check app directory for auth files
       if (appDir.existsSync()) {
         await _deleteMatchingFiles(appDir, patterns);
       }
-      
+
       // Check temp/cache directory for auth files
       if (cacheDir.existsSync()) {
         await _deleteMatchingFiles(cacheDir, patterns);
       }
-      
+
       log('Auth-specific cache files cleared');
     } catch (e) {
       log('Error clearing auth cache files: $e');
     }
   }
-  
+
   // Helper method to delete files matching patterns
-  Future<void> _deleteMatchingFiles(Directory directory, List<String> patterns) async {
+  Future<void> _deleteMatchingFiles(
+      Directory directory, List<String> patterns) async {
     try {
       await for (final entity in directory.list(recursive: true)) {
         if (entity is File) {
@@ -809,30 +839,32 @@ class AuthController extends GetxController {
     try {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return false;
-      
+
       // If user has no email, they're likely in the middle of registration
       if (currentUser.email == null || currentUser.email!.isEmpty) {
         log('User has no email linked, checking creation time');
-        
+
         // Get user metadata
         final metadata = currentUser.metadata;
         final creationTime = metadata.creationTime;
-        
+
         if (creationTime != null) {
           // Calculate how long the user has been in this state
           final now = DateTime.now();
           final difference = now.difference(creationTime);
-          
+
           // If user has been in incomplete registration for more than 1 hour, consider it abandoned
           if (difference.inHours > 1) {
             log('User registration incomplete for more than 1 hour, forcing sign out');
             await _auth.signOut();
-            Get.snackbar('Session Expired', 'Please sign up again to complete your registration');
+            Get.snackbar('Session Expired',
+                'Please sign up again to complete your registration');
             return true;
           } else {
             // Check Firestore to see if they've started but not completed registration
-            final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
-            
+            final userDoc =
+                await _firestore.collection('users').doc(currentUser.uid).get();
+
             if (!userDoc.exists) {
               // They have phone auth but no Firestore document at all
               log('User authenticated but no Firestore document exists');
@@ -840,7 +872,8 @@ class AuthController extends GetxController {
             } else if (userDoc.exists) {
               final userData = userDoc.data();
               // Check if email is missing or empty in Firestore
-              if (userData != null && (userData['email'] == null || userData['email'] == '')) {
+              if (userData != null &&
+                  (userData['email'] == null || userData['email'] == '')) {
                 log('User has Firestore document but incomplete data');
                 return true;
               }
@@ -848,7 +881,7 @@ class AuthController extends GetxController {
           }
         }
       }
-      
+
       return false;
     } catch (e) {
       log('Error checking incomplete registration: $e');

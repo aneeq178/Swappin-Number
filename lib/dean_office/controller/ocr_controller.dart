@@ -13,6 +13,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/ai_buddy/controller/chat_controller.dart';
+import 'package:swappin_numbers/auth/controller/api_controller.dart';
+import 'package:swappin_numbers/dean_office/model/credit_report_model.dart';
 
 class OCRController extends GetxController {
   final picker = ImagePicker();
@@ -20,9 +22,21 @@ class OCRController extends GetxController {
   Rxn<bool> isLoading = Rxn<bool>(false);
   // Add tracking of active processing
   bool _isCurrentlyProcessing = false;
-  
+
+  // API Controller instance
+  late APIController apiController;
+
+  // Store API results
+  CreditReportResponse? reportIssuesResult;
+
   // Check if currently processing
   bool get isCurrentlyProcessing => _isCurrentlyProcessing;
+
+  @override
+  void onInit() {
+    super.onInit();
+    apiController = Get.put(APIController());
+  }
 
   Future<String> performOCR(File imageFile) async {
     log('Performing OCR (performOCR) on: \\${imageFile.path}');
@@ -76,13 +90,16 @@ class OCRController extends GetxController {
     try {
       // Set processing flag
       _isCurrentlyProcessing = true;
-      
+
       // Clear previous results
       rawTextList = [];
       transunionScore = null;
       experianScore = null;
       equifaxScore = null;
-      
+
+      // Clear previous credit report JSON from SharedPreferences
+      await APIController.clearCreditReportFromSharedPrefs();
+
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
@@ -91,14 +108,14 @@ class OCRController extends GetxController {
       if (result != null && result.files.isNotEmpty) {
         // Get the selected PDF file
         File pdfFile = File(result.files.single.path!);
-        
+
         // Check if file is valid and exists
         if (!await pdfFile.exists()) {
           print('Selected PDF file does not exist');
           _isCurrentlyProcessing = false;
           return false;
         }
-        
+
         // Process the PDF with timeout for safety
         bool processed = false;
         try {
@@ -108,7 +125,7 @@ class OCRController extends GetxController {
           _isCurrentlyProcessing = false;
           return false;
         }
-        
+
         // Only proceed if processing was successful
         if (!processed) {
           _isCurrentlyProcessing = false;
@@ -119,12 +136,15 @@ class OCRController extends GetxController {
         AppData.shared.rawTextList = rawTextList;
         await AppData.shared.saveExtractedText();
 
+        // Call getReportIssues API with the extracted text
+        await callGetReportIssuesAPI();
+
         // Set a date stamp to indicate successful processing
         await AppData.saveCurrentDate();
-        
+
         // Reset processing flag
         _isCurrentlyProcessing = false;
-        
+
         // Return success if we have data
         return rawTextList.isNotEmpty;
       } else {
@@ -139,7 +159,48 @@ class OCRController extends GetxController {
       return false;
     }
   }
-  
+
+  // Call getReportIssues API with extracted text
+  Future<void> callGetReportIssuesAPI() async {
+    try {
+      if (rawTextList.isEmpty) {
+        log('No raw text available to send to getReportIssues API');
+        return;
+      }
+
+      // Combine all extracted text
+      String combinedText = rawTextList.join('\n\n');
+
+      log('Calling getReportIssues API with text length: ${combinedText.length}');
+
+      // Call the API
+      final result = await APIController().getReportIssues(combinedText);
+
+      if (result != null) {
+        reportIssuesResult = result;
+
+        // Show success message
+        Get.snackbar(
+          'Success',
+          'Credit report issues analyzed successfully',
+          backgroundColor: Get.theme.primaryColor.withOpacity(0.1),
+        );
+      } else {
+        log('getReportIssues API call returned null');
+        Get.snackbar(
+          'Warning',
+          'Could not analyze credit report issues. Please try again.',
+        );
+      }
+    } catch (e) {
+      log('Error calling getReportIssues API: $e');
+      Get.snackbar(
+        'Error',
+        'Failed to analyze credit report issues: $e',
+      );
+    }
+  }
+
   // Process with timeout protection
   Future<bool> _processWithTimeout(String filePath) async {
     try {
@@ -166,20 +227,20 @@ class OCRController extends GetxController {
 
       print('PDF PAGE COUNT IS $pageCount');
       log('OCR_CONTROLLER: processPdf - Initial allExtractedText is empty.');
-      
+
       // Handle case where PDF has no pages or only one page
       if (pageCount <= 1) {
         print('PDF has only one page or is empty');
         if (pageCount == 1) {
           final page = await pdfDocument.getPage(1);
-          
+
           // Render the page as raw bytes
           final pdfPageImage = await page.render(
             width: page.width,
             height: page.height,
             format: PdfPageImageFormat.png,
           );
-          
+
           if (pdfPageImage != null) {
             final imageFile = await saveImageToFile(pdfPageImage.bytes, 1);
             await performOCR2(imageFile);
@@ -188,12 +249,13 @@ class OCRController extends GetxController {
             allExtractedText = extractedText;
             log('OCR_CONTROLLER: processPdf - Single page processed. allExtractedText length: \${allExtractedText.length}');
           }
-          
+
           await page.close();
         }
       } else {
         // Process each page in the PDF
-        for (int i = 1; i <= pageCount; i++) { // Process all pages
+        for (int i = 1; i <= pageCount; i++) {
+          // Process all pages
           log('Processing page $i of $pageCount');
           try {
             final page = await pdfDocument.getPage(i);
@@ -211,14 +273,15 @@ class OCRController extends GetxController {
 
               // Extract text from the saved image file using OCR
               log('Calling performOCR for page $i, file: \\${imageFile.path}');
-              String pageText = await performOCR(imageFile); // Use performOCR for text
+              String pageText =
+                  await performOCR(imageFile); // Use performOCR for text
               log('OCR_CONTROLLER: processPdf loop - Extracted text for page $i (length: \${pageText.length}): \${pageText.substring(0, math.min(pageText.length, 70))}...');
               allExtractedText += "Page $i:\n$pageText\n\n";
               log('OCR_CONTROLLER: processPdf loop - After page $i, allExtractedText length: \${allExtractedText.length}, starts with: \${allExtractedText.substring(0, math.min(allExtractedText.length, 100))}...');
 
               // If it's the first page, also call performOCR2 to get scores
               if (i == 1) {
-                  await performOCR2(imageFile);
+                await performOCR2(imageFile);
               }
             }
 
@@ -228,17 +291,17 @@ class OCRController extends GetxController {
           }
         }
       }
-      
+
       // Update the UI with the extracted text
       _extractedText = allExtractedText;
-      
+
       log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText length: \${allExtractedText.length}');
       if (allExtractedText.isNotEmpty) {
         log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText content (first 200 chars): \${allExtractedText.substring(0, math.min(200, allExtractedText.length))}...');
       } else {
         log('OCR_CONTROLLER: processPdf - AFTER LOOP - Final allExtractedText is EMPTY.');
       }
-      
+
       // Ensure we have at least one text entry
       if (rawTextList.isEmpty && allExtractedText.isNotEmpty) {
         rawTextList.add(allExtractedText);
@@ -248,11 +311,10 @@ class OCRController extends GetxController {
         rawTextList.clear();
         rawTextList.add(allExtractedText);
       }
-      
+
       log('Extracted text available: \\${rawTextList.isNotEmpty}');
       log('Full extracted text: $allExtractedText');
       return true; // Successful processing
-      
     } catch (e) {
       print('Error in processPdf: $e');
       return false; // Processing failed
@@ -263,6 +325,16 @@ class OCRController extends GetxController {
       } catch (e) {
         print('Error during PDF processing cleanup: $e');
       }
+    }
+  }
+
+  // Method to manually trigger API call for testing (can be called from UI)
+  Future<void> testGetReportIssuesAPI() async {
+    if (rawTextList.isNotEmpty) {
+      await callGetReportIssuesAPI();
+    } else {
+      Get.snackbar(
+          'Error', 'No extracted text available. Please process a PDF first.');
     }
   }
 
@@ -279,24 +351,39 @@ class OCRController extends GetxController {
     List<List<String>> tableData = organizeTextInRows(recognizedText.blocks);
 
     // Convert the tableData to a string to display
-    _recognizedTextVariables = tableData.map((row) => row.join(" | ")).join("\n");
+    _recognizedTextVariables =
+        tableData.map((row) => row.join(" | ")).join("\n");
 
     _extractData(_recognizedTextVariables);
 
     // If no scores were found through OCR, try using GPT
-    if (transunionScore == null && experianScore == null && equifaxScore == null) {
+    if (transunionScore == null &&
+        experianScore == null &&
+        equifaxScore == null) {
       try {
         final chatController = Get.find<ChatController>();
-        final Map<String, dynamic> gptAnalysisResult = await chatController.analyzeCreditReport(_recognizedTextVariables);
-        final List<Map<String, String>> issues = (gptAnalysisResult['issues'] as List<dynamic>? ?? []).map((item) => Map<String, String>.from(item)).toList();
+        final Map<String, dynamic> gptAnalysisResult =
+            await chatController.analyzeCreditReport(_recognizedTextVariables);
+        final List<Map<String, String>> issues =
+            (gptAnalysisResult['issues'] as List<dynamic>? ?? [])
+                .map((item) => Map<String, String>.from(item))
+                .toList();
 
         // Extract scores from GPT response (issues list)
         for (var issue in issues) {
-          if (issue['creditor']?.toLowerCase().contains('transunion') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
+          if (issue['creditor']?.toLowerCase().contains('transunion') == true &&
+              issue['accountNumber'] != null &&
+              issue['accountNumber'] != 'N/A') {
             transunionScore = issue['accountNumber'];
-          } else if (issue['creditor']?.toLowerCase().contains('experian') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
+          } else if (issue['creditor']?.toLowerCase().contains('experian') ==
+                  true &&
+              issue['accountNumber'] != null &&
+              issue['accountNumber'] != 'N/A') {
             experianScore = issue['accountNumber'];
-          } else if (issue['creditor']?.toLowerCase().contains('equifax') == true && issue['accountNumber'] != null && issue['accountNumber'] != 'N/A') {
+          } else if (issue['creditor']?.toLowerCase().contains('equifax') ==
+                  true &&
+              issue['accountNumber'] != null &&
+              issue['accountNumber'] != 'N/A') {
             equifaxScore = issue['accountNumber'];
           }
         }

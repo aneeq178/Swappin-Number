@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import 'dart:convert';
 
 class AppData {
   static final AppData shared = AppData();
@@ -14,6 +15,7 @@ class AppData {
   String? previousAddress;
   String? employer;
   String? date;
+  Map<String, dynamic>? reportIssuesResult;
 
   Future<void> saveScores() async {
     print('SAVING IT HERE ===== $transunionScore $experianScore $equifaxScore');
@@ -38,6 +40,12 @@ class AppData {
 
     // Save each value
     await prefs.setStringList('rawTextList', rawTextList);
+
+    // Save report issues result if it exists
+    if (reportIssuesResult != null) {
+      await prefs.setString(
+          'reportIssuesResult', jsonEncode(reportIssuesResult!));
+    }
   }
 
   Future<void> loadFromSharedPreferences() async {
@@ -48,6 +56,18 @@ class AppData {
     String? experianScoreTemp = prefs.getString('experianScore');
     String? equifaxScoreTemp = prefs.getString('equifaxScore');
     date = prefs.getString('savedDate');
+
+    // Load report issues result
+    String? reportIssuesResultString = prefs.getString('reportIssuesResult');
+    if (reportIssuesResultString != null) {
+      try {
+        reportIssuesResult =
+            jsonDecode(reportIssuesResultString) as Map<String, dynamic>;
+      } catch (e) {
+        print('Error loading report issues result: $e');
+        reportIssuesResult = null;
+      }
+    }
 
     print('OOO === $equifaxScoreTemp');
     print('OOO === $equifaxScoreTemp');
@@ -86,21 +106,23 @@ class AppData {
 
   Future<void> clearCreditReportData() async {
     final prefs = await SharedPreferences.getInstance();
-    
+
     // Clear all credit report data
     await prefs.remove('transunionScore');
     await prefs.remove('experianScore');
     await prefs.remove('equifaxScore');
     await prefs.remove('rawTextList');
     await prefs.remove('savedDate');
-    
+    await prefs.remove('reportIssuesResult');
+
     // Reset in-memory data
     transunionScore = null;
     experianScore = null;
     equifaxScore = null;
     rawTextList = [];
     date = null;
-    
+    reportIssuesResult = null;
+
     print('Credit report data cleared');
   }
 }

@@ -164,7 +164,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
       final ocrController = OCRController();
       bool success = await ocrController.pickAndProcessPdf();
 
-      // Always make sure loading flag is turned off in storage regardless of success
+      // // Always make sure loading flag is turned off in storage regardless of success
       await storageController.saveLoading('ocr', false);
 
       if (mounted) {
@@ -214,7 +214,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
       appBar: AppBar(
         title: Text('Upload PDF'),
         leading: IconButton(
-          icon:const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
             Get.offAll(() => const CustomNavBar());
           },
@@ -237,7 +237,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
             )
           : Center(
               child: Padding(
-                padding:  EdgeInsets.all(10.0.r),
+                padding: EdgeInsets.all(10.0.r),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -247,7 +247,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                       color: Colors.grey[400],
                     ),
                     SizedBox(height: 20.h),
-                     Text(
+                    Text(
                       'No recent activity here',
                       style: TextStyle(
                         fontSize: 18.sp,
@@ -293,8 +293,8 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                             } else {
                               throw 'Could not launch $googleUrl';
                             }
-                          },  
-                          child:  Row(
+                          },
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
@@ -302,7 +302,6 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                                 style: TextStyle(
                                     fontSize: 16.sp, color: Colors.white),
                               ),
-                             
                             ],
                           )),
                     ),
@@ -327,9 +326,10 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                           }
                           _processPdf();
                         },
-                        child:  Text(
+                        child: Text(
                           'Upload PDF',
-                          style: TextStyle(fontSize: 16.sp, color: Colors.white),
+                          style:
+                              TextStyle(fontSize: 16.sp, color: Colors.white),
                         ),
                       ),
                     ),
