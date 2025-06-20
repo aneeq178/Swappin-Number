@@ -1,413 +1,289 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/ai_buddy/controller/chat_controller.dart';
-import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/credit_dispute_letter.dart';
+import 'package:swappin_numbers/auth/controller/api_controller.dart';
+import 'package:swappin_numbers/dean_office/model/credit_report_model.dart';
+import 'package:swappin_numbers/profile/controller/profile_controller.dart';
+import 'dart:convert';
 
 class DisputeDetailsScreen extends StatefulWidget {
-  const DisputeDetailsScreen({super.key});
+  final List<Map<String, String>>? selectedIssues;
+  
+  const DisputeDetailsScreen({super.key, this.selectedIssues});
 
   @override
   State<DisputeDetailsScreen> createState() => _DisputeDetailsScreenState();
 }
 
 class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
+  final _formKey = GlobalKey<FormState>();
   final chatController = Get.put(ChatController());
+  final apiController = Get.put(APIController());
+  final profileController = Get.put(ProfileController());
   bool _isLoading = false;
 
-  // Dropdown values
-  String? selectedAccountType;
-  String? selectedFCRASection;
-  String? selectedMetro2Section;
-  String? selectedCivilCaseLaw;
-  String? selectedDemands;
+  // Controllers for editable fields
+  List<TextEditingController> _creditorControllers = [];
+  List<TextEditingController> _accountNumberControllers = [];
 
-  // Dropdown options
-  final List<String> accountTypes = [
-    'Late Payments',
-    'Student Loans',
-    'Collections',
-    'Medical Collections',
-    'Charged-Off Accounts',
-    'Repossessions',
-    'Hard Inquiries',
-    'Child Support',
-    'Bankruptcy',
+  // Track editability
+  List<bool> _isCreditorEditable = [];
+  List<bool> _isAccountNumberEditable = [];
+
+  // List to store selected demands for each account
+  List<String?> _selectedDemands = [];
+
+  // Manual accounts
+  List<Map<String, dynamic>> _manualAccounts = [];
+
+  // Dropdown options for demands
+  final List<String> demandOptions = [
+    'Immediate deletion of all late payments that violate FCRA or Metro 2 guidelines.',
+    '1,000 statutory penalty per FCRA violation.',
+    'Verification of balances and statuses by the servicer.',
+    'Immediate correction or deletion of inaccuracies.',
+    'Proof of debt ownership and itemized statements.',
+    'Deletion for unverifiable debts under Metro 2.',
+    'Deletion of unverifiable medical collections.',
+    'Full transaction history and evidence of ownership.',
+    'Deletion of unverifiable charged-off accounts.',
+    'Proof of lawful repossession procedures.',
+    'Deletion for non-compliance.',
+    'Proof of consumer authorization for each inquiry.',
+    'Deletion of unauthorized inquiries.',
+    'Deletion of inaccurate child support data.',
+    'Immediate update of discharged debts status.',
+    'Deletion of improperly reported bankruptcy entries.',
+    'No legal basis for late payment. Remove now.',
+    'Inaccurate account reporting. Please Delete Immediately.',
   ];
 
-  final Map<String, List<String>> fcraSections = {
-    'Late Payments': [
-      '15 USC 1666(b): Obligations regarding correction of billing errors.',
-      '15 USC 1637(b): Duty to provide accurate billing statements.',
-      '15 USC 1681s-2: Responsibility to maintain accurate reporting by furnishers.',
-      '15 USC 1681i: Requirements for reinvestigation of disputed information.',
-      'FCRA § 623(a)(1)(A): Liability for inaccurate reporting of late payments.',
-    ],
-    'Student Loans': [
-      'FCRA § 611(a): Right to dispute and correct inaccurate credit information.',
-    ],
-    'Collections': [
-      '12 CFR 1006.34C: Validation of debt disclosure requirements.',
-      '12 CFR 1006.6C: Communication protections under FDCPA.',
-      '15 USC 1681e(b): Requirement for accurate reporting.',
-      '15 USC 1681s-2(a): Furnisher duties to ensure accuracy.',
-      'FCRA § 611(a): Right to dispute and demand investigation.',
-    ],
-    'Medical Collections': [
-      '15 USC 1681i: Reinvestigation requirements.',
-      '15 USC 1681s-2: Furnisher responsibilities.',
-      '26 USC § 9816: Protection against reporting unresolved medical disputes.',
-    ],
-    'Charged-Off Accounts': [
-      '15 USC 1681b(2): Permissible purposes for accessing reports.',
-      '15 USC 1681(q): Unauthorized access protections.',
-      '15 USC 1681c-2: Fraud alert and identity theft resolution.',
-      'FCRA § 609: Validation of account ownership.',
-    ],
-    'Repossessions': [
-      '15 USC 1681i: Right to dispute and reinvestigation.',
-      '15 USC 1681s-2: Furnisher duties for accuracy.',
-      'UCC9 Part 6: Regulations for secured transactions and repossessions.',
-    ],
-    'Hard Inquiries': [
-      '15 USC 1681b(2): Consumer consent requirements.',
-      '15 USC 1681(q): Prohibition of unauthorized access.',
-      '15 USC 1681c-2: Fraud alerts and resolution.',
-      'FCRA § 604: Permissible purpose.',
-    ],
-    'Child Support': [
-      '15 USC 1681i: Reinvestigation requirements.',
-      '15 USC 1681s-2: Furnisher duties.',
-    ],
-    'Bankruptcy': [
-      '15 USC 1681b(2): Permissible purpose limitations.',
-      '15 USC 1681(q): Protection against unauthorized access.',
-      '18 USC 1028(A): Penalties for identity theft.',
-      '15 USC 1681c-2: Fraud alert and resolution.',
-    ],
-  };
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selectedIssues != null && widget.selectedIssues!.isNotEmpty) {
+      _selectedDemands = List.filled(widget.selectedIssues!.length, null);
 
-  final Map<String, List<String>> civilCaseLaws = {
-    'Late Payments': [
-      'Harris v. Mexican Specialty Foods, Inc.',
-      'Gorman v. Wolpoff & Abramson, LLP',
-      'Waldron v. U.S. Bank N.A.',
-      'Saunders v. Branch Banking & Trust Co.',
-      'Johnson v. MBNA America Bank, NA',
-    ],
-    'Student Loans': [
-      'Gorman v. Wolpoff & Abramson, LLP',
-      'Pintor v. Chase Bank USA, N.A.',
-      'Hinkle v. Midland Credit Management, Inc.',
-      'Drew v. Equifax Information Services, LLC',
-      'Dennis v. BEH-1, LLC',
-    ],
-    'Collections': [
-      'Waldron v. U.S. Bank N.A.',
-      'Richardson v. Fleet Bank of Massachusetts',
-      'Camacho v. Bridgeport Financial Inc.',
-      'Clark v. Capital Credit & Collection Services, Inc.',
-      'Tourgeman v. Collins Financial Services, Inc.',
-    ],
-    'Medical Collections': [
-      'Drew v. Equifax Information Services, LLC',
-      'Graziano v. Harrison',
-      'Evon v. Law Offices of Sidney Mickell',
-      'Heintz v. Jenkins',
-      'Spokeo, Inc. v. Robins',
-    ],
-    'Charged-Off Accounts': [
-      'Cohen v. Brown',
-      'Dalton v. Capital Associated Industries, Inc.',
-      'Sepulvado v. CSC Credit Services, Inc.',
-      'Henson v. Santander Consumer USA Inc.',
-      'Mangum v. Action Collection Service, Inc.',
-    ],
-    'Repossessions': [
-      'Cohen v. Brown',
-      'Vallies v. Sky Bank',
-      'Rucker v. Davis',
-      'Johnson v. Riddle',
-      'Thomas v. Simpson & Son, Inc.',
-    ],
-    'Hard Inquiries': [
-      'Smith v. Haines',
-      'Pintos v. Pacific Creditors Association',
-      'Dennis v. BEH-1, LLC',
-      'Dalton v. Capital Associated Industries, Inc.',
-      'Thomas v. TransUnion, LLC',
-    ],
-    'Child Support': [
-      'Patterson v. TransUnion, LLC',
-      'White v. Experian Information Solutions, Inc.',
-      'Willis v. Capital Credit & Collection Service, Inc.',
-      'Miller v. TransUnion, LLC',
-      'Anderson v. Capital One Bank',
-    ],
-    'Bankruptcy': [
-      'Spokeo, Inc. v. Robins',
-      'Cohen v. Brown',
-      'Acosta v. TransUnion, LLC',
-      'Hernandez v. Experian Information Solutions, Inc.',
-      'Torres v. Chase Bank USA, N.A.',
-    ],
-  };
-  final Map<String, List<String>> metro2Sections = {
-    'Late Payments': [
-      'Code 008: Late due to change of address, never received statement.',
-      'Code 105: Disputes date of last payment/open/delinquency.',
-      'Code 106: Disputes present/previous account status/payment history profile/payment rating.',
-      'Code 112: Claims inaccurate information.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Student Loans': [
-      'Code 001: Not his/her account.',
-      'Code 023: Claims account closed.',
-      'Code 024: Claims account closed by consumer.',
-      'Code 107: Disputes special comment/compliance condition code/narrative remarks.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Collections': [
-      'Code 006: Not aware of collection.',
-      'Code 012: Claims paid original creditor before collection status.',
-      'Code 014: Claims paid before collection status.',
-      'Code 040: Account involved in litigation.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Medical Collections': [
-      'Code 038: Claims active military duty.',
-      'Code 039: Insurance claim delayed.',
-      'Code 041: Claims victim of natural or declared disaster.',
-      'Code 112: Claims inaccurate information.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Charged-Off Accounts': [
-      'Code 010: Settlement or partial payments accepted.',
-      'Code 012: Claims paid original creditor before collection status.',
-      'Code 105: Disputes date of last payment/open/delinquency.',
-      'Code 106: Disputes present/previous account status/payment history profile/payment rating.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Repossessions': [
-      'Code 023: Claims account closed.',
-      'Code 031: Contract canceled or rescinded.',
-      'Code 037: Account included in bankruptcy.',
-      'Code 041: Claims victim of natural or declared disaster.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Hard Inquiries': [
-      'Code 001: Not his/her account.',
-      'Code 002: Belongs to another individual with the same/similar name.',
-      'Code 103: True identity fraud/account fraudulently opened.',
-      'Code 105: Disputes date of inquiry.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Child Support': [
-      'Code 101: Not liable for account (e.g., belongs to ex-spouse).',
-      'Code 105: Disputes date of payment or delinquency.',
-      'Code 112: Claims inaccurate information.',
-      'Code 107: Disputes compliance condition code/narrative remarks.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-    'Bankruptcy': [
-      'Code 019: Included in the bankruptcy of another person.',
-      'Code 037: Account included in bankruptcy.',
-      'Code 102: Account reaffirmed or not included in bankruptcy.',
-      'Code 112: Claims inaccurate information.',
-      'Code XR: Mandatory deletion for unverifiable information.',
-    ],
-  };
+      for (var issue in widget.selectedIssues!) {
+        final creditor = issue['creditor'] ?? '';
+        final accountNumber = issue['accountNumber'] ?? '';
 
-  final Map<String, List<String>> demands = {
-    'Late Payments': [
-      'Immediate deletion of all late payments that violate FCRA or Metro 2 guidelines.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Student Loans': [
-      'Verification of balances and statuses by the servicer.',
-      'Immediate correction or deletion of inaccuracies.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Collections': [
-      'Proof of debt ownership and itemized statements.',
-      'Deletion for unverifiable debts under Metro 2.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Medical Collections': [
-      'Deletion of unverifiable medical collections.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Charged-Off Accounts': [
-      'Full transaction history and evidence of ownership.',
-      'Deletion of unverifiable charged-off accounts.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Repossessions': [
-      'Proof of lawful repossession procedures.',
-      'Deletion for non-compliance.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Hard Inquiries': [
-      'Proof of consumer authorization for each inquiry.',
-      'Deletion of unauthorized inquiries.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Child Support': [
-      'Deletion of inaccurate child support data.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-    'Bankruptcy': [
-      'Immediate update of discharged debts status.',
-      'Deletion of improperly reported bankruptcy entries.',
-      '1,000 statutory penalty per FCRA violation.',
-    ],
-  };
+        final isCreditorEditable = creditor.isEmpty || creditor == 'Unknown Creditor';
+        final isAccountNumberEditable = accountNumber.isEmpty || accountNumber == 'N/A';
 
-  List<Map<String, dynamic>> accounts = [
-    {
-      'creditorName': TextEditingController(),
-      'accountNumber': TextEditingController(),
-      'selectedAccountType': null,
-      'selectedFCRASection': null,
-      'selectedMetro2Section': null,
-      'selectedCivilCaseLaw': null,
-      'selectedDemands': null,
+        _creditorControllers.add(TextEditingController(text: creditor));
+        _accountNumberControllers.add(TextEditingController(text: accountNumber));
+
+        _isCreditorEditable.add(isCreditorEditable);
+        _isAccountNumberEditable.add(isAccountNumberEditable);
+      }
     }
-  ];
+    
+    // Always start with one manual account
+    _addManualAccount();
+  }
 
-  void _addAccount() {
+  @override
+  void dispose() {
+    for (var controller in _creditorControllers) {
+      controller.dispose();
+    }
+    for (var controller in _accountNumberControllers) {
+      controller.dispose();
+    }
+    for (var account in _manualAccounts) {
+      account['creditorController']?.dispose();
+      account['accountNumberController']?.dispose();
+    }
+    super.dispose();
+  }
+
+  void _addManualAccount() {
     setState(() {
-      accounts.add({
-        'creditorName': TextEditingController(),
-        'accountNumber': TextEditingController(),
-        'selectedAccountType': null,
-        'selectedFCRASection': null,
-        'selectedMetro2Section': null,
-        'selectedCivilCaseLaw': null,
-        'selectedDemands': null,
+      _manualAccounts.add({
+        'creditorController': TextEditingController(),
+        'accountNumberController': TextEditingController(),
+        'selectedDemand': null,
       });
     });
   }
 
-  void _removeAccount(int index) {
-    if (accounts.length > 1) {
+  void _removeManualAccount(int index) {
+    if (_manualAccounts.length > 1) {
       setState(() {
-        accounts.removeAt(index);
+        _manualAccounts[index]['creditorController']?.dispose();
+        _manualAccounts[index]['accountNumberController']?.dispose();
+        _manualAccounts.removeAt(index);
       });
     } else {
-      Get.snackbar("Error", "At least one account detail is mandatory");
+      Get.snackbar("Error", "At least one account is required");
     }
   }
 
+  bool _areAllDemandsSelected() {
+    // Check selected issues demands
+    bool selectedIssuesValid = widget.selectedIssues == null || 
+        widget.selectedIssues!.isEmpty || 
+        _selectedDemands.every((demand) => demand != null);
+    
+    // Check manual accounts demands and required fields
+    bool manualAccountsValid = _manualAccounts.every((account) => 
+        account['selectedDemand'] != null &&
+        account['creditorController'].text.trim().isNotEmpty &&
+        account['accountNumberController'].text.trim().isNotEmpty);
+    
+    // At least one type of account must exist
+    bool hasAnyAccounts = (widget.selectedIssues?.isNotEmpty ?? false) || 
+        _manualAccounts.any((account) => 
+            account['creditorController'].text.trim().isNotEmpty ||
+            account['accountNumberController'].text.trim().isNotEmpty);
+    
+    return selectedIssuesValid && manualAccountsValid && hasAnyAccounts;
+  }
+
+  Color _getSeverityColor(String? severity) {
+    switch (severity?.toLowerCase()) {
+      case 'high':
+        return Colors.red;
+      case 'medium':
+        return Colors.orange;
+      case 'low':
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  // Generate dispute letter using the new API
   void _generateLetter() async {
-    // Form validation - skip if credit report data exists
-    if (AppData.shared.rawTextList.isEmpty || AppData.shared.rawTextList.toString().trim() == '[]') {
-      for (var account in accounts) {
-        if (account['creditorName']!.text.isEmpty ||
-            account['accountNumber']!.text.isEmpty) {
-          Get.snackbar("Error", "Please fill all required fields");
-          return;
-        }
-      }
+    // First, validate the form fields.
+    if (!_formKey.currentState!.validate()) {
+      Get.snackbar("Error", "Please correct the errors before proceeding.");
+      return; // Validation failed, do not proceed.
+    }
+
+    // Check if we have any accounts at all
+    bool hasSelectedIssues = widget.selectedIssues?.isNotEmpty ?? false;
+    bool hasManualAccounts = _manualAccounts.any((account) => 
+        account['creditorController'].text.trim().isNotEmpty &&
+        account['accountNumberController'].text.trim().isNotEmpty);
+    
+    if (!hasSelectedIssues && !hasManualAccounts) {
+      Get.snackbar("Error", "Please add at least one account or select issues from the credit report");
+      return;
+    }
+
+    // Check if all demands are selected
+    if (!_areAllDemandsSelected()) {
+      Get.snackbar("Error", "Please select a demand for all accounts and fill in all required fields");
+      return;
     }
 
     setState(() => _isLoading = true);
 
     try {
-      final accountDetails = accounts.map((account) {
-        return {
-          'creditorName': account['creditorName']!.text,
-          'accountNumber': account['accountNumber']!.text,
-          'disputeReason': account['selectedAccountType'] ?? '',
-          'FCRA': account['selectedFCRASection'] ?? '',
-          'Metro2': account['selectedMetro2Section'] ?? '',
-          'CivilCase': account['selectedCivilCaseLaw'] ?? '',
-          'demand': account['selectedDemands'] ?? '',
-        };
-      }).toList();
-
-      log("Account details: $accountDetails");
-      log("First creditor name: '${accountDetails.first['creditorName']}'");
-      log("First account number: '${accountDetails.first['accountNumber']}'");
+      // Prepare all issues for API (both selected and manual)
+      List<Map<String, dynamic>> allIssuesForAPI = [];
       
-      // Improved check for non-empty account data
-      bool hasAccountData = false;
-      for (var account in accountDetails) {
-        if (account['creditorName'].toString().trim().isNotEmpty || 
-            account['accountNumber'].toString().trim().isNotEmpty) {
-          hasAccountData = true;
-          break;
+      // Add selected issues
+      if (hasSelectedIssues) {
+        for (int i = 0; i < widget.selectedIssues!.length; i++) {
+          final issue = widget.selectedIssues![i];
+          allIssuesForAPI.add({
+            'severity': issue['severity'] ?? 'Unknown',
+            'issue': issue['issue'] ?? '',
+            'creditor': _creditorControllers[i].text,
+            'accountNumber': _accountNumberControllers[i].text,
+            'recommendation': issue['recommendation'] ?? '',
+            'demand': _selectedDemands[i],
+          });
         }
       }
       
-      log("Has account data: $hasAccountData");
-
-      // Get default values for the letter
-      String nameToUse = '';
-      String accountNumberToUse = '';
-      String disputeReasonToUse = '';
-      String fcraToUse = '';
-      String demandToUse = '';
-      String civilCaseToUse = '';
-      String metro2ToUse = '';
-      
-      if (hasAccountData) {
-        var firstAccount = accountDetails.firstWhere(
-            (account) => account['creditorName'].toString().trim().isNotEmpty || 
-                         account['accountNumber'].toString().trim().isNotEmpty,
-            orElse: () => accountDetails.first);
-            
-        nameToUse = firstAccount['creditorName'];
-        accountNumberToUse = firstAccount['accountNumber'];
-        disputeReasonToUse = firstAccount['disputeReason'];
-        fcraToUse = firstAccount['FCRA'];
-        demandToUse = firstAccount['demand'];
-        civilCaseToUse = firstAccount['CivilCase'];
-        metro2ToUse = firstAccount['Metro2'];
+      // Add manual accounts
+      for (var account in _manualAccounts) {
+        if (account['creditorController'].text.trim().isNotEmpty &&
+            account['accountNumberController'].text.trim().isNotEmpty) {
+          allIssuesForAPI.add({
+            'severity': 'Manual',
+            'issue': 'Manually added account for dispute',
+            'creditor': account['creditorController'].text,
+            'accountNumber': account['accountNumberController'].text,
+            'recommendation': '',
+            'demand': account['selectedDemand'],
+          });
+        }
       }
 
-      final generatedLetter = await chatController.sendMessageGPT(
-        hasAccountData: hasAccountData,
-        name: nameToUse,
-        accountNumber: accountNumberToUse,
-        accounts: accountDetails,
-        creditReport: AppData.shared.rawTextList.toString(),
-        address: '',
-        zipCode: '',
-        emailAddress: '',
-        date:
-            "${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}",
+      // Get current user data
+      final currentUser = profileController.userModel.value;
+      if (currentUser == null) {
+        Get.snackbar("Error", "User data not found. Please login again.");
+        return;
+      }
+
+      // Capitalize the user name
+      String capitalizedName = currentUser.name.split(' ').map((word) => 
+          word.isNotEmpty ? word[0].toUpperCase() + word.substring(1).toLowerCase() : word
+      ).join(' ');
+
+      // Prepare user data for API
+      Map<String, dynamic> userData = {
+        'SSN': '123678798', // You might want to get this from user data
+        'email': currentUser.email,
+        'name': capitalizedName,
+        'address': currentUser.address,
+        'phoneNumber': currentUser.phoneNumber,
+        'dateOfBirth': currentUser.dateOfBirth,
+        'gender': currentUser.gender,
+      };
+
+      log("All issues for API: $allIssuesForAPI");
+      log("User data for API: $userData");
+
+      // Call the new API
+      final generatedLetter = await apiController.generateDisputeLetter(
+        issues: allIssuesForAPI,
+        user: userData,
       );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => CreditDisputeLetterScreen(
-            accounts: accountDetails,
-            name: nameToUse,
-            accountNumber: accountNumberToUse,
-            bankName: '',
-            address: '',
-            zipCode: '',
-            emailAddress: '',
-            disputeReason: disputeReasonToUse,
-            natureOfDispute: AppData.shared.rawTextList.toString(),
-            otherReason: '',
-            date:
-                "${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}",
-            letter: generatedLetter,
-            FCRA: fcraToUse,
-            demand: demandToUse,
-            CivilCase: civilCaseToUse,
-            Metro2: metro2ToUse,
-            hasAccountData:hasAccountData,
+      if (generatedLetter != null) {
+        // Navigate to the letter screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreditDisputeLetterScreen(
+              accounts: allIssuesForAPI,
+              name: capitalizedName,
+              accountNumber: '',
+              bankName: '',
+              address: currentUser.address,
+              zipCode: '',
+              emailAddress: currentUser.email,
+              disputeReason: '',
+              natureOfDispute: '',
+              otherReason: '',
+              date: "${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}",
+              letter: generatedLetter,
+              FCRA: '',
+              demand: '',
+              CivilCase: '',
+              Metro2: '',
+              hasAccountData: true,
+              selectedIssuesForAPI: allIssuesForAPI,
+              userData: userData,
+            ),
           ),
-        ),
-      );
+        );
+      } else {
+        Get.snackbar("Error", "Failed to generate dispute letter");
+      }
     } catch (error) {
       log("Error generating letter: $error");
       Get.snackbar("Error", "Failed to generate letter");
@@ -431,144 +307,465 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
       ),
       body: Padding(
         padding: EdgeInsets.all(16.r),
-        child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Text('Dispute Details',
-                    style:
-                        TextStyle(fontSize: 24.sp, color: const Color(0xFF425D9F))),
+                    style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.w700, color: AppColors.primaryButtonColor)),
               ),
               SizedBox(height: 24.h),
-              // Add notification about direct generation
-              if (AppData.shared.rawTextList.isNotEmpty && AppData.shared.rawTextList.toString() != '[]')
+              
+              // Conditional Banners
+              if ((widget.selectedIssues?.isEmpty ?? true) &&
+                  _manualAccounts.length == 1 &&
+                  _manualAccounts.first['creditorController'].text.isEmpty &&
+                  _manualAccounts.first['accountNumberController'].text.isEmpty)
                 Container(
-                  padding: EdgeInsets.all(12.r),
-                  margin: EdgeInsets.only(bottom: 16.h),
+                  margin: EdgeInsets.symmetric(horizontal: 0.r),
+                  padding: EdgeInsets.all(16.r),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
+                    color: AppColors.primaryButtonColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: Colors.blue.shade200),
+                    border: Border.all(color: AppColors.primaryButtonColor, width: 1),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info, color: Colors.blue),
+                      Icon(
+                        Icons.info_outline,
+                        color: AppColors.primaryButtonColor,
+                        size: 20.r,
+                      ),
                       SizedBox(width: 8.w),
                       Expanded(
                         child: Text(
-                          'Credit report data detected. You can generate a dispute directly without adding account details.',
-                          style: TextStyle(fontSize: 14.sp),
+                          "No issues selected. Please add an account manually to generate a dispute letter.",
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: AppColors.primaryButtonColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (widget.selectedIssues?.isNotEmpty ?? false)
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 0.r),
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryButtonColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(color: AppColors.primaryButtonColor, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        color: AppColors.primaryButtonColor,
+                        size: 20.r,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          "Credit report data detected. You can generate a dispute directly without adding account details.",
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: AppColors.primaryButtonColor,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: accounts.length,
-                itemBuilder: (context, index) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Account ${index + 1}',
-                              style: TextStyle(fontSize: 16.sp)),
-                          if (accounts.length > 1)
-                            IconButton(
-                              icon:
-                                  const Icon(Icons.remove_circle, color: Colors.red),
-                              onPressed: () => _removeAccount(index),
+
+              SizedBox(height: 16.h),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: (widget.selectedIssues?.length ?? 0) + _manualAccounts.length,
+                  itemBuilder: (context, index) {
+                    // Check if this is a selected issue or manual account
+                    bool isSelectedIssue = widget.selectedIssues != null && 
+                        index < widget.selectedIssues!.length;
+                    
+                    if (isSelectedIssue) {
+                      // Selected issue from credit report
+                      final issue = widget.selectedIssues![index];
+                      return Container(
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: Colors.grey.shade300),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.grey.withOpacity(0.1),
+                              spreadRadius: 1,
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
                             ),
-                        ],
-                      ),
-                      _buildTextField(
-                          'Creditors Name', accounts[index]['creditorName']!),
-                      _buildTextField(
-                          'Account Number', accounts[index]['accountNumber']!),
-                      // Account Type Dropdown
-                      _buildDropdown('Account Type', accountTypes,
-                          accounts[index]['selectedAccountType'], (value) {
-                        setState(() {
-                          accounts[index]['selectedAccountType'] = value;
-                          accounts[index]['selectedFCRASection'] = null;
-                          accounts[index]['selectedMetro2Section'] = null;
-                          accounts[index]['selectedCivilCaseLaw'] = null;
-                          accounts[index]['selectedDemands'] = null;
-                        });
-                      }),
-
-                      // FCRA Section Dropdown
-                      if (accounts[index]['selectedAccountType'] != null)
-                        _buildDropdown(
-                            'FCRA Section',
-                            fcraSections[accounts[index]
-                                    ['selectedAccountType']] ??
-                                [],
-                            accounts[index]['selectedFCRASection'], (value) {
-                          setState(() =>
-                              accounts[index]['selectedFCRASection'] = value);
-                        }),
-
-                      // Metro 2 Section Dropdown
-                      if (accounts[index]['selectedAccountType'] != null)
-                        _buildDropdown(
-                            'Metro 2 Section',
-                            metro2Sections[accounts[index]
-                                    ['selectedAccountType']] ??
-                                [],
-                            accounts[index]['selectedMetro2Section'], (value) {
-                          setState(() =>
-                              accounts[index]['selectedMetro2Section'] = value);
-                        }),
-
-                      // Civil Case Law Dropdown
-                      if (accounts[index]['selectedAccountType'] != null)
-                        _buildDropdown(
-                            'Civil Case Law',
-                            civilCaseLaws[accounts[index]
-                                    ['selectedAccountType']] ??
-                                [],
-                            accounts[index]['selectedCivilCaseLaw'], (value) {
-                          setState(() =>
-                              accounts[index]['selectedCivilCaseLaw'] = value);
-                        }),
-
-                      // Your Demands Dropdown
-                      if (accounts[index]['selectedAccountType'] != null)
-                        _buildDropdown(
-                            'Your Demands',
-                            demands[accounts[index]['selectedAccountType']] ??
-                                [],
-                            accounts[index]['selectedDemands'], (value) {
-                          setState(
-                              () => accounts[index]['selectedDemands'] = value);
-                        }),
-                    ],
-                  );
-                },
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Account ${index + 1}',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey.shade800,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Creditor\'s Name',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            TextFormField(
+                              controller: _creditorControllers[index],
+                              readOnly: !_isCreditorEditable[index],
+                              keyboardType: TextInputType.name,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.-]')),
+                              ],
+                              validator: (value) {
+                                if (_isCreditorEditable[index]) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter a creditor name';
+                                  }
+                                  if (value.contains(RegExp(r'[0-9]'))) {
+                                    return 'Name cannot contain numbers';
+                                  }
+                                }
+                                return null;
+                              },
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                color: _isCreditorEditable[index]
+                                    ? Colors.black87
+                                    : Colors.grey.shade600,
+                              ),
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: _isCreditorEditable[index]
+                                    ? Colors.white
+                                    : Colors.grey.shade100,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Account Number',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            TextFormField(
+                              controller: _accountNumberControllers[index],
+                              readOnly: !_isAccountNumberEditable[index],
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              validator: (value) {
+                                if (_isAccountNumberEditable[index] && (value == null || value.isEmpty)) {
+                                  return 'Please enter an account number';
+                                }
+                                return null;
+                              },
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                color: _isAccountNumberEditable[index]
+                                    ? Colors.black87
+                                    : Colors.grey.shade600,
+                              ),
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: _isAccountNumberEditable[index]
+                                    ? Colors.white
+                                    : Colors.grey.shade100,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Your Demand',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            DropdownButtonFormField<String>(
+                              value: _selectedDemands[index],
+                              hint: Text(
+                                'Select your demand',
+                                style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 14.sp,
+                                ),
+                              ),
+                              items: demandOptions.map((String demand) {
+                                return DropdownMenuItem(
+                                  value: demand,
+                                  child: Text(
+                                    demand,
+                                    style: TextStyle(fontSize: 12.sp),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedDemands[index] = value;
+                                });
+                              },
+                              decoration: InputDecoration(
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                              isExpanded: true,
+                            ),
+                          ],
+                        ),
+                      );
+                    } else {
+                      // Manual account
+                      final manualIndex = index - (widget.selectedIssues?.length ?? 0);
+                      final account = _manualAccounts[manualIndex];
+                      return Container(
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: Colors.grey.shade300),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.grey.withOpacity(0.1),
+                              spreadRadius: 1,
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Account ${index + 1}',
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ),
+                                if (_manualAccounts.length > 1 || (widget.selectedIssues?.isNotEmpty ?? false))
+                                  IconButton(
+                                    onPressed: () => _removeManualAccount(manualIndex),
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.red,
+                                      size: 20.r,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Creditor\'s Name',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            TextFormField(
+                              controller: account['creditorController'],
+                              keyboardType: TextInputType.name,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.-]')),
+                              ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a creditor name';
+                                }
+                                if (value.contains(RegExp(r'[0-9]'))) {
+                                  return 'Name cannot contain numbers';
+                                }
+                                return null;
+                              },
+                              decoration: InputDecoration(
+                                hintText: 'Enter Creditor\'s name',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Account Number',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            TextFormField(
+                              controller: account['accountNumberController'],
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter an account number';
+                                }
+                                return null;
+                              },
+                              decoration: InputDecoration(
+                                hintText: 'Enter account number',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Your Demand',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            DropdownButtonFormField<String>(
+                              value: account['selectedDemand'],
+                              hint: Text(
+                                'Select your demand',
+                                style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 14.sp,
+                                ),
+                              ),
+                              items: demandOptions.map((String demand) {
+                                return DropdownMenuItem(
+                                  value: demand,
+                                  child: Text(
+                                    demand,
+                                    style: TextStyle(fontSize: 12.sp),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  account['selectedDemand'] = value;
+                                });
+                              },
+                              decoration: InputDecoration(
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                              ),
+                              isExpanded: true,
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+                ),
               ),
-              SizedBox(height: 10.h),
-              ElevatedButton(
-                onPressed: _addAccount,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryButtonColor,
-                  minimumSize: Size(double.infinity, 50.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8.r),
+              SizedBox(height: 16.h),
+              
+              // Add Account Button - Always visible
+              Container(
+                width: double.infinity,
+                height: 40.h,
+                margin: EdgeInsets.only(bottom: 16.h),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.primaryButtonColor),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryButtonColor,
+                    // shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                  onPressed: _addManualAccount,
+                  child: Text(
+                    'Add New Account',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                child: Text('Add New Account',
-                    style: TextStyle(fontSize: 16.sp, color: Colors.white)),
               ),
-              SizedBox(height: 40.h),
+              
               ElevatedButton(
-                onPressed: _isLoading ? null : _generateLetter,
+                onPressed: (_isLoading || !_areAllDemandsSelected()) ? null : _generateLetter,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryButtonColor,
+                  disabledBackgroundColor: AppColors.primaryButtonColor.withOpacity(0.5),
                   minimumSize: Size(double.infinity, 50.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8.r),
@@ -579,70 +776,11 @@ class _DisputeDetailsScreenState extends State<DisputeDetailsScreen> {
                     : Text('Generate Now',
                         style: TextStyle(fontSize: 16.sp, color: Colors.white)),
               ),
+              SizedBox(height: 20.h),
             ],
           ),
         ),
       ),
     );
-  }
-
-  Widget _buildTextField(String label, TextEditingController controller) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(fontSize: 16.sp)),
-        SizedBox(height: 8.h),
-        SizedBox(
-          width: 1.sw,
-          height: 48.h,
-          child: TextField(
-            controller: controller,
-            decoration: _inputDecoration(),
-          ),
-        ),
-        SizedBox(height: 16.h),
-      ],
-    );
-  }
-
-  Widget _buildDropdown(String label, List<String> items, String? value,
-      Function(String?) onChanged) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(fontSize: 16.sp)),
-        SizedBox(height: 8.h),
-        SizedBox(
-          child: DropdownButtonFormField<String>(
-            value: value,
-            items: items.map((String item) {
-              return DropdownMenuItem(
-                value: item,
-                child: Text(item),
-              );
-            }).toList(),
-            onChanged: onChanged,
-            decoration: _inputDecoration(),
-          ),
-        ),
-        SizedBox(height: 16.h),
-      ],
-    );
-  }
-
-  InputDecoration _inputDecoration() {
-    return InputDecoration(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
-      contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
-    );
-  }
-
-  @override
-  void dispose() {
-    for (var account in accounts) {
-      account['creditorName']!.dispose();
-      account['accountNumber']!.dispose();
-    }
-    super.dispose();
   }
 }

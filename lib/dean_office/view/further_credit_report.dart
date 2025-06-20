@@ -6,7 +6,7 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/dean_office/view/write_dispute.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/ai_buddy/controller/chat_controller.dart';
-import 'package:swappin_numbers/common/custom_loading_indicator.dart';
+
 import 'dart:math' as math;
 import 'dart:developer';
 import 'dart:convert';
@@ -39,6 +39,9 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
 
   // Credit report data from API
   CreditReportResponse? _creditReportData;
+
+  // Add these new variables for issue selection
+  List<bool> _selectedIssues = [];
 
   @override
   void initState() {
@@ -236,13 +239,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
     } else {
       if (mounted) {
         setState(() {
-          issuesList = [
-            {
-              'creditor': 'N/A',
-              'accountNumber': '',
-              'issue': 'Upload a credit report to see potential issues.'
-            }
-          ];
+          issuesList = [];
           _isLoading = false;
           _isIssuesLoaded = true;
         });
@@ -281,6 +278,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
 
     setState(() {
       issuesList = bureauIssues;
+      _selectedIssues = List.filled(bureauIssues.length, false);
       _isIssuesLoaded = true;
       _isLoading = false;
     });
@@ -311,8 +309,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
     // Convert to the format expected by the UI
     return bureauIssues.map((issue) {
       return {
-        'personName': (issue.creditor ?? 'Unknown Creditor')
-            .toString(), // Use creditor as personName
+        'personName': (issue.creditor ?? 'Unknown Creditor').toString(),
         'creditor': (issue.creditor ?? 'Unknown Creditor').toString(),
         'accountNumber': (issue.accountNumber ?? 'N/A').toString(),
         'issue': (issue.issue ?? 'No specific details available').toString(),
@@ -685,6 +682,17 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                                               fontWeight: FontWeight.w500),
                                         ),
                                       ),
+                                    SizedBox(width: 8.w),
+                                    Checkbox(
+                                      value: index < _selectedIssues.length ? _selectedIssues[index] : false,
+                                      onChanged: (value) {
+                                        setState(() {
+                                          if (index < _selectedIssues.length) {
+                                            _selectedIssues[index] = value ?? false;
+                                          }
+                                        });
+                                      },
+                                    ),
                                   ],
                                 ),
                                 subtitle: Column(
@@ -756,16 +764,7 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                                       ),
                                   ],
                                 ),
-                                trailing: Icon(Icons.arrow_forward_ios,
-                                    size: 14.sp, color: Colors.grey.shade500),
-                                onTap: () {
-                                  log("Tapped on issue: ${issue['issue']}");
-                                  // Navigate to dispute screen with pre-filled data
-                                  Navigator.of(context).push(MaterialPageRoute(
-                                    builder: (context) =>
-                                        DisputeDetailsScreen(),
-                                  ));
-                                },
+
                               ),
                             );
                           })
@@ -799,13 +798,27 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
                               fontSize: 14.sp,
                               color: Colors.white,
                               fontWeight: FontWeight.w600)),
-                      onPressed: () {
+                      onPressed: !_selectedIssues.any((isSelected) => isSelected) ? null : () {
+                        // Get selected issues
+                        List<Map<String, String>> selectedIssues = [];
+                        for (int i = 0; i < _selectedIssues.length && i < issuesList.length; i++) {
+                          if (_selectedIssues[i]) {
+                            selectedIssues.add(issuesList[i]);
+                          }
+                        }
+                        
+                        if (selectedIssues.isEmpty) {
+                          Get.snackbar("Error", "Please select at least one issue to dispute");
+                          return;
+                        }
+                        
                         Navigator.of(context).push(MaterialPageRoute(
-                          builder: (context) => DisputeDetailsScreen(),
+                          builder: (context) => DisputeDetailsScreen(selectedIssues: selectedIssues),
                         ));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryButtonColor,
+                        disabledBackgroundColor: AppColors.primaryButtonColor.withOpacity(0.5),
                         padding: EdgeInsets.symmetric(
                             horizontal: 25.w, vertical: 12.h),
                         shape: RoundedRectangleBorder(

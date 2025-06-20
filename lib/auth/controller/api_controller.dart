@@ -179,4 +179,70 @@ class APIController extends GetxController {
       log('Error clearing credit report from SharedPreferences: $e');
     }
   }
+
+  // Generate dispute letter using the new API
+  Future<String?> generateDisputeLetter({
+    required List<Map<String, dynamic>> issues,
+    required Map<String, dynamic> user,
+  }) async {
+    try {
+      // Get authentication token
+      final token = await _getAuthToken();
+
+      if (token == null || token.isEmpty) {
+        Get.snackbar('Error', 'Authentication required. Please login again.');
+        return null;
+      }
+
+      // Prepare request data
+      final requestData = {
+        'issues': issues,
+        'user': user,
+      };
+
+      // Prepare headers
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      };
+
+      // Build the URL
+      final url = Uri.parse('$baseUrl/generate-dispute-letter');
+
+      log('API Request: POST ${url.toString()}');
+      log('Request Data: ${jsonEncode(requestData)}');
+
+      // Make the API call
+      final response = await http.post(
+        url,
+        headers: headers,
+        body: jsonEncode(requestData),
+      );
+
+      log('API Response: ${response.statusCode} ${response.reasonPhrase}');
+      log('Response Body: ${response.body}');
+
+      if (response.statusCode == 201) {
+        log('Dispute letter generated successfully');
+        final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+        return responseData['response'] as String?;
+      } else {
+        log('Failed to generate dispute letter: ${response.statusCode}');
+        _handleHttpError(response.statusCode, response.body);
+        return null;
+      }
+    } catch (e) {
+      log('Error in generateDisputeLetter: $e');
+
+      if (e.toString().contains('timeout')) {
+        Get.snackbar('Error', 'Request timeout. Please try again.');
+      } else if (e.toString().contains('SocketException')) {
+        Get.snackbar('Error', 'Network error. Please check your connection.');
+      } else {
+        Get.snackbar('Error', 'An unexpected error occurred');
+      }
+
+      return null;
+    }
+  }
 }

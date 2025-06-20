@@ -11,6 +11,7 @@ import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/dean_office/view/send_dispute.dart';
 import 'package:swappin_numbers/dean_office/view/upload_doc.dart';
 import '../../ai_buddy/controller/chat_controller.dart';
+import '../../auth/controller/api_controller.dart';
 import '../../constants/colors.dart';
 
 class CreditDisputeLetterScreen extends StatefulWidget {
@@ -31,6 +32,8 @@ class CreditDisputeLetterScreen extends StatefulWidget {
   final String demand;
   final bool hasAccountData;
   final List<Map<String, dynamic>> accounts;
+  final List<Map<String, dynamic>>? selectedIssuesForAPI;
+  final Map<String, dynamic>? userData;
   const CreditDisputeLetterScreen({super.key, 
     required this.letter, // Required as a parameter
     required this.name,
@@ -49,6 +52,8 @@ class CreditDisputeLetterScreen extends StatefulWidget {
     required this.demand,
     required this.accounts,
     required this.hasAccountData,
+    this.selectedIssuesForAPI,
+    this.userData,
   });
 
   @override
@@ -60,6 +65,7 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
   TextEditingController _letterController = TextEditingController();
   bool _isLoading = false;
   final chatController = Get.put(ChatController());
+  final apiController = Get.put(APIController());
 
   @override
   void initState() {
@@ -79,25 +85,42 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
     });
 
     try {
-      String regeneratedLetter = await chatController.sendMessageGPT(
-        hasAccountData: widget.hasAccountData,
-        name: widget.name,
-        accountNumber: widget.accountNumber,
-        creditReport: widget.natureOfDispute,
-        emailAddress: widget.emailAddress,
-        date: DateTime.now().toString(),
-        zipCode: widget.zipCode,
-        address: widget.address,
-        accounts: widget.accounts,
-      );
-
-      // String regeneratedLetter =await chatController.extractDetailsWithGPT(widget.natureOfDispute);
-
-      setState(() {
-        _letterController.text = regeneratedLetter;
-      });
+      String? regeneratedLetter;
+      
+      // Use new API if selectedIssuesForAPI and userData are available
+      if (widget.selectedIssuesForAPI != null && widget.userData != null) {
+        regeneratedLetter = await apiController.generateDisputeLetter(
+          issues: widget.selectedIssuesForAPI!,
+          user: widget.userData!,
+        );
+        
+        if (regeneratedLetter != null) {
+          setState(() {
+            _letterController.text = regeneratedLetter!;
+          });
+        } else {
+          Get.snackbar("Error", "Failed to regenerate letter");
+        }
+      } else {
+        // Fallback to original method
+        final originalLetter = await chatController.sendMessageGPT(
+          hasAccountData: widget.hasAccountData,
+          name: widget.name,
+          accountNumber: widget.accountNumber,
+          creditReport: widget.natureOfDispute,
+          emailAddress: widget.emailAddress,
+          date: DateTime.now().toString(),
+          zipCode: widget.zipCode,
+          address: widget.address,
+          accounts: widget.accounts,
+        );
+        
+        setState(() {
+          _letterController.text = originalLetter;
+        });
+      }
     } catch (error) {
-      // Handle error, e.g., show a Snackbar with the error message
+      Get.snackbar("Error", "Failed to regenerate letter: $error");
     } finally {
       setState(() {
         _isLoading = false;
