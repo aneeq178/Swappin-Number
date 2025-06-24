@@ -9,7 +9,7 @@ import '../../dean_office/model/credit_report_model.dart';
 class APIController extends GetxController {
   static const String baseUrl = 'https://api-xmoaqn3sna-uc.a.run.app';
 
-  Future<String?> _getAuthToken() async {
+  Future<String?> getAuthToken() async {
     try {
       // Try to get token from Firebase Auth current user first
       final user = FirebaseAuth.instance.currentUser;
@@ -29,7 +29,7 @@ class APIController extends GetxController {
   Future<CreditReportResponse?> getReportIssues(String text) async {
     try {
       // Get authentication token
-      final token = await _getAuthToken();
+      final token = await getAuthToken();
 
       if (token == null || token.isEmpty) {
         Get.snackbar('Error', 'Authentication required. Please login again.');
@@ -182,22 +182,26 @@ class APIController extends GetxController {
 
   // Generate dispute letter using the new API
   Future<String?> generateDisputeLetter({
-    required List<Map<String, dynamic>> issues,
+    required List<Map<String, dynamic>> accounts,
     required Map<String, dynamic> user,
+    int round = 1,
+    bool isFinal = false,
   }) async {
     try {
       // Get authentication token
-      final token = await _getAuthToken();
+      final token = await getAuthToken();
 
       if (token == null || token.isEmpty) {
         Get.snackbar('Error', 'Authentication required. Please login again.');
         return null;
       }
 
-      // Prepare request data
+      // Prepare request data matching the expected format
       final requestData = {
-        'issues': issues,
+        'accounts': accounts,
         'user': user,
+        'round': round,
+        'final': isFinal,
       };
 
       // Prepare headers
@@ -207,7 +211,7 @@ class APIController extends GetxController {
       };
 
       // Build the URL
-      final url = Uri.parse('$baseUrl/generate-dispute-letter');
+      final url = Uri.parse('$baseUrl/generate-credit-report');
 
       log('API Request: POST ${url.toString()}');
       log('Request Data: ${jsonEncode(requestData)}');

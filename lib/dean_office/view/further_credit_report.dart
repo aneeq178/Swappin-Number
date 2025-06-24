@@ -68,12 +68,37 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
   // Load credit report JSON from SharedPreferences and parse it
   Future<void> _loadCreditReportFromSharedPrefs() async {
     try {
+      // Get the actual JSON response from SharedPreferences (not rawTextList)
       final jsonString = await APIController.getCreditReportFromSharedPrefs();
       if (jsonString != null && jsonString.isNotEmpty) {
-        log('Retrieved credit report JSON from SharedPreferences');
+        log('Retrieved credit report JSON from SharedPreferences (length: ${jsonString.length})');
+        
+        // Debug: Print first 500 characters of the JSON to see its structure
+        String preview = jsonString.length > 500 ? jsonString.substring(0, 500) : jsonString;
+        log('JSON Preview: $preview');
 
         // Parse the JSON
         final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
+        log('JSON keys: ${jsonData.keys.toList()}');
+        
+        // Check if the expected structure exists
+        if (jsonData.containsKey('result')) {
+          log('Found result key in JSON');
+          final result = jsonData['result'] as Map<String, dynamic>?;
+          if (result != null) {
+            log('Result keys: ${result.keys.toList()}');
+            if (result.containsKey('issues')) {
+              final issues = result['issues'] as Map<String, dynamic>?;
+              if (issues != null) {
+                log('Issues keys: ${issues.keys.toList()}');
+                log('TransUnion issues type: ${issues['transunionIssues'].runtimeType}');
+                log('Experian issues type: ${issues['experianIssues'].runtimeType}');
+                log('Equifax issues type: ${issues['equifaxIssues'].runtimeType}');
+              }
+            }
+          }
+        }
+        
         _creditReportData = CreditReportResponse.fromJson(jsonData);
 
         // Print scores from the JSON model
@@ -91,6 +116,8 @@ class _FurtherCreditReportState extends State<FurtherCreditReport>
       }
     } catch (e) {
       log('Error loading credit report from SharedPreferences: $e');
+      log('Error type: ${e.runtimeType}');
+      log('Stack trace: ${StackTrace.current}');
     }
   }
 

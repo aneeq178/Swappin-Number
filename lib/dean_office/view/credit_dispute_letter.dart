@@ -34,6 +34,8 @@ class CreditDisputeLetterScreen extends StatefulWidget {
   final List<Map<String, dynamic>> accounts;
   final List<Map<String, dynamic>>? selectedIssuesForAPI;
   final Map<String, dynamic>? userData;
+  final int round;
+  final bool isFinal;
   const CreditDisputeLetterScreen({super.key, 
     required this.letter, // Required as a parameter
     required this.name,
@@ -54,6 +56,9 @@ class CreditDisputeLetterScreen extends StatefulWidget {
     required this.hasAccountData,
     this.selectedIssuesForAPI,
     this.userData,
+    required this.round,
+    required this.isFinal,
+    
   });
 
   @override
@@ -90,8 +95,10 @@ class _CreditDisputeLetterScreenState extends State<CreditDisputeLetterScreen> {
       // Use new API if selectedIssuesForAPI and userData are available
       if (widget.selectedIssuesForAPI != null && widget.userData != null) {
         regeneratedLetter = await apiController.generateDisputeLetter(
-          issues: widget.selectedIssuesForAPI!,
+          accounts: widget.accounts,
           user: widget.userData!,
+          round: widget.round,
+          isFinal: widget.isFinal,
         );
         
         if (regeneratedLetter != null) {
