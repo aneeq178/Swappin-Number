@@ -9,6 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/model/User_model.dart'; // Assuming UserModel is here
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
+import 'package:swappin_numbers/common/user_activity_service.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'dart:convert';
 
@@ -69,6 +70,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       if (!mounted) return;
       final users = querySnapshot.docs.map((doc) => UserModel.fromMap(doc.data())).toList();
 
+      _users = users;
       _totalUsers = users.length;
       _totalMonthly = users.where((u) => u.isSubscribed && !u.isSubscribedWithCourses).length;
       _totalAnnual = users.where((u) => u.isSubscribedWithCourses).length;
@@ -84,38 +86,44 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         _notSubscribedPercentage = 0;
       }
       
-      // Initialize with all expected keys to ensure chart renders them
-      Map<String, int> weeklyActive = {
-        '07/09': 0, '07/10': 0, '07/11': 0, '07/12': 0, '07/13': 0, '07/14': 0, '07/15': 0,
-      };
-      List<String> dateKeys = weeklyActive.keys.toList();
-
-      // Example: Distribute user counts based on a hash for consistent placeholder data
-      // Replace with actual logic based on user activity timestamps or signup dates
-      for (var user in users) {
-        int dayIndex = user.id.hashCode % dateKeys.length;
-        String dateKey = dateKeys[dayIndex];
-        weeklyActive[dateKey] = (weeklyActive[dateKey] ?? 0) + 1;
-      }
-      _activeUsersWeekly = weeklyActive;
+      // Get real active users data based on selected time filter
+      int days = _getDaysFromFilter(_selectedTimeFilter);
+      _activeUsersWeekly = await UserActivityService.getActiveUsersForTimeRange(days);
+      
+      // Clean up inactive users
+      await UserActivityService.cleanupInactiveUsers();
+      
       if (!mounted) return;
 
-      // --- End Calculate Stats ---
-
       setState(() {
-        _users = users;
         _isLoading = false;
       });
     } catch (e) {
+      log('Error fetching users and stats: $e');
       if (!mounted) return;
       setState(() {
-        _error = "Failed to load users: ${e.toString()}";
+        _error = e.toString();
         _isLoading = false;
       });
-      // Consider logging the error: log(e.toString());
     }
   }
-
+  
+  int _getDaysFromFilter(String filter) {
+    switch (filter) {
+      case '1 week':
+        return 7;
+      case '30 days':
+        return 30;
+      case '60 days':
+        return 60;
+      case '90 days':
+        return 90;
+      case '120 days':
+        return 120;
+      default:
+        return 7;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

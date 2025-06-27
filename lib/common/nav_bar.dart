@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/ai_buddy/view/welcome_chat.dart';
 import 'package:swappin_numbers/common/app_data.dart';
+import 'package:swappin_numbers/common/user_activity_service.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/auditorium/auditorium_home.dart';
 import 'package:swappin_numbers/dean_office/dean_no_activity_screen.dart';
@@ -155,6 +156,18 @@ class _CustomNavBarState extends State<CustomNavBar> {
           // If selecting Dean Office tab, refresh data first
           if (index == 1 && _page != 1) {
             await _refreshAppData();
+          }
+          
+          // If navigating to home screen (Auditorium), mark user as active
+          if (index == 0) {
+            try {
+              // Get the lazy-loaded service (this will initialize it if not already done)
+              final userActivityService = Get.find<UserActivityService>();
+              await userActivityService.setUserActive();
+            } catch (e) {
+              // Service might not be available yet, which is okay
+              print('UserActivityService not available: $e');
+            }
           }
           
           setState(() {

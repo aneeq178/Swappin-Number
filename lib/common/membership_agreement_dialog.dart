@@ -63,20 +63,28 @@ class _MembershipAgreementDialogState extends State<MembershipAgreementDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
       child: Container(
         width: 0.9.sw,
-        height: 0.9.sh,
+        constraints: BoxConstraints(
+          maxHeight: 0.9.sh,
+          minHeight: 0.6.sh,
+        ),
         padding: EdgeInsets.all(20.w),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             // Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  "Membership Agreement",
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryButtonColor,
+                Expanded(
+                  child: Text(
+                    "Membership Agreement",
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryButtonColor,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 if (!_showSignature)
@@ -248,58 +256,61 @@ class _MembershipAgreementDialogState extends State<MembershipAgreementDialog> {
                 ),
               ),
               
-              // Name Input and Agreement Checkbox
-              Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Client Information",
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
+              // Name Input and Agreement Checkbox - Shrink to fit
+              Flexible(
+                child: Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Client Information",
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 12.h),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: "Full Legal Name",
-                        hintText: "Enter your full legal name",
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8.r),
+                      SizedBox(height: 12.h),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: "Full Legal Name",
+                          hintText: "Enter your full legal name",
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          prefixIcon: const Icon(Icons.person),
                         ),
-                        prefixIcon: const Icon(Icons.person),
                       ),
-                    ),
-                    SizedBox(height: 16.h),
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: _agreed,
-                          onChanged: (value) {
-                            setState(() {
-                              _agreed = value ?? false;
-                            });
-                          },
-                          fillColor: WidgetStateProperty.all(
-                            _agreed ? AppColors.primaryButtonColor : null,
+                      SizedBox(height: 16.h),
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _agreed,
+                            onChanged: (value) {
+                              setState(() {
+                                _agreed = value ?? false;
+                              });
+                            },
+                            fillColor: WidgetStateProperty.all(
+                              _agreed ? AppColors.primaryButtonColor : null,
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            "I have read and agree to the terms of this Membership Agreement",
-                            style: TextStyle(fontSize: 13.sp),
+                          Expanded(
+                            child: Text(
+                              "I have read and agree to the terms of this Membership Agreement",
+                              style: TextStyle(fontSize: 13.sp),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               

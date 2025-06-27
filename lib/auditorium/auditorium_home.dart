@@ -46,30 +46,42 @@ class _AuditoriumState extends State<Auditorium> {
   @override
   void initState() {
     super.initState();
-    _auth.authStateChanges().listen((user) {
-      if (user != null) {
-        profileController.getSubscriptionStatus();
+    
+    try {
+      _auth.authStateChanges().listen((user) {
+        if (user != null) {
+          profileController.getSubscriptionStatus();
 
-        if (profileController.userModel.value == null) {
-          profileController.fetchUser();
+          if (profileController.userModel.value == null) {
+            profileController.fetchUser();
+          }
+
+          currentUser = postsContoller.fetchCurrentUser(user.uid);
+          userId = user.uid;
+        } else {
+          postsContoller.currentUser.value = null;
         }
-
-        currentUser = postsContoller.fetchCurrentUser(user.uid);
-        userId = user.uid;
-      } else {
-        postsContoller.currentUser.value = null;
-      }
-    });
-    auditoriumController.getBooksStream().listen((books) {
-      setState(() {
-        filteredBooks = books;
       });
-    });
-    auditoriumController.getCourses().listen((courses) {
-      setState(() {
-        filteredCourses = courses;
+      
+      auditoriumController.getBooksStream().listen((books) {
+        if (mounted) {
+          setState(() {
+            filteredBooks = books;
+          });
+        }
       });
-    });
+      
+      auditoriumController.getCourses().listen((courses) {
+        if (mounted) {
+          setState(() {
+            filteredCourses = courses;
+          });
+        }
+      });
+    } catch (e) {
+      log('Error initializing Auditorium: $e');
+      // Continue with app initialization even if there are errors
+    }
   }
 
   void updateSearchQuery(String query) {

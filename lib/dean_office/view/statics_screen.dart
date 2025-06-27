@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_echarts/flutter_echarts.dart';
 import 'package:swappin_numbers/constants/colors.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:swappin_numbers/common/user_activity_service.dart';
+import 'dart:convert';
 
 import '../../onboarding_screens/on_boarding.dart';
 
@@ -17,6 +20,35 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
+  Map<String, int> _activeUsersData = {};
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadActiveUsersData();
+  }
+
+  Future<void> _loadActiveUsersData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Get active users data for the past 7 days
+      final activeUsersData = await UserActivityService.getActiveUsersForTimeRange(7);
+      setState(() {
+        _activeUsersData = activeUsersData;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading active users data: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
   void _logout() async {
     try {
       await FirebaseAuth.instance.signOut();
@@ -41,6 +73,10 @@ class _StatsScreenState extends State<StatsScreen> {
         title: const Text('Statics', style: TextStyle(color: Colors.black)),
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.black),
+            onPressed: _loadActiveUsersData,
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_none, color: Colors.black),
             onPressed: () {},
@@ -142,9 +178,58 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildBarChartCard() {
+    if (_isLoading) {
+      return Card(
+        color: Colors.white,
+        elevation: 5,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+        child: Container(
+          height: 300.h,
+          child: const Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+
+    List<String> xAxisData = _activeUsersData.keys.toList();
+    List<num> seriesData = xAxisData.map((key) => _activeUsersData[key] ?? 0).toList();
+
+    // If no data, show placeholder
+    if (xAxisData.isEmpty) {
+      xAxisData = ['No Data'];
+      seriesData = [0];
+    }
+
+    String echartOption = '''
+    {
+      "grid": {
+        "left": "3%",
+        "right": "4%",
+        "bottom": "3%",
+        "containLabel": true
+      },
+      "xAxis": {
+        "type": "category",
+        "data": ${jsonEncode(xAxisData)},
+        "axisTick": {
+          "alignWithLabel": true
+        }
+      },
+      "yAxis": {
+        "type": "value"
+      },
+      "series": [{
+        "data": ${jsonEncode(seriesData)},
+        "type": "bar",
+        "itemStyle": {
+          "color": "#425D9F"
+        }
+      }]
+    }
+    ''';
+
     return Card(
-      elevation: 5,
       color: Colors.white,
+      elevation: 5,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: Padding(
         padding: EdgeInsets.all(16.w),
@@ -162,24 +247,7 @@ class _StatsScreenState extends State<StatsScreen> {
               width: 1.sw,
               padding: EdgeInsets.all(10.r),
               child: Echarts(
-                option: '''
-                {
-                  xAxis: {
-                    type: 'category',
-                    data: ['07/09', '07/11', '07/12', '07/13', '07/14', '07/15']
-                  },
-                  yAxis: {
-                    type: 'value'
-                  },
-                  series: [{
-                    data: [120, 230, 180, 450, 200, 300, 250],
-                    type: 'bar',
-                    itemStyle: {
-                      color: '#425D9F'
-                    }
-                  }]
-                }
-                ''',
+                option: echartOption,
               ),
             ),
           ],

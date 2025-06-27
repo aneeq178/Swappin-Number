@@ -9,6 +9,7 @@ import 'package:swappin_numbers/auditorium/controller/auditorium_controller.dart
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/auth/view/auth_page.dart';
 import 'package:swappin_numbers/common/app_data.dart';
+import 'package:swappin_numbers/common/user_activity_service.dart';
 import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dart';
 import 'package:swappin_numbers/frat_houuse/controller/moderation_controller.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
@@ -21,6 +22,8 @@ import 'package:swappin_numbers/admin/edit_book_screen.dart';
 import 'package:swappin_numbers/admin/edit_course_screen.dart';
 import 'package:swappin_numbers/admin/admin_disputes_screen.dart';
 import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 import 'ai_buddy/controller/chat_controller.dart';
 import 'dean_office/controller/ocr_controller.dart';
@@ -75,12 +78,62 @@ Future<void> _configureFirebaseAuth() async {
   }
 }
 
+// Configure WebView to prevent cache directory issues
+Future<void> _configureWebView() async {
+  try {
+    if (Platform.isAndroid) {
+      // Try multiple cache directory approaches
+      final List<Future<Directory>> directoryFutures = [
+        getApplicationDocumentsDirectory(),
+        getTemporaryDirectory(),
+        getApplicationSupportDirectory(),
+      ];
+      
+      for (final dirFuture in directoryFutures) {
+        try {
+          final Directory appDir = await dirFuture;
+          final Directory webViewCacheDir = Directory('${appDir.path}/cache/WebView');
+          
+          // Ensure the WebView cache directory exists
+          if (!await webViewCacheDir.exists()) {
+            await webViewCacheDir.create(recursive: true);
+            log('Created WebView cache directory: ${webViewCacheDir.path}');
+          }
+          
+          // If we successfully created one, break
+          break;
+        } catch (e) {
+          log('Failed to create WebView cache in directory: $e');
+          continue; // Try next directory
+        }
+      }
+      
+      // Alternative approach: Try to create the cache directory in the specific location
+      try {
+        final Directory specificCacheDir = Directory('/data/data/com.swappin.numbers/cache/WebView');
+        if (!await specificCacheDir.exists()) {
+          await specificCacheDir.create(recursive: true);
+          log('Created specific WebView cache directory: ${specificCacheDir.path}');
+        }
+      } catch (e) {
+        log('Could not create specific cache directory: $e');
+      }
+    }
+  } catch (e) {
+    log('Error configuring WebView: $e');
+    // Continue without WebView configuration if it fails
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   
   // Configure Firebase Auth settings
   await _configureFirebaseAuth();
+  
+  // Configure WebView to prevent cache directory issues
+  await _configureWebView();
   
   Get.put(PostsContoller());
   Get.put(AuditoriumController());
@@ -90,6 +143,7 @@ void main() async {
   Get.put(ModerationController());
   Get.put(OCRController());
   Get.put(ChatController());
+  Get.put(UserActivityService());
 
   await AppData.shared.loadFromSharedPreferences();
   runApp(const MyApp());
