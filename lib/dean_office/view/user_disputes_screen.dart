@@ -381,7 +381,7 @@ class DisputeCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                if (dispute.pdfUrl != null)
+                if (dispute.pdfUrls.isNotEmpty)
                   Container(
                     // width: 120.w,
                     height: 40.h,
@@ -397,11 +397,7 @@ class DisputeCard extends StatelessWidget {
                       ),
                       // Change color if last page
                       onPressed: () {
-                        // Get.to(() => PDFViewerScreen( // Previous navigation
-                        //       pdfUrl: dispute.pdfUrl!,
-                        //       title: dispute.title,
-                        //     ));
-                        Get.to(() => DisputeDetailScreen(dispute: dispute)); // New navigation
+                        Get.to(() => DisputeDetailScreen(dispute: dispute));
                       },
                       child: Row(
                         children: [

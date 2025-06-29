@@ -143,7 +143,7 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
         TaskSnapshot thumbnailSnapshot = await thumbnailUploadTask;
         String uploadedThumbnailUrl = await thumbnailSnapshot.ref.getDownloadURL();
         
-        updatedData['thumbnailUrl'] = uploadedThumbnailUrl;
+        updatedData['thumbnailURL'] = uploadedThumbnailUrl;
       }
 
       // Process course files
@@ -255,7 +255,7 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(8.r),
               child: Image.network(
-                course.thumbnailUrl,
+                course.thumbnailURL,
                 height: 150.h,
                 width: double.infinity,
                 fit: BoxFit.cover,

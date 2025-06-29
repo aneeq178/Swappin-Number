@@ -313,7 +313,7 @@ class _AdminContentManagementScreenState
                       return Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6.w),
                         child: _buildListItem(
-                          imageUrl: course.thumbnailUrl,
+                          imageUrl: course.thumbnailURL,
                           title: course.title,
                           priceText: 'N/A',
                           author:null,

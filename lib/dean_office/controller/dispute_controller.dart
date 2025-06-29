@@ -88,7 +88,7 @@ class DisputeController extends GetxController {
 
   // Create a new dispute
   Future<bool> createDispute(String title, String description, String letterContent, {
-    File? uploadedPdfFile,
+    List<File>? uploadedPdfFiles,
     String? bureauAddress,
   }) async {
     if (currentUserId == null) return false;
@@ -100,16 +100,20 @@ class DisputeController extends GetxController {
       final userDoc = await _firestore.collection('users').doc(currentUserId).get();
       final userData = userDoc.data() as Map<String, dynamic>? ?? {};
       
-      String? pdfUrl;
+      List<String> pdfUrls = [];
       
-      // Use uploaded PDF file if provided, otherwise generate one
-      if (uploadedPdfFile != null) {
-        // Upload provided PDF to Firebase Storage
-        final pdfFilename = 'disputes/${currentUserId}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-        final storageRef = _storage.ref().child(pdfFilename);
-        final uploadTask = storageRef.putFile(uploadedPdfFile);
-        final snapshot = await uploadTask;
-        pdfUrl = await snapshot.ref.getDownloadURL();
+      // Use uploaded PDF files if provided, otherwise generate one
+      if (uploadedPdfFiles != null && uploadedPdfFiles.isNotEmpty) {
+        // Upload provided PDF files to Firebase Storage
+        for (int i = 0; i < uploadedPdfFiles.length; i++) {
+          final pdfFile = uploadedPdfFiles[i];
+          final pdfFilename = 'disputes/${currentUserId}_${DateTime.now().millisecondsSinceEpoch}_$i.pdf';
+          final storageRef = _storage.ref().child(pdfFilename);
+          final uploadTask = storageRef.putFile(pdfFile);
+          final snapshot = await uploadTask;
+          final pdfUrl = await snapshot.ref.getDownloadURL();
+          pdfUrls.add(pdfUrl);
+        }
       } else {
         // Generate PDF file as fallback
         final pdfFile = await _generatePdf(letterContent);
@@ -119,7 +123,8 @@ class DisputeController extends GetxController {
         final storageRef = _storage.ref().child(pdfFilename);
         final uploadTask = storageRef.putFile(pdfFile);
         final snapshot = await uploadTask;
-        pdfUrl = await snapshot.ref.getDownloadURL();
+        final pdfUrl = await snapshot.ref.getDownloadURL();
+        pdfUrls.add(pdfUrl);
       }
 
       // Create new dispute document
@@ -133,7 +138,7 @@ class DisputeController extends GetxController {
         description: description,
         letterContent: letterContent,
         createdAt: Timestamp.now(),
-        pdfUrl: pdfUrl,
+        pdfUrls: pdfUrls,
         bureauAddress: bureauAddress,
       );
       
@@ -232,7 +237,7 @@ class DisputeController extends GetxController {
 
   // Send dispute to PostGrid API
   Future<PostGridResult> _sendToPostGrid(DisputeModel dispute) async {
-    log('Sending dispute to PostGrid: ${dispute.pdfUrl}');
+    log('Sending dispute to PostGrid: ${dispute.pdfUrls.join(', ')}');
     try {
       // PostGrid API endpoint and headers
       final url = Uri.parse('https://api.postgrid.com/print-mail/v1/letters');
@@ -336,7 +341,7 @@ class DisputeController extends GetxController {
       // Generate a standardized PDF with exact 8.5x11 dimensions regardless of input
       File standardizedPdf;
       
-      if (dispute.pdfUrl == null) {
+      if (dispute.pdfUrls.isEmpty) {
         // Create PDF from letter content
         standardizedPdf = await _generateStandardizedPdf(
           content: dispute.letterContent,
@@ -344,8 +349,9 @@ class DisputeController extends GetxController {
           description: dispute.description,
         );
       } else {
-        // Download the existing PDF and reformat it to standard dimensions
-        final http.Response response = await http.get(Uri.parse(dispute.pdfUrl!));
+        // Use the first PDF from the list (PostGrid typically handles one PDF per letter)
+        final firstPdfUrl = dispute.pdfUrls.first;
+        final http.Response response = await http.get(Uri.parse(firstPdfUrl));
         final tempDir = await getTemporaryDirectory();
         final tempFile = File('${tempDir.path}/temp_dispute_${dispute.id}.pdf');
         await tempFile.writeAsBytes(response.bodyBytes);

@@ -601,29 +601,45 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   
                   SizedBox(height: 24.h),
                   
-                  // PDF view button
-                  if (widget.dispute.pdfUrl != null) ...[
-                    Center(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          // Launch PDF viewer
-                          Get.to(() => PDFViewerScreen(
-                            pdfUrl: widget.dispute.pdfUrl!,
-                            title: widget.dispute.title,
-                          ));
-                        },
-                        icon: const Icon(Icons.picture_as_pdf),
-                        label: const Text('View PDF Document'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryButtonColor,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16.w,
-                            vertical: 10.h,
-                          ),
-                        ),
+                  // PDF view buttons
+                  if (widget.dispute.pdfUrls.isNotEmpty) ...[
+                    Text(
+                      'Attached Documents',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+                    SizedBox(height: 8.h),
+                    ...widget.dispute.pdfUrls.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final pdfUrl = entry.value;
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 8.h),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              // Launch PDF viewer
+                              Get.to(() => PDFViewerScreen(
+                                pdfUrl: pdfUrl,
+                                title: '${widget.dispute.title} - Document ${index + 1}',
+                              ));
+                            },
+                            icon: const Icon(Icons.picture_as_pdf),
+                            label: Text('View PDF Document ${index + 1}'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryButtonColor,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16.w,
+                                vertical: 10.h,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                     SizedBox(height: 24.h),
                   ],
                   

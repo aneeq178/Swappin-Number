@@ -125,7 +125,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
           'title': titleController.text,
           'description': descriptionController.text,
           'files': uploadedFiles,
-          'thumbnailUrl': uploadedThumbnailUrl,
+          'thumbnailURL': uploadedThumbnailUrl,
           'isPurchased': false,
         });
 

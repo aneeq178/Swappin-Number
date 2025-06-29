@@ -27,7 +27,7 @@ class CourseModel {
   final String title;
   final String description;
   final List<CourseFile> files;
-  final String thumbnailUrl;
+  final String thumbnailURL;
   final bool isPurchased;
 
   CourseModel({
@@ -35,7 +35,7 @@ class CourseModel {
     required this.title,
     required this.description,
     required this.files,
-    required this.thumbnailUrl,
+    required this.thumbnailURL,
     required this.isPurchased,
   });
 
@@ -47,7 +47,7 @@ class CourseModel {
       files: (data['files'] as List<dynamic>? ?? [])
           .map((file) => CourseFile.fromMap(file as Map<String, dynamic>))
           .toList(),
-      thumbnailUrl: data['thumbnailUrl'] ?? '',
+      thumbnailURL: data['thumbnailURL'] ?? '',
       isPurchased: data['isPurchased'] ?? false,
     );
   }
@@ -57,7 +57,7 @@ class CourseModel {
       'title': title,
       'description': description,
       'files': files.map((file) => file.toMap()).toList(),
-      'thumbnailUrl': thumbnailUrl,
+      'thumbnailURL': thumbnailURL,
       'isPurchased': isPurchased,
     };
   }
