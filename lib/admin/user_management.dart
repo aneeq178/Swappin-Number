@@ -15,6 +15,7 @@ import 'dart:convert';
 
 import '../onboarding_screens/on_boarding.dart';
 import 'admin_content_management_screen.dart'; // For jsonEncode in Echarts
+import 'view_all_users_screen.dart'; // Import the new screen
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -176,6 +177,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 Get.to(() => const AdminContentManagementScreen());
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.people),
+              title: const Text('View All Users'),
+              onTap: () {
+                Navigator.pop(context); // Close the drawer
+                Get.to(() => const ViewAllUsersScreen());
+              },
+            ),
             const Spacer(),
             ListTile(
               leading: const Icon(Icons.logout),
@@ -215,8 +224,17 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         ),
         elevation: 0,
         backgroundColor: Colors.white, // Changed from transparent to white
-       
-      
+        actions: [
+          TextButton(
+            onPressed: () {
+              Get.to(() => const ViewAllUsersScreen());
+            },
+            child: Text(
+              'View All Users',
+              style: TextStyle(color: Colors.black),
+            ),
+          ),
+        ],
       );
   }
 
@@ -475,7 +493,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () {
-                  // TODO: Navigate to a screen with all subscribed users
+                  Get.to(() => const ViewAllUsersScreen());
                 },
                 child: const Text('View All'),
               ),
