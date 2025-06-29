@@ -73,9 +73,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
       _users = users;
       _totalUsers = users.length;
-      _totalMonthly = users.where((u) => u.isSubscribed && !u.isSubscribedWithCourses).length;
-      _totalAnnual = users.where((u) => u.isSubscribedWithCourses).length;
-      _totalNotSubscribed = users.where((u) => !u.isSubscribed && !u.isSubscribedWithCourses).length;
+      _totalMonthly = users.where((u) => u.subscriptionType == 'months').length;
+      _totalAnnual = users.where((u) => u.subscriptionType == 'years').length;
+      _totalNotSubscribed = users.where((u) => u.subscriptionType.isEmpty || u.subscriptionType == '').length;
 
       if (_totalUsers > 0) {
         _monthlyPercentage = (_totalMonthly / _totalUsers) * 100;
@@ -460,8 +460,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Widget _buildSubscribedUsersSection() {
-    final monthlyUsers = _users.where((u) => u.isSubscribed && !u.isSubscribedWithCourses).toList();
-    final annualUsers = _users.where((u) => u.isSubscribedWithCourses).toList();
+    final monthlyUsers = _users.where((u) => u.subscriptionType == 'months').toList();
+    final annualUsers = _users.where((u) => u.subscriptionType == 'years').toList();
     final allSubscribed = [...monthlyUsers, ...annualUsers];
 
     if (allSubscribed.isEmpty) {
@@ -481,7 +481,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             itemCount: allSubscribed.length > 3 ? 3 : allSubscribed.length,
             itemBuilder: (context, index) {
               final user = allSubscribed[index];
-              String type = user.isSubscribedWithCourses ? 'Annual' : 'Monthly';
+              String type = user.subscriptionType == 'years' ? 'Annual' : 'Monthly';
               String subscriptionType = user.subscriptionId.isNotEmpty ? user.subscriptionId : type;
               return _buildSubscribedUserTile(user.name, subscriptionType, user.userAvatar);
             },

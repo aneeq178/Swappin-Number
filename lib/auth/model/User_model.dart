@@ -14,6 +14,7 @@ class UserModel {
   bool isSubscribed;
   bool isSubscribedWithCourses;
   String subscriptionId;
+  String subscriptionType; // New field for subscription type (e.g., "months", "annual", etc.)
   List<String> booksPurchased;
   List<String> blockedUsers; // List of user IDs that this user has blocked
   String contentFilterLevel; // "low", "medium", "high" - determines the level of content filtering
@@ -37,6 +38,7 @@ class UserModel {
     this.isSubscribed = false,
     this.isSubscribedWithCourses = false,
     this.subscriptionId = '',
+    this.subscriptionType = '', // Default empty string
     List<String>? booksPurchased,
     List<String>? blockedUsers,
     this.contentFilterLevel = 'medium',
@@ -67,6 +69,7 @@ class UserModel {
       'booksPurchased': booksPurchased,
       'isSubscribedWithCourses': isSubscribedWithCourses,
       "subscriptionId": subscriptionId,
+      'subscriptionType': subscriptionType, // Added subscriptionType field
       'blockedUsers': blockedUsers,
       'contentFilterLevel': contentFilterLevel,
       'userAvatar': userAvatar,
@@ -94,6 +97,7 @@ class UserModel {
       isSubscribed: map['isSubscribed'] ?? false,
       isSubscribedWithCourses: map['isSubscribedWithCourses'] ?? false,
       subscriptionId: map['subscriptionId'] ?? '',
+      subscriptionType: map['subscriptionType'] ?? '',
       booksPurchased: List<String>.from(map['booksPurchased'] ?? []),
       blockedUsers: List<String>.from(map['blockedUsers'] ?? []),
       contentFilterLevel: map['contentFilterLevel'] ?? 'medium',
@@ -120,6 +124,7 @@ class UserModel {
     bool? isSubscribed,
     bool? isSubscribedWithCourses,
     String? SubscriptionId,
+    String? subscriptionType,
     List<String>? booksPurchased,
     List<String>? blockedUsers,
     String? contentFilterLevel,
@@ -144,6 +149,7 @@ class UserModel {
       isSubscribedWithCourses:
           isSubscribedWithCourses ?? this.isSubscribedWithCourses,
       subscriptionId: SubscriptionId ?? subscriptionId,
+      subscriptionType: subscriptionType ?? this.subscriptionType,
       booksPurchased: booksPurchased ?? this.booksPurchased,
       blockedUsers: blockedUsers ?? this.blockedUsers,
       contentFilterLevel: contentFilterLevel ?? this.contentFilterLevel,

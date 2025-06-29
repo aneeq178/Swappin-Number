@@ -360,7 +360,7 @@ class _AuditoriumState extends State<Auditorium> {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10.r),
                                   child: CachedNetworkImage(
-                                    imageUrl: course.thumbnailUrl,
+                                    imageUrl: course.thumbnailURL,
                                     height: 0.34.sh,
                                     width: double.infinity,
                                     fit: BoxFit.cover,

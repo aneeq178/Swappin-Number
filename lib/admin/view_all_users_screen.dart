@@ -103,18 +103,18 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
     switch (_selectedFilter) {
       case 'Subscribed':
         filtered = filtered.where((user) => 
-            user.isSubscribed || user.isSubscribedWithCourses).toList();
+            user.subscriptionType.isNotEmpty && user.subscriptionType != '').toList();
         break;
       case 'Not Subscribed':
         filtered = filtered.where((user) => 
-            !user.isSubscribed && !user.isSubscribedWithCourses).toList();
+            user.subscriptionType.isEmpty || user.subscriptionType == '').toList();
         break;
       case 'Monthly Subscription':
         filtered = filtered.where((user) => 
-            user.isSubscribed && !user.isSubscribedWithCourses).toList();
+            user.subscriptionType == 'months').toList();
         break;
       case 'Annual Subscription':
-        filtered = filtered.where((user) => user.isSubscribedWithCourses).toList();
+        filtered = filtered.where((user) => user.subscriptionType == 'years').toList();
         break;
       case 'Active Users':
         filtered = filtered.where((user) => user.isActive).toList();
@@ -142,11 +142,19 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
         break;
       case 'Subscription Status':
         filtered.sort((a, b) {
-          if (a.isSubscribedWithCourses && !b.isSubscribedWithCourses) return -1;
-          if (!a.isSubscribedWithCourses && b.isSubscribedWithCourses) return 1;
-          if (a.isSubscribed && !b.isSubscribed) return -1;
-          if (!a.isSubscribed && b.isSubscribed) return 1;
-          return 0;
+          // Priority: years > months > not subscribed
+          int getPriority(String type) {
+            switch (type) {
+              case 'years':
+                return 3;
+              case 'months':
+                return 2;
+              default:
+                return 1;
+            }
+          }
+          
+          return getPriority(b.subscriptionType).compareTo(getPriority(a.subscriptionType));
         });
         break;
     }
@@ -157,9 +165,14 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
   }
 
   String _getSubscriptionStatus(UserModel user) {
-    if (user.isSubscribedWithCourses) return 'Annual';
-    if (user.isSubscribed) return 'Monthly';
-    return 'Not Subscribed';
+    switch (user.subscriptionType) {
+      case 'years':
+        return 'Annual';
+      case 'months':
+        return 'Monthly';
+      default:
+        return 'Not Subscribed';
+    }
   }
 
   String _getActivityStatus(UserModel user) {
@@ -314,7 +327,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
               _buildDetailRow('Address', user.address.isNotEmpty ? user.address : 'Not provided'),
               _buildDetailRow('Gender', user.gender.isNotEmpty ? user.gender : 'Not specified'),
               _buildDetailRow('Date of Birth', user.dateOfBirth.isNotEmpty ? user.dateOfBirth : 'Not provided'),
-              _buildDetailRow('Subscription', _getSubscriptionStatus(user)),
+              _buildDetailRow('Subscription Type', user.subscriptionType.isNotEmpty ? user.subscriptionType.capitalizeFirst! : 'Not subscribed'),
+              _buildDetailRow('Subscription ID', user.subscriptionId.isNotEmpty ? user.subscriptionId : 'None'),
               _buildDetailRow('Books Purchased', '${user.booksPurchased.length}'),
               _buildDetailRow('Following', '${user.following.length}'),
               _buildDetailRow('Followers', '${user.followers.length}'),
