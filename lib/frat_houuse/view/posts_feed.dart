@@ -34,7 +34,7 @@ class _PostsFeedState extends State<PostsFeed> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         automaticallyImplyLeading: widget.isAutomaticallyImplyLeading,
-        title:  Text('The Frat House',
+        title: Text('The Frat House',
             style: TextStyle(
               color: AppColors.primaryButtonColor,
               fontWeight: FontWeight.bold,
@@ -72,14 +72,14 @@ class _PostsFeedState extends State<PostsFeed> {
               size: 25.w,
             ));
           }
-          
+
           if (snapshot.data == null || snapshot.data!.isEmpty) {
             return const Center(child: Text('No posts available'));
           }
 
           List<PostModel> posts = snapshot.data!;
           List<UserModel> users0 = [];
-          
+
           log('Posts loaded: ${posts.length}');
 
           return SingleChildScrollView(
@@ -106,14 +106,15 @@ class _PostsFeedState extends State<PostsFeed> {
                     // Debug each user object
                     for (int i = 0; i < users0.length; i++) {
                       final avatar = users0[i].userAvatar;
-                      final shortAvatar = avatar != null && avatar.length > 30 
-                                        ? '${avatar.substring(0, 30)}...' 
-                                        : avatar;
+                      final shortAvatar = avatar != null && avatar.length > 30
+                          ? '${avatar.substring(0, 30)}...'
+                          : avatar;
                       log('User $i - id: ${users0[i].id}, name: ${users0[i].name}, avatar: $shortAvatar');
                     }
-                    
+
                     // Check if most users have empty strings for required fields
-                    final hasEmptyIds = users0.where((u) => u.id.isEmpty).isNotEmpty;
+                    final hasEmptyIds =
+                        users0.where((u) => u.id.isEmpty).isNotEmpty;
                     if (hasEmptyIds) {
                       log('WARNING: Some users have empty IDs!');
                       // Filter out users with empty IDs
@@ -123,21 +124,22 @@ class _PostsFeedState extends State<PostsFeed> {
                     if (users0.isEmpty) {
                       return const SizedBox();
                     }
-                    
-                    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+                    final currentUserId =
+                        FirebaseAuth.instance.currentUser?.uid;
                     final bool currentUserExists = currentUserId != null;
                     if (!currentUserExists) {
                       log('WARNING: Current user is null!');
                     }
-                    
+
                     // Filter out the current user for display
                     final displayUsers = currentUserId != null
                         ? users0.where((u) => u.id != currentUserId).toList()
                         : users0;
-                        
+
                     // Debug the display users in more detail
                     log('DISPLAY: Found ${displayUsers.length} users to display (excluding current user)');
-                    
+
                     if (displayUsers.isEmpty) {
                       log('WARNING: No users to display after filtering!');
                       return const SizedBox();
@@ -155,7 +157,7 @@ class _PostsFeedState extends State<PostsFeed> {
                                 fontSize: 20.sp, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        
+
                         // Users list - simpler implementation
                         Container(
                           height: 170.h,
@@ -167,15 +169,15 @@ class _PostsFeedState extends State<PostsFeed> {
                             padding: EdgeInsets.symmetric(horizontal: 15.w),
                             itemBuilder: (context, index) {
                               final user = displayUsers[index];
-                              
+
                               // Skip empty IDs - safety check
                               if (user.id.isEmpty) {
                                 return const SizedBox.shrink();
                               }
-                              
+
                               // Log each user we're trying to render
                               log('Rendering user at index $index: ${user.name}');
-                              
+
                               // Simplified user card
                               return _UserCard(user: user);
                             },
@@ -188,29 +190,29 @@ class _PostsFeedState extends State<PostsFeed> {
 
                 SizedBox(
                   height: 0.55.sh,
-                  child: posts.isEmpty 
-                    ? const Center(child: Text('No approved posts yet'))
-                    : ListView.builder(
-                      padding: const EdgeInsets.all(16.0),
-                      itemCount: posts.length,
-                      itemBuilder: (context, index) {
-                        if (index >= posts.length) {
-                          return const SizedBox.shrink();
-                        }
-                        
-                        PostModel post = posts[index];
-                        if (post == null) {
-                          return const SizedBox.shrink();
-                        }
-                        
-                        return post.status == PostStatus.approved
-                            ? ActivityPost(
-                                post: post,
-                                users: users0,
-                              )
-                            : const SizedBox.shrink();
-                      },
-                    ),
+                  child: posts.isEmpty
+                      ? const Center(child: Text('No approved posts yet'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16.0),
+                          itemCount: posts.length,
+                          itemBuilder: (context, index) {
+                            if (index >= posts.length) {
+                              return const SizedBox.shrink();
+                            }
+
+                            PostModel post = posts[index];
+                            if (post == null) {
+                              return const SizedBox.shrink();
+                            }
+
+                            return post.status == PostStatus.approved
+                                ? ActivityPost(
+                                    post: post,
+                                    users: users0,
+                                  )
+                                : const SizedBox.shrink();
+                          },
+                        ),
                 ),
               ],
             ),
@@ -244,10 +246,10 @@ class _ActivityPostState extends State<ActivityPost> {
 
     // Check if the current user has liked or disliked the post
     final currentUserId = postsController.currentUser.value?.id;
-    bool isLiked = currentUserId != null && 
-        widget.post.likes.contains(currentUserId);
-    bool isDisliked = currentUserId != null && 
-        widget.post.dislikes.contains(currentUserId);
+    bool isLiked =
+        currentUserId != null && widget.post.likes.contains(currentUserId);
+    bool isDisliked =
+        currentUserId != null && widget.post.dislikes.contains(currentUserId);
 
     return GestureDetector(
       onTap: () {
@@ -271,15 +273,16 @@ class _ActivityPostState extends State<ActivityPost> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CircleAvatar(
-                      backgroundImage: widget.post.userAvatar != null 
+                      backgroundImage: widget.post.userAvatar != null
                           ? CachedNetworkImageProvider(
                               widget.post.userAvatar,
                               // Adding the cacheKey ensures it won't reload unnecessarily
                               cacheKey: widget.post.userAvatar,
                             )
                           : null,
-                      backgroundColor: widget.post.userAvatar == null ? Colors.grey : null,
-                      child: widget.post.userAvatar == null 
+                      backgroundColor:
+                          widget.post.userAvatar == null ? Colors.grey : null,
+                      child: widget.post.userAvatar == null
                           ? const Icon(Icons.person, color: Colors.white)
                           : null,
                       radius: 25.w,
@@ -290,8 +293,9 @@ class _ActivityPostState extends State<ActivityPost> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            (FirebaseAuth.instance.currentUser?.uid != null && 
-                             FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
+                            (FirebaseAuth.instance.currentUser?.uid != null &&
+                                    FirebaseAuth.instance.currentUser!.uid !=
+                                        widget.post.userId)
                                 ? widget.post.userName ?? "Unknown User"
                                 : 'You',
                             style: TextStyle(
@@ -305,8 +309,9 @@ class _ActivityPostState extends State<ActivityPost> {
                       ),
                     ),
                     // Add popup menu for post options
-                    if (FirebaseAuth.instance.currentUser?.uid != null && 
-                        FirebaseAuth.instance.currentUser!.uid != widget.post.userId)
+                    if (FirebaseAuth.instance.currentUser?.uid != null &&
+                        FirebaseAuth.instance.currentUser!.uid !=
+                            widget.post.userId)
                       PopupMenuButton<String>(
                         onSelected: (value) {
                           if (value == 'report') {
@@ -320,7 +325,8 @@ class _ActivityPostState extends State<ActivityPost> {
                             );
                           } else if (value == 'block') {
                             // Handle block user
-                            Get.find<ModerationController>().blockUser(widget.post.userId);
+                            Get.find<ModerationController>()
+                                .blockUser(widget.post.userId);
                           }
                         },
                         itemBuilder: (context) => [
@@ -361,7 +367,8 @@ class _ActivityPostState extends State<ActivityPost> {
                   children: [
                     Expanded(
                       child: StreamBuilder<PostModel>(
-                          stream: postsController.getPostStreamById(widget.post.id),
+                          stream:
+                              postsController.getPostStreamById(widget.post.id),
                           builder: (context, snapshot) {
                             if (snapshot.connectionState ==
                                 ConnectionState.waiting) {
@@ -400,7 +407,8 @@ class _ActivityPostState extends State<ActivityPost> {
                                         fontSize: 12.sp, color: Colors.grey),
                                   ); // Show loading spinner while fetching
                                 }
-                                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                                if (!snapshot.hasData ||
+                                    snapshot.data!.isEmpty) {
                                   return Text(
                                     "",
                                     style: TextStyle(
@@ -409,54 +417,112 @@ class _ActivityPostState extends State<ActivityPost> {
                                 }
                                 List<Map<String, String>> likersInfo =
                                     snapshot.data!;
-                                
+
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     likersInfo.isNotEmpty
                                         ? Row(
                                             children: [
-                                              Text(
-                                                'Liked by',
-                                                style: TextStyle(
-                                                    fontSize: 12.sp,
-                                                    color: Colors.grey),
-                                              ),
+                                              // Stacked profile images
                                               SizedBox(
-                                                width: 10.w,
-                                              ),
-                                              Wrap(
-                                                spacing:
-                                                    8.0, // Adjust spacing between avatars
-                                                children:
-                                                    likersInfo.map((liker) {
-                                                  return Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      CircleAvatar(
-                                                        backgroundImage:
-                                                            CachedNetworkImageProvider(
-                                                                liker[
-                                                                    'avatar']!,
-                                                                // CacheKey optimization to prevent reloads
-                                                                cacheKey: liker[
+                                                height: 24.h,
+                                                width: (likersInfo.length > 1
+                                                    ? (20.w +
+                                                        (likersInfo.length -
+                                                                1) *
+                                                            14.w)
+                                                    : 20.w),
+                                                child: Stack(
+                                                  children: List.generate(
+                                                    likersInfo.length > 3
+                                                        ? 3
+                                                        : likersInfo.length,
+                                                    (index) {
+                                                      return Positioned(
+                                                        left: index * 14.w,
+                                                        child: Container(
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            border: Border.all(
+                                                              color: Theme.of(
+                                                                      context)
+                                                                  .scaffoldBackgroundColor,
+                                                              width: 2.w,
+                                                            ),
+                                                          ),
+                                                          child: CircleAvatar(
+                                                            backgroundImage: CachedNetworkImageProvider(
+                                                                likersInfo[
+                                                                        index]
+                                                                    ['avatar']!,
+                                                                cacheKey: likersInfo[
+                                                                        index][
                                                                     'avatar']!),
-                                                        radius: 10.w,
-                                                      ),
-                                                      const SizedBox(
-                                                          height:
-                                                              4.0), // Add some space between avatar and name
-                                                      Text(
-                                                        liker['name']!,
+                                                            radius: 10.w,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ),
+                                              SizedBox(width: 8.w),
+                                              // Like text with names
+                                              Flexible(
+                                                child: Text.rich(
+                                                  TextSpan(
+                                                    children: [
+                                                      TextSpan(
+                                                        text: 'Liked by ',
                                                         style: TextStyle(
                                                           fontSize: 12.sp,
                                                           color: Colors.grey,
                                                         ),
                                                       ),
+                                                      TextSpan(
+                                                        text: likersInfo
+                                                            .first['name']!,
+                                                        style: TextStyle(
+                                                          fontSize: 12.sp,
+                                                          color:
+                                                              Theme.of(context)
+                                                                  .textTheme
+                                                                  .bodyMedium
+                                                                  ?.color,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
+                                                      ),
+                                                      if (likersInfo.length >
+                                                          1) ...[
+                                                        TextSpan(
+                                                          text: ' and ',
+                                                          style: TextStyle(
+                                                            fontSize: 12.sp,
+                                                            color: Colors.grey,
+                                                          ),
+                                                        ),
+                                                        TextSpan(
+                                                          text:
+                                                              '${likersInfo.length - 1} other${likersInfo.length - 1 == 1 ? '' : 's'}',
+                                                          style: TextStyle(
+                                                            fontSize: 12.sp,
+                                                            color: Theme.of(
+                                                                    context)
+                                                                .textTheme
+                                                                .bodyMedium
+                                                                ?.color,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ],
-                                                  );
-                                                }).toList(),
+                                                  ),
+                                                ),
                                               ),
                                             ],
                                           )
@@ -469,6 +535,7 @@ class _ActivityPostState extends State<ActivityPost> {
                     ),
                   ],
                 ),
+                SizedBox(height: 10.h),
                 // Like, Dislike, and Comment Buttons
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -560,30 +627,31 @@ class _UserCardState extends State<_UserCard> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 5.h),
             child: CircleAvatar(
-              backgroundImage: widget.user.userAvatar != null && widget.user.userAvatar.isNotEmpty
+              backgroundImage: widget.user.userAvatar != null &&
+                      widget.user.userAvatar.isNotEmpty
                   ? CachedNetworkImageProvider(widget.user.userAvatar)
                   : null,
-              backgroundColor: widget.user.userAvatar == null || widget.user.userAvatar.isEmpty
+              backgroundColor: widget.user.userAvatar == null ||
+                      widget.user.userAvatar.isEmpty
                   ? Colors.grey
                   : null,
-              child: widget.user.userAvatar == null || widget.user.userAvatar.isEmpty
+              child: widget.user.userAvatar == null ||
+                      widget.user.userAvatar.isEmpty
                   ? const Icon(Icons.person, color: Colors.white)
                   : null,
               radius: 35.w,
             ),
           ),
-          
+
           // Name
           Text(
             widget.user.name ?? "Unknown",
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
           ),
-          
+
           // Follow button
           ElevatedButton(
             onPressed: () {
@@ -593,33 +661,36 @@ class _UserCardState extends State<_UserCard> {
                   log('ERROR: PostsController is not registered');
                   return;
                 }
-                
+
                 final postsController = Get.find<PostsContoller>();
                 log('DEBUG: Found controller: ${postsController.hashCode}');
-                
+
                 // Debug the state of currentUser.value
                 if (postsController.currentUser.value == null) {
                   log('DEBUG: currentUser.value is null');
                   return;
                 }
-                
+
                 log('DEBUG: currentUser ID: ${postsController.currentUser.value!.id}');
-                
+
                 // Safety check for following
                 if (postsController.currentUser.value!.following == null) {
                   log('DEBUG: following is null, initializing it');
                   // This is safe because we checked currentUser.value is not null
-                  postsController.currentUser.value = postsController.currentUser.value!.copyWith(following: []);
+                  postsController.currentUser.value = postsController
+                      .currentUser.value!
+                      .copyWith(following: []);
                 }
-                
-                final List<String> following = postsController.currentUser.value!.following;
+
+                final List<String> following =
+                    postsController.currentUser.value!.following;
                 final bool isFollowing = following.contains(widget.user.id);
-                
+
                 log('DEBUG: About to toggleFollow. User: ${widget.user.id}, isFollowing: $isFollowing');
-                
+
                 // Call toggleFollowUser after all null checks pass
                 postsController.toggleFollowUser(widget.user.id, isFollowing);
-                
+
                 // Force UI refresh (since we're not using GetBuilder anymore)
                 setState(() {});
               } catch (e) {
@@ -649,7 +720,7 @@ class _UserCardState extends State<_UserCard> {
                       ),
                     );
                   }
-                  
+
                   final controller = Get.find<PostsContoller>();
                   // Check if controller or user has been initialized properly
                   if (controller.currentUser.value == null) {
@@ -662,7 +733,7 @@ class _UserCardState extends State<_UserCard> {
                       ),
                     );
                   }
-                  
+
                   // Safely access following with multiple checks
                   if (controller.currentUser.value!.following == null) {
                     log('WARNING: following is null in Builder for user ${widget.user.id}');
@@ -674,7 +745,7 @@ class _UserCardState extends State<_UserCard> {
                       ),
                     );
                   }
-                  
+
                   final following = controller.currentUser.value!.following;
                   bool isFollowing = following.contains(widget.user.id);
                   return Text(

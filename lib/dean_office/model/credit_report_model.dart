@@ -5,7 +5,8 @@ class CreditReportResponse {
 
   factory CreditReportResponse.fromJson(Map<String, dynamic> json) {
     return CreditReportResponse(
-      result: CreditReportResult.fromJson(json['result'] as Map<String, dynamic>? ?? {}),
+      result: CreditReportResult.fromJson(
+          json['result'] as Map<String, dynamic>? ?? {}),
     );
   }
 
@@ -27,8 +28,10 @@ class CreditReportResult {
 
   factory CreditReportResult.fromJson(Map<String, dynamic> json) {
     return CreditReportResult(
-      scores: CreditScores.fromJson(json['scores'] as Map<String, dynamic>? ?? {}),
-      issues: CreditIssues.fromJson(json['issues'] as Map<String, dynamic>? ?? {}),
+      scores:
+          CreditScores.fromJson(json['scores'] as Map<String, dynamic>? ?? {}),
+      issues:
+          CreditIssues.fromJson(json['issues'] as Map<String, dynamic>? ?? {}),
     );
   }
 
@@ -87,15 +90,18 @@ class CreditIssues {
   factory CreditIssues.fromJson(Map<String, dynamic> json) {
     return CreditIssues(
       transunionIssues: (json['transunionIssues'] as List<dynamic>?)
-              ?.map((issue) => CreditIssue.fromJson(issue as Map<String, dynamic>))
+              ?.map((issue) =>
+                  CreditIssue.fromJson(issue as Map<String, dynamic>))
               .toList() ??
           [],
       experianIssues: (json['experianIssues'] as List<dynamic>?)
-              ?.map((issue) => CreditIssue.fromJson(issue as Map<String, dynamic>))
+              ?.map((issue) =>
+                  CreditIssue.fromJson(issue as Map<String, dynamic>))
               .toList() ??
           [],
       equifaxIssues: (json['equifaxIssues'] as List<dynamic>?)
-              ?.map((issue) => CreditIssue.fromJson(issue as Map<String, dynamic>))
+              ?.map((issue) =>
+                  CreditIssue.fromJson(issue as Map<String, dynamic>))
               .toList() ??
           [],
     );

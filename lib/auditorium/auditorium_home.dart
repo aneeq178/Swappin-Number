@@ -20,7 +20,8 @@ import 'course_material_screen.dart';
 import 'model/book_model.dart';
 import 'model/course_model.dart';
 
-const String _defaultImageUrl = 'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
+const String _defaultImageUrl =
+    'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
 
 class Auditorium extends StatefulWidget {
   const Auditorium({super.key});
@@ -46,7 +47,7 @@ class _AuditoriumState extends State<Auditorium> {
   @override
   void initState() {
     super.initState();
-    
+
     try {
       _auth.authStateChanges().listen((user) {
         if (user != null) {
@@ -62,7 +63,7 @@ class _AuditoriumState extends State<Auditorium> {
           postsContoller.currentUser.value = null;
         }
       });
-      
+
       auditoriumController.getBooksStream().listen((books) {
         if (mounted) {
           setState(() {
@@ -70,7 +71,7 @@ class _AuditoriumState extends State<Auditorium> {
           });
         }
       });
-      
+
       auditoriumController.getCourses().listen((courses) {
         if (mounted) {
           setState(() {
@@ -220,7 +221,10 @@ class _AuditoriumState extends State<Auditorium> {
                         //         : "",
                         //   ),
                         // ),
-                        SizedBox(width: 10.w, height: 10.h,),
+                        SizedBox(
+                          width: 10.w,
+                          height: 10.h,
+                        ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -238,7 +242,7 @@ class _AuditoriumState extends State<Auditorium> {
                             // Text(
                             //   postsContoller.currentUser.value!.name,
                             //   style: TextStyle(
-                            //     color: Colors.black, 
+                            //     color: Colors.black,
                             //     fontSize: 14.sp,
                             //     fontWeight: FontWeight.bold,
                             //   ),
@@ -249,7 +253,6 @@ class _AuditoriumState extends State<Auditorium> {
                     ),
                   ),
                   SizedBox(width: 10.w),
-                 
                 ],
               ),
               SizedBox(height: 10.h),
@@ -342,7 +345,7 @@ class _AuditoriumState extends State<Auditorium> {
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 10.0.w),
                         child: Container(
-                          height: 0.4.sh,
+                          height: 0.42.sh,
                           width: 990.w,
                           decoration: BoxDecoration(
                             borderRadius:
@@ -371,38 +374,45 @@ class _AuditoriumState extends State<Auditorium> {
                                         ),
                                       ),
                                     ),
-                                    errorWidget: (context, url, error) => 
-                                      CachedNetworkImage(
-                                        imageUrl: _defaultImageUrl,
+                                    errorWidget: (context, url, error) =>
+                                        CachedNetworkImage(
+                                      imageUrl: _defaultImageUrl,
+                                      height: 150.h,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      placeholder: (context, url) => Container(
                                         height: 150.h,
                                         width: double.infinity,
-                                        fit: BoxFit.cover,
-                                        placeholder: (context, url) => Container(
-                                          height: 150.h,
-                                          width: double.infinity,
-                                          color: Colors.grey[200],
-                                          child: Center(
-                                            child: CupertinoActivityIndicator(
-                                              color: AppColors.primaryButtonColor,
-                                            ),
-                                          ),
-                                        ),
-                                        errorWidget: (context, url, error) => Container(
-                                          height: 150.h,
-                                          width: double.infinity,
-                                          color: Colors.grey[300],
-                                          child: Icon(
-                                            Icons.image_not_supported_outlined,
-                                            color: Colors.grey[500],
-                                            size: 50.sp,
+                                        color: Colors.grey[200],
+                                        child: Center(
+                                          child: CupertinoActivityIndicator(
+                                            color: AppColors.primaryButtonColor,
                                           ),
                                         ),
                                       ),
+                                      errorWidget: (context, url, error) =>
+                                          Container(
+                                        height: 150.h,
+                                        width: double.infinity,
+                                        color: Colors.grey[300],
+                                        child: Icon(
+                                          Icons.image_not_supported_outlined,
+                                          color: Colors.grey[500],
+                                          size: 50.sp,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 10.0.w, vertical: 10.0.h),
-                                  child: Text("Title: ${course.title}", style: TextStyle( fontSize: 16.sp, fontWeight: FontWeight.bold),),
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: 10.0.w, vertical: 10.0.h),
+                                  child: Text(
+                                    "Title: ${course.title}",
+                                    style: TextStyle(
+                                        fontSize: 16.sp,
+                                        fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ],
                             ),
@@ -563,33 +573,32 @@ class PopularSearchCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  errorWidget: (context, url, error) => 
-                    CachedNetworkImage(
-                      imageUrl: _defaultImageUrl,
+                  errorWidget: (context, url, error) => CachedNetworkImage(
+                    imageUrl: _defaultImageUrl,
+                    height: 150.h,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
                       height: 150.h,
                       width: double.infinity,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        height: 150.h,
-                        width: double.infinity,
-                        color: Colors.grey[200],
-                        child: Center(
-                          child: CupertinoActivityIndicator(
-                            color: AppColors.primaryButtonColor,
-                          ),
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => Container(
-                        height: 150.h,
-                        width: double.infinity,
-                        color: Colors.grey[300],
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.grey[500],
-                          size: 50.sp,
+                      color: Colors.grey[200],
+                      child: Center(
+                        child: CupertinoActivityIndicator(
+                          color: AppColors.primaryButtonColor,
                         ),
                       ),
                     ),
+                    errorWidget: (context, url, error) => Container(
+                      height: 150.h,
+                      width: double.infinity,
+                      color: Colors.grey[300],
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        color: Colors.grey[500],
+                        size: 50.sp,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

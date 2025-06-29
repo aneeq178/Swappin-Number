@@ -9,7 +9,7 @@ class TermsOfService extends StatefulWidget {
 }
 
 class _TermsAndServiceState extends State<TermsOfService> {
-    bool isHumanFriendly = true;
+  bool isHumanFriendly = true;
 
   // Human-friendly privacy policy content
   Widget _buildHumanFriendlyContent() {
@@ -117,8 +117,8 @@ class _TermsAndServiceState extends State<TermsOfService> {
         title: Text(
           'Terms and Conditions',
           style: TextStyle(
-              color: Colors.black, 
-              fontSize: 20.sp, 
+              color: Colors.black,
+              fontSize: 20.sp,
               fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -165,14 +165,14 @@ class _TermsAndServiceState extends State<TermsOfService> {
                       'HUMAN-FRIENDLY',
                       style: TextStyle(
                         color: isHumanFriendly ? Colors.white : Colors.black,
-                        fontSize: 12.sp,
+                        fontSize: 10.sp,
                       ),
                     ),
                     Text(
                       'LEGAL-MUMBO-JUMBO',
                       style: TextStyle(
                         color: isHumanFriendly ? Colors.black : Colors.white,
-                        fontSize: 12.sp,
+                        fontSize: 10.sp,
                       ),
                     ),
                   ],
@@ -180,7 +180,7 @@ class _TermsAndServiceState extends State<TermsOfService> {
               ),
             ),
             SizedBox(height: 20.h),
-            
+
             // Privacy Policy Content - Now wrapped in Expanded and SingleChildScrollView
             Expanded(
               child: SingleChildScrollView(
@@ -196,14 +196,14 @@ class _TermsAndServiceState extends State<TermsOfService> {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16.h),
             Text(
               ' Last Updated on June 24, 2024',
-              style: TextStyle(height: 1.2, fontSize: 12.sp, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                  height: 1.2, fontSize: 12.sp, fontWeight: FontWeight.w700),
             ),
             SizedBox(height: 16.h),
-
           ],
         ),
       ),
