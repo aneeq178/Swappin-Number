@@ -64,10 +64,13 @@ class _AdminContentManagementScreenState
       try {
         await storageRef.delete();
       } catch (e) {
-        print('Note: Could not delete directory $type/$title, it might not be empty or another issue occurred: $e');
+        print(
+            'Note: Could not delete directory $type/$title, it might not be empty or another issue occurred: $e');
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${type[0].toUpperCase()}${type.substring(1).toLowerCase()} deleted successfully')),
+        SnackBar(
+            content: Text(
+                '${type[0].toUpperCase()}${type.substring(1).toLowerCase()} deleted successfully')),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -123,7 +126,8 @@ class _AdminContentManagementScreenState
                   width: 100.w,
                   height: 120.h,
                   color: Colors.grey[300],
-                  child: Icon(Icons.broken_image, color: Colors.grey[600], size: 40.w),
+                  child: Icon(Icons.broken_image,
+                      color: Colors.grey[600], size: 40.w),
                 ),
               ),
             ),
@@ -144,15 +148,16 @@ class _AdminContentManagementScreenState
                     overflow: TextOverflow.ellipsis,
                   ),
                   //  SizedBox(height: 8.h),
-                 author != null ? Text(
-                    '$author',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      color: Colors.black.withOpacity(0.7),
-                      fontWeight: FontWeight.w500,
-                      
-                    ),
-                  ) : SizedBox(),
+                  author != null
+                      ? Text(
+                          '$author',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: Colors.black.withOpacity(0.7),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        )
+                      : SizedBox(),
                   SizedBox(height: 18.h),
                   Text(
                     priceText,
@@ -160,7 +165,6 @@ class _AdminContentManagementScreenState
                       fontSize: 18.sp,
                       color: Colors.black.withOpacity(0.7),
                       fontWeight: FontWeight.w700,
-                      
                     ),
                   ),
                   SizedBox(height: 12.h),
@@ -169,11 +173,15 @@ class _AdminContentManagementScreenState
                     children: [
                       ElevatedButton.icon(
                         onPressed: onEdit,
-                        icon: Icon(Icons.edit, size: 16.sp, color: Colors.white),
-                        label: Text('Edit', style: TextStyle(fontSize: 12.sp, color: Colors.white)),
+                        icon:
+                            Icon(Icons.edit, size: 16.sp, color: Colors.white),
+                        label: Text('Edit',
+                            style: TextStyle(
+                                fontSize: 12.sp, color: Colors.white)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryButtonColor,
-                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 12.w, vertical: 8.h),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5.r),
                           ),
@@ -183,11 +191,15 @@ class _AdminContentManagementScreenState
                       SizedBox(width: 20.w),
                       ElevatedButton.icon(
                         onPressed: onDelete,
-                        icon: Icon(Icons.delete, size: 16.sp, color: Colors.white),
-                        label: Text('Delete', style: TextStyle(fontSize: 12.sp, color: Colors.white)),
+                        icon: Icon(Icons.delete,
+                            size: 16.sp, color: Colors.white),
+                        label: Text('Delete',
+                            style: TextStyle(
+                                fontSize: 12.sp, color: Colors.white)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Color(0xFFDB5703),
-                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 12.w, vertical: 8.h),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5.r),
                           ),
@@ -209,8 +221,9 @@ class _AdminContentManagementScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Content Management', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500)),
-        backgroundColor: Colors.white, 
+        title: const Text('Content Management',
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500)),
+        backgroundColor: Colors.white,
         elevation: 0.5,
         iconTheme: const IconThemeData(color: Colors.black),
         bottom: TabBar(
@@ -220,7 +233,7 @@ class _AdminContentManagementScreenState
           indicatorWeight: 6.h,
           labelColor: AppColors.primaryButtonColor,
           unselectedLabelColor: Colors.grey[600],
-          indicatorAnimation:TabIndicatorAnimation.elastic,
+          indicatorAnimation: TabIndicatorAnimation.elastic,
           labelStyle: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w500),
           unselectedLabelStyle: TextStyle(fontSize: 16.sp),
           tabs: const [
@@ -238,7 +251,8 @@ class _AdminContentManagementScreenState
               StreamBuilder<List<Book>>(
                 stream: getBooksStream(),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting && !_isDeleting) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !_isDeleting) {
                     return Center(child: CustomLoadingIndicator(size: 25.w));
                   }
                   if (snapshot.hasError) {
@@ -246,7 +260,10 @@ class _AdminContentManagementScreenState
                   }
                   final books = snapshot.data ?? [];
                   if (books.isEmpty) {
-                    return const Center(child: Text('No books found.', style: TextStyle(fontSize: 16, color: Colors.grey)));
+                    return const Center(
+                        child: Text('No books found.',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.grey)));
                   }
                   return ListView.separated(
                     itemCount: books.length,
@@ -259,7 +276,9 @@ class _AdminContentManagementScreenState
                           imageUrl: book.image,
                           title: book.name,
                           author: book.author,
-                          priceText: book.price.startsWith('\$') ? book.price : '\$' + book.price,
+                          priceText: book.price.startsWith('\$')
+                              ? book.price
+                              : '\$' + book.price,
                           onEdit: () => navigateToEditBook(book),
                           onDelete: () {
                             showDialog(
@@ -277,9 +296,11 @@ class _AdminContentManagementScreenState
                                   TextButton(
                                     onPressed: () {
                                       Navigator.pop(context);
-                                      _deleteItem('books', book.bookId, book.name);
+                                      _deleteItem(
+                                          'books', book.bookId, book.name);
                                     },
-                                    child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                    child: const Text('Delete',
+                                        style: TextStyle(color: Colors.red)),
                                   ),
                                 ],
                               ),
@@ -295,7 +316,8 @@ class _AdminContentManagementScreenState
               StreamBuilder<List<CourseModel>>(
                 stream: getCoursesStream(),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting && !_isDeleting) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !_isDeleting) {
                     return Center(child: CustomLoadingIndicator(size: 25.w));
                   }
                   if (snapshot.hasError) {
@@ -303,11 +325,15 @@ class _AdminContentManagementScreenState
                   }
                   final courses = snapshot.data ?? [];
                   if (courses.isEmpty) {
-                    return const Center(child: Text('No courses found.', style: TextStyle(fontSize: 16, color: Colors.grey)));
+                    return const Center(
+                        child: Text('No courses found.',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.grey)));
                   }
                   return ListView.separated(
                     itemCount: courses.length,
-                    separatorBuilder: (context, index) => Divider(height: 1, indent: 16.w, endIndent: 16.w),
+                    separatorBuilder: (context, index) =>
+                        Divider(height: 1, indent: 16.w, endIndent: 16.w),
                     itemBuilder: (context, index) {
                       final course = courses[index];
                       return Padding(
@@ -316,7 +342,7 @@ class _AdminContentManagementScreenState
                           imageUrl: course.thumbnailUrl,
                           title: course.title,
                           priceText: 'N/A',
-                          author:null,
+                          author: null,
                           onEdit: () => navigateToEditCourse(course),
                           onDelete: () {
                             showDialog(
@@ -334,9 +360,11 @@ class _AdminContentManagementScreenState
                                   TextButton(
                                     onPressed: () {
                                       Navigator.pop(context);
-                                      _deleteItem('courses', course.id, course.title);
+                                      _deleteItem(
+                                          'courses', course.id, course.title);
                                     },
-                                    child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                    child: const Text('Delete',
+                                        style: TextStyle(color: Colors.red)),
                                   ),
                                 ],
                               ),
@@ -353,7 +381,9 @@ class _AdminContentManagementScreenState
           if (_isDeleting)
             Container(
               color: Colors.black.withOpacity(0.3),
-              child: Center(child: CustomLoadingIndicator(size: 25.w, color: Colors.white)),
+              child: Center(
+                  child:
+                      CustomLoadingIndicator(size: 25.w, color: Colors.white)),
             ),
         ],
       ),

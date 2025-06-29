@@ -136,27 +136,43 @@ class DisputeDetailScreen extends StatelessWidget {
               ),
             ],
 
-            // PDF Button (outside cards)
-            if (dispute.pdfUrl != null) ...[
+            // PDF Buttons (outside cards)
+            if (dispute.pdfUrls.isNotEmpty) ...[
               SizedBox(height: 10.h),
-              Center(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Get.to(() => PDFViewerScreen(
-                          pdfUrl: dispute.pdfUrl!,
-                          title: dispute.title,
-                        ));
-                  },
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('View Submitted PDF'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryButtonColor,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-                    textStyle: TextStyle(fontSize: 15.sp),
-                  ),
+              Text(
+                'Submitted Documents',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
                 ),
+                textAlign: TextAlign.center,
               ),
+              SizedBox(height: 10.h),
+              ...dispute.pdfUrls.asMap().entries.map((entry) {
+                final index = entry.key;
+                final pdfUrl = entry.value;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: Center(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Get.to(() => PDFViewerScreen(
+                              pdfUrl: pdfUrl,
+                              title: '${dispute.title} - Document ${index + 1}',
+                            ));
+                      },
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text('View PDF Document ${index + 1}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryButtonColor,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                        textStyle: TextStyle(fontSize: 15.sp),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ],
           ],
         ),

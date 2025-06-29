@@ -17,7 +17,7 @@ class DisputeModel {
   final String? adminComment;
   final Timestamp? reviewedAt;
   final String? reviewedBy;
-  final String? pdfUrl;
+  final List<String> pdfUrls;
   final Map<String, dynamic>? postGridResponse;
   final String? letterId;
   final String? bureauAddress;
@@ -35,7 +35,7 @@ class DisputeModel {
     this.adminComment,
     this.reviewedAt,
     this.reviewedBy,
-    this.pdfUrl,
+    this.pdfUrls = const [],
     this.postGridResponse,
     this.letterId,
     this.bureauAddress,
@@ -56,7 +56,7 @@ class DisputeModel {
       'adminComment': adminComment,
       'reviewedAt': reviewedAt,
       'reviewedBy': reviewedBy,
-      'pdfUrl': pdfUrl,
+      'pdfUrls': pdfUrls,
       'postGridResponse': postGridResponse != null ? Map<String, dynamic>.from(postGridResponse!) : null,
       'letterId': letterId,
       'bureauAddress': bureauAddress,
@@ -82,6 +82,15 @@ class DisputeModel {
       }
     }
 
+    // Handle backward compatibility for pdfUrl -> pdfUrls
+    List<String> pdfUrls = [];
+    if (map['pdfUrls'] != null && map['pdfUrls'] is List) {
+      pdfUrls = List<String>.from(map['pdfUrls']);
+    } else if (map['pdfUrl'] != null && map['pdfUrl'] is String) {
+      // Backward compatibility: convert single pdfUrl to pdfUrls array
+      pdfUrls = [map['pdfUrl']];
+    }
+
     return DisputeModel(
       id: map['id'] ?? '',
       userId: map['userId'] ?? '',
@@ -100,7 +109,7 @@ class DisputeModel {
       adminComment: map['adminComment'],
       reviewedAt: map['reviewedAt'],
       reviewedBy: map['reviewedBy'],
-      pdfUrl: map['pdfUrl'],
+      pdfUrls: pdfUrls,
       postGridResponse: postGridResponse,
       letterId: map['letterId'],
       bureauAddress: map['bureauAddress'],
@@ -121,7 +130,7 @@ class DisputeModel {
     String? adminComment,
     Timestamp? reviewedAt,
     String? reviewedBy,
-    String? pdfUrl,
+    List<String>? pdfUrls,
     Map<String, dynamic>? postGridResponse,
     String? letterId,
     String? bureauAddress,
@@ -139,7 +148,7 @@ class DisputeModel {
       adminComment: adminComment ?? this.adminComment,
       reviewedAt: reviewedAt ?? this.reviewedAt,
       reviewedBy: reviewedBy ?? this.reviewedBy,
-      pdfUrl: pdfUrl ?? this.pdfUrl,
+      pdfUrls: pdfUrls ?? this.pdfUrls,
       postGridResponse: postGridResponse ?? this.postGridResponse,
       letterId: letterId ?? this.letterId,
       bureauAddress: bureauAddress ?? this.bureauAddress,

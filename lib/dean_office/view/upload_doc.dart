@@ -28,14 +28,14 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   List<UploadFile> files = [];
   bool isUploading = false;
   String? _disputeText;
-  File? _selectedFile;
+  List<File> _selectedFiles = [];
   bool _isLoading = false;
   String? _responseMessage;
   String? _selectedBureau;
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-
+  
   // Credit bureau options
   final List<Map<String, String>> _bureaus = [
     {
@@ -53,17 +53,53 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   ];
 
   Future<void> _pickFiles() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        allowMultiple: true,
+        allowCompression: false,
+      );
 
-    if (result != null && result.files.isNotEmpty) {
-      setState(() {
-        files.clear(); // Only keep one file at a time for simplicity
-        files.add(UploadFile(file: result.files.first));
-        _selectedFile = File(result.files.first.path!);
-      });
+      if (result != null && result.files.isNotEmpty) {
+        print('Selected ${result.files.length} files');
+        
+        setState(() {
+          // Add all selected files to existing files (don't clear)
+          for (var platformFile in result.files) {
+            if (platformFile.path != null) {
+              // Check if file is already added to avoid duplicates
+              bool alreadyAdded = files.any((f) => f.file.name == platformFile.name && f.file.size == platformFile.size);
+              if (!alreadyAdded) {
+                files.add(UploadFile(file: platformFile));
+                _selectedFiles.add(File(platformFile.path!));
+                print('Added file: ${platformFile.name} (${platformFile.size} bytes)');
+              } else {
+                print('File ${platformFile.name} already exists, skipping');
+              }
+            }
+          }
+        });
+        
+        Get.snackbar(
+          "Success",
+          "Selected ${result.files.length} PDF file(s). Total files: ${files.length}",
+          snackPosition: SnackPosition.TOP,
+        );
+      } else {
+        Get.snackbar(
+          "Info",
+          "No files selected",
+          snackPosition: SnackPosition.TOP,
+        );
+      }
+    } catch (e) {
+      print('Error picking files: $e');
+      Get.snackbar(
+        "Error",
+        "Failed to select files: $e",
+        snackPosition: SnackPosition.TOP,
+      );
     }
   }
 
@@ -121,10 +157,10 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       return;
     }
 
-    if (_selectedFile == null) {
+    if (_selectedFiles.isEmpty) {
       Get.snackbar(
         "Error", 
-        "Please upload a PDF document for your dispute.",
+        "Please upload at least one PDF document for your dispute.",
         snackPosition: SnackPosition.TOP,
       );
       return;
@@ -152,13 +188,13 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
       final selectedBureauAddress = _bureaus
           .firstWhere((bureau) => bureau['name'] == _selectedBureau)['address'];
       
-      // Use DisputeController to create a new dispute with the uploaded PDF
+      // Use DisputeController to create a new dispute with the uploaded PDFs
       final disputeController = Get.put(DisputeController());
       final success = await disputeController.createDispute(
         _titleController.text,
         _descriptionController.text,
         letterContent,
-        uploadedPdfFile: _selectedFile,
+        uploadedPdfFiles: _selectedFiles,
         bureauAddress: selectedBureauAddress,
       );
 
@@ -174,7 +210,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         _descriptionController.clear();
         setState(() {
           files.clear();
-          _selectedFile = null;
+          _selectedFiles.clear();
           _selectedBureau = null;
         });
       } else {
@@ -340,66 +376,183 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Text(
+                    'Upload PDF Documents',
+                    style: TextStyle(
+                      fontSize: 13.3.sp,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (files.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          files.clear();
+                          _selectedFiles.clear();
+                        });
+                        Get.snackbar(
+                          "Success",
+                          "All files cleared",
+                          snackPosition: SnackPosition.TOP,
+                        );
+                      },
+                      child: Text(
+                        'Clear All',
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontSize: 12.sp,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SizedBox(height: 8.h),
               GestureDetector(
                 onTap: _pickFiles,
                 child: Container(
                   height: 150.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.neutralText),
+                    border: Border.all(
+                      color: files.isNotEmpty ? Colors.green : AppColors.neutralText,
+                      width: files.isNotEmpty ? 2 : 1,
+                    ),
                     borderRadius: BorderRadius.circular(10),
+                    color: files.isNotEmpty ? Colors.green.withOpacity(0.05) : null,
                   ),
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.upload_file, size: 50.w, color: Colors.grey),
+                        Icon(
+                          files.isNotEmpty ? Icons.add_circle : Icons.upload_file,
+                          size: 50.w,
+                          color: files.isNotEmpty ? Colors.green : Colors.grey,
+                        ),
                         SizedBox(height: 8.h),
-                        const Text('Click to Upload', textAlign: TextAlign.center),
+                        Text(
+                          files.isEmpty 
+                            ? 'Click to Upload PDF Files'
+                            : '${files.length} file(s) selected\nClick to add more',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: files.isNotEmpty ? Colors.green[700] : null,
+                            fontWeight: files.isNotEmpty ? FontWeight.w500 : null,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
               SizedBox(height: 16.h),
-              SizedBox(
-                width: 1.sw,
-                height: 0.07.sh,
-                child: ListView.builder(
-                  itemCount: files.length,
-                  itemBuilder: (context, index) {
-                    final file = files[index];
-                    return ListTile(
-                      leading: file.file.extension == 'png'
-                          ? const Icon(Icons.image, color: Colors.blue)
-                          : const Icon(Icons.insert_drive_file, color: Colors.blue),
-                      title: Text(file.file.name),
-                    );
-                  },
+              if (files.isNotEmpty) ...[
+                Row(
+                  children: [
+                    Text(
+                      'Selected Files (${files.length})',
+                      style: TextStyle(
+                        fontSize: 13.3.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        String debugInfo = 'Files Debug Info:\n';
+                        for (int i = 0; i < files.length; i++) {
+                          final file = files[i];
+                          debugInfo += '${i + 1}. ${file.file.name} (${file.file.size} bytes)\n';
+                          debugInfo += '   Path: ${file.file.path ?? 'null'}\n';
+                        }
+                        debugInfo += '\n_selectedFiles length: ${_selectedFiles.length}';
+                        
+                        print(debugInfo);
+                        
+                        Get.dialog(
+                          AlertDialog(
+                            title: const Text('Debug Info'),
+                            content: SingleChildScrollView(
+                              child: Text(debugInfo),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Get.back(),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      child: Text(
+                        'Debug',
+                        style: TextStyle(
+                          color: Colors.orange,
+                          fontSize: 12.sp,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(height: 16.h),
-              // Row(
-              //   children: [
-              //     Checkbox(
-              //       value: true,
-              //       onChanged: (value) {},
-              //       activeColor: AppColors.primaryButtonColor,
-              //     ),
-              //     GestureDetector(
-              //       onTap: () {
-              //         // handle T&C and Policy tap
-              //       },
-              //       child: SizedBox(
-              //         width: 0.7.sw,
-              //         child: const Text(
-              //           'I agree with the Terms & Conditions and Policy',
-              //           style: TextStyle(decoration: TextDecoration.underline),
-              //         ),
-              //       ),
-              //     ),
-              //   ],
-              // ),
+                SizedBox(height: 8.h),
+                Container(
+                  width: 1.sw,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: files.length,
+                    itemBuilder: (context, index) {
+                      final file = files[index];
+                      final fileSizeInBytes = file.file.size;
+                      final fileSizeInMB = (fileSizeInBytes / (1024 * 1024)).toStringAsFixed(2);
+                      
+                      return Container(
+                        decoration: BoxDecoration(
+                          border: index > 0 ? Border(top: BorderSide(color: Colors.grey.shade200)) : null,
+                        ),
+                        child: ListTile(
+                          leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+                          title: Text(
+                            file.file.name,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'PDF Document • ${fileSizeInMB} MB',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close, color: Colors.red),
+                            onPressed: () {
+                              setState(() {
+                                files.removeAt(index);
+                                _selectedFiles.removeAt(index);
+                              });
+                              Get.snackbar(
+                                "File Removed",
+                                "Removed ${file.file.name}",
+                                snackPosition: SnackPosition.TOP,
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
               SizedBox(height: 16.h),
               SizedBox(
                 width: 1.sw,
