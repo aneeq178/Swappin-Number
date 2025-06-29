@@ -91,8 +91,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ),
               SizedBox(height: 20.h),
               isAllInclusive ? buildAllInclusivePackage() : Container(),
-             
-                
               SizedBox(height: 40.h),
               SizedBox(
                 height: 48.h,
@@ -152,25 +150,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
             style: TextStyle(fontSize: 14.sp),
           ),
           SizedBox(height: 10.h),
-          buildServiceItem("Collection Accounts",
-              "Dispute and remove negative collection records."),
-          buildServiceItem(
-              "Charge-Off Accounts", "Resolve and remove charge-off accounts."),
-          buildServiceItem(
-              "Medical Bills", "Address outstanding medical debts."),
-          buildServiceItem(
-              "Late Payments", "Challenge and remove late payment records."),
-          buildServiceItem("Hard Inquiries",
-              "Dispute unauthorized or outdated credit inquiries."),
-          buildServiceItem("Repossessions", "Remove repossession entries."),
-          buildServiceItem("Bankruptcies",
-              "Assist with disputing and potentially removing bankruptcy records."),
-          buildServiceItem("Student Loans",
-              "Dispute issues related to student loan accounts."),
-          buildServiceItem("Evictions",
-              "Remove eviction records impacting your rental history."),
-          buildServiceItem("Public Records",
-              "Dispute and remove public records, such as judgments and liens."),
+          buildServiceItem("Courses & Ebooks",
+              "Learn how to dispute negative items legally, understand Metro 2 and FCRA regulations, and how to structure a six-figure credit or funding business from the ground up. You'll get access to step-by-step courses, templates, and downloadable resources."),
+          buildServiceItem("Al-Powered Dispute System",
+              "Our platform walks you through the entire credit repair process. Just upload your credit reports, select the accounts you want to dispute, and the app will auto generate legally formatted dispute letters - backed by Metro 2 codes, FCRA laws, and court cases."),
+          buildServiceItem("Smart Uploads & Tracking",
+              "Upload your credit reports, mark inaccurate or negative accounts, and track the entire dispute process through your dashboard. USPS tracking and dispute history are included."),
+          buildServiceItem("FratHouse Community",
+              "This is a private space where members post their results, ask questions, network, and share success strategies. It's support, accountability, and momentum all in one."),
+          buildServiceItem("Referral Program",
+              "Earn cash by referring others. You'll get your own referral dashboard where you can track invites, payouts, and your place on the leaderboard. Simple, transparent, and fully automated."),
           SizedBox(height: 20.h),
           Text(
             "Monthly Payment: \$97.00 (sign-up fee waived)",
@@ -244,7 +233,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   // navigateToPaymentScreen("Monthly Payment: \$89.99");
                 },
               ),
-              
               ListTile(
                 title: Text(
                   "Annual Payment Including Courses: \$870",

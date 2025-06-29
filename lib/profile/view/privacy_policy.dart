@@ -117,8 +117,8 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
         title: Text(
           'Privacy Policy',
           style: TextStyle(
-              color: Colors.black, 
-              fontSize: 20.sp, 
+              color: Colors.black,
+              fontSize: 20.sp,
               fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -131,7 +131,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
         ),
       ),
       body: Padding(
-        padding: EdgeInsets.all(16.sp),
+        padding: EdgeInsets.all(10.sp),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -146,7 +146,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                 ),
                 child: ToggleButtons(
                   constraints: BoxConstraints.expand(
-                    width: (0.9.sw - 2) / 2, // Account for border width
+                    width: (0.89.sw - 2) / 2, // Account for border width
                     height: 40.h,
                   ),
                   borderRadius: BorderRadius.circular(30.r),
@@ -180,7 +180,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
               ),
             ),
             SizedBox(height: 20.h),
-            
+
             // Privacy Policy Content - Now wrapped in Expanded and SingleChildScrollView
             Expanded(
               child: SingleChildScrollView(
@@ -196,14 +196,14 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16.h),
             Text(
               ' Last Updated on June 24, 2024',
-              style: TextStyle(height: 1.2, fontSize: 12.sp, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                  height: 1.2, fontSize: 12.sp, fontWeight: FontWeight.w700),
             ),
             SizedBox(height: 16.h),
-
           ],
         ),
       ),

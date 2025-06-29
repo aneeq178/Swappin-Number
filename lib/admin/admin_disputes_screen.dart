@@ -21,7 +21,8 @@ class AdminDisputesScreen extends StatefulWidget {
   State<AdminDisputesScreen> createState() => _AdminDisputesScreenState();
 }
 
-class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTickerProviderStateMixin {
+class _AdminDisputesScreenState extends State<AdminDisputesScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final DisputeController _disputeController = Get.put(DisputeController());
   void _logout() async {
@@ -37,6 +38,7 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
       log('Logout failed: $e');
     }
   }
+
   @override
   void initState() {
     super.initState();
@@ -63,7 +65,7 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
           ],
         ),
       ),
-       drawer: Drawer(
+      drawer: Drawer(
         backgroundColor: Colors.white,
         child: Column(
           children: [
@@ -84,7 +86,6 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
                 color: AppColors.primaryButtonColor,
               ),
             ),
-            
             ListTile(
               leading: const Icon(Icons.manage_accounts),
               title: const Text('Manage Content'),
@@ -107,10 +108,10 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
         children: [
           // Pending tab
           DisputeListTab(status: DisputeStatus.pending),
-          
+
           // Approved tab
           DisputeListTab(status: DisputeStatus.approved),
-          
+
           // Rejected tab
           DisputeListTab(status: DisputeStatus.rejected),
         ],
@@ -121,7 +122,7 @@ class _AdminDisputesScreenState extends State<AdminDisputesScreen> with SingleTi
 
 class DisputeListTab extends StatelessWidget {
   final DisputeStatus status;
-  
+
   DisputeListTab({
     super.key,
     required this.status,
@@ -145,7 +146,8 @@ class DisputeListTab extends StatelessWidget {
         }
 
         final allDisputes = snapshot.data ?? [];
-        final filteredDisputes = allDisputes.where((d) => d.status == status).toList();
+        final filteredDisputes =
+            allDisputes.where((d) => d.status == status).toList();
 
         if (filteredDisputes.isEmpty) {
           return Center(
@@ -301,6 +303,16 @@ class AdminDisputeCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 16.h),
+            Text(
+              dispute.description,
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w400,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            SizedBox(height: 16.h),
             Align(
               alignment: Alignment.centerRight,
               child: Container(
@@ -327,7 +339,8 @@ class AdminDisputeCard extends StatelessWidget {
                   onPressed: () {
                     Get.to(() => DisputeDetailScreen(dispute: dispute));
                   },
-                  icon: Icon(Icons.arrow_forward_ios, color: Colors.white, size: 14.r),
+                  icon: Icon(Icons.arrow_forward_ios,
+                      color: Colors.white, size: 14.r),
                   label: Text(
                     'View Detail',
                     style: TextStyle(
@@ -392,7 +405,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
     }
 
     setState(() => _isLoading = true);
-    
+
     try {
       final success = await _disputeController.approveDispute(
         widget.dispute.id,
@@ -437,7 +450,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
     }
 
     setState(() => _isLoading = true);
-    
+
     try {
       final success = await _disputeController.rejectDispute(
         widget.dispute.id,
@@ -477,6 +490,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    print(widget.dispute.pdfUrls);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dispute Details'),
@@ -492,7 +506,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   Row(
                     children: [
                       CircleAvatar(
-                        backgroundImage: NetworkImage(widget.dispute.userAvatar),
+                        backgroundImage:
+                            NetworkImage(widget.dispute.userAvatar),
                         radius: 24.r,
                       ),
                       SizedBox(width: 16.w),
@@ -520,7 +535,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                     ],
                   ),
                   SizedBox(height: 24.h),
-                  
+
                   // Dispute info
                   Text(
                     'Dispute Information',
@@ -531,12 +546,14 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   ),
                   SizedBox(height: 8.h),
                   _infoItem('Status', _getStatusText(widget.dispute.status)),
-                  _infoItem('Created At', _formatDate(widget.dispute.createdAt.toDate())),
+                  _infoItem('Created At',
+                      _formatDate(widget.dispute.createdAt.toDate())),
                   if (widget.dispute.reviewedAt != null)
-                    _infoItem('Reviewed At', _formatDate(widget.dispute.reviewedAt!.toDate())),
-                  
+                    _infoItem('Reviewed At',
+                        _formatDate(widget.dispute.reviewedAt!.toDate())),
+
                   SizedBox(height: 24.h),
-                  
+
                   // Title and content
                   Text(
                     'Dispute Content',
@@ -546,7 +563,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                     ),
                   ),
                   SizedBox(height: 8.h),
-                  
+
                   Text(
                     'Title',
                     style: TextStyle(
@@ -570,7 +587,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                       ),
                     ),
                   ),
-                  
+
                   SizedBox(height: 16.h),
                   Text(
                     'Description',
@@ -595,12 +612,11 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                       ),
                     ),
                   ),
-                  
+
                   SizedBox(height: 16.h),
-                 
-                  
+
                   SizedBox(height: 24.h),
-                  
+
                   // PDF view buttons
                   if (widget.dispute.pdfUrls.isNotEmpty) ...[
                     Text(
@@ -622,9 +638,10 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                             onPressed: () {
                               // Launch PDF viewer
                               Get.to(() => PDFViewerScreen(
-                                pdfUrl: pdfUrl,
-                                title: '${widget.dispute.title} - Document ${index + 1}',
-                              ));
+                                    pdfUrl: pdfUrl,
+                                    title:
+                                        '${widget.dispute.title} - Document ${index + 1}',
+                                  ));
                             },
                             icon: const Icon(Icons.picture_as_pdf),
                             label: Text('View PDF Document ${index + 1}'),
@@ -642,7 +659,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                     }).toList(),
                     SizedBox(height: 24.h),
                   ],
-                  
+
                   // Admin response section
                   if (widget.dispute.status == DisputeStatus.pending) ...[
                     Text(
@@ -726,7 +743,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                                 widget.dispute.status == DisputeStatus.approved
                                     ? Icons.check_circle
                                     : Icons.cancel,
-                                color: widget.dispute.status == DisputeStatus.approved
+                                color: widget.dispute.status ==
+                                        DisputeStatus.approved
                                     ? Colors.green
                                     : Colors.red,
                                 size: 20.r,
@@ -739,7 +757,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                                 style: TextStyle(
                                   fontSize: 16.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: widget.dispute.status == DisputeStatus.approved
+                                  color: widget.dispute.status ==
+                                          DisputeStatus.approved
                                       ? Colors.green
                                       : Colors.red,
                                 ),
@@ -748,7 +767,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                           ),
                           SizedBox(height: 8.h),
                           Text(
-                            widget.dispute.adminComment ?? 'No comment provided',
+                            widget.dispute.adminComment ??
+                                'No comment provided',
                             style: TextStyle(
                               fontSize: 14.sp,
                             ),
@@ -823,4 +843,4 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         return 'Pending Review';
     }
   }
-} 
+}

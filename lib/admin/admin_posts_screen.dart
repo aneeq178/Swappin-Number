@@ -79,7 +79,6 @@ class _PostsFeedState extends State<AdminPostsFeed> {
                 color: AppColors.primaryButtonColor,
               ),
             ),
-            
             ListTile(
               leading: const Icon(Icons.manage_accounts),
               title: const Text('Manage Content'),
@@ -182,70 +181,111 @@ class _ActivityPostState extends State<ActivityPost> {
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 16),
-              Text(
-                "Posted on: ${DateFormat('MM/dd/yy').format(widget.postModel.createdAt.toDate())}",
-                style: const TextStyle(fontSize: 14),
-              ),
               const SizedBox(height: 16),
-              widget.postModel.status == PostStatus.approved
-                  ? const Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Approved',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                            fontSize: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_month,
+                        size: 18.sp,
+                        color: Colors.blue,
                       ),
-                    )
-                  : widget.postModel.status == PostStatus.rejected
+                      Column(
+                        children: [
+                          const Text(
+                            "   Posted on:",
+                            style: TextStyle(fontSize: 14),
+                          ),
+                          Text(
+                            "   ${DateFormat('MM/dd/yy').format(widget.postModel.createdAt.toDate())}",
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  widget.postModel.status == PostStatus.approved
                       ? const Align(
                           alignment: Alignment.centerRight,
                           child: Text(
-                            'Rejected',
+                            'Approved',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.red,
+                                color: Colors.green,
                                 fontSize: 16),
                           ),
                         )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                adminController.updatePostStatus(
-                                    widget.postModel.id, PostStatus.rejected);
-                              },
-                              icon: Icon(Icons.close, color: AppColors.primaryButtonColor, size: 18.sp),
-                              label: Text('Reject', style: TextStyle(fontSize: 14.sp, color: AppColors.primaryButtonColor, fontWeight: FontWeight.w600)),
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: AppColors.primaryButtonColor.withOpacity(0.7), width: 1.5),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8.r),
-                                ),
-                                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                      : widget.postModel.status == PostStatus.rejected
+                          ? const Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Rejected',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red,
+                                    fontSize: 16),
                               ),
-                            ),
-                            SizedBox(width: 10.w),
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                adminController.updatePostStatus(
-                                    widget.postModel.id, PostStatus.approved);
-                              },
-                              icon: Icon(Icons.check, color: Colors.white, size: 18.sp),
-                              label: Text('Approve', style: TextStyle(fontSize: 14.sp, color: Colors.white, fontWeight: FontWeight.w600)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryButtonColor,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8.r),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    adminController.updatePostStatus(
+                                        widget.postModel.id,
+                                        PostStatus.rejected);
+                                  },
+                                  icon: Icon(Icons.close,
+                                      color: AppColors.primaryButtonColor,
+                                      size: 18.sp),
+                                  label: Text('Reject',
+                                      style: TextStyle(
+                                          fontSize: 14.sp,
+                                          color: AppColors.primaryButtonColor,
+                                          fontWeight: FontWeight.w600)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                        color: AppColors.primaryButtonColor
+                                            .withOpacity(0.7),
+                                        width: 1.5),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 16.w, vertical: 10.h),
+                                  ),
                                 ),
-                                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                              ),
+                                SizedBox(width: 10.w),
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    adminController.updatePostStatus(
+                                        widget.postModel.id,
+                                        PostStatus.approved);
+                                  },
+                                  icon: Icon(Icons.check,
+                                      color: Colors.white, size: 18.sp),
+                                  label: Text('Approve',
+                                      style: TextStyle(
+                                          fontSize: 14.sp,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        AppColors.primaryButtonColor,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 16.w, vertical: 10.h),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                ],
+              ),
             ],
           ),
         ),
