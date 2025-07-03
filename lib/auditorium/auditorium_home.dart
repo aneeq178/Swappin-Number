@@ -14,6 +14,7 @@ import 'package:swappin_numbers/auditorium/my_cart_screen.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/profile/view/profile_screen.dart';
 import 'package:swappin_numbers/stripe/view/subscription_screen.dart';
+import 'package:swappin_numbers/auditorium/video_player_screen.dart';
 
 import '../frat_houuse/controller/frat_house_controller.dart';
 import 'course_material_screen.dart';
@@ -225,12 +226,12 @@ class _AuditoriumState extends State<Auditorium> {
                           width: 10.w,
                           height: 10.h,
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.only(top: 10.h),
-                              child: Text(
+                        Padding(
+                          padding: EdgeInsets.only(top: 10.h),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
                                 'Swappin Number',
                                 style: TextStyle(
                                   color: AppColors.primaryButtonColor,
@@ -238,16 +239,34 @@ class _AuditoriumState extends State<Auditorium> {
                                   fontSize: 18.sp,
                                 ),
                               ),
-                            ),
-                            // Text(
-                            //   postsContoller.currentUser.value!.name,
-                            //   style: TextStyle(
-                            //     color: Colors.black,
-                            //     fontSize: 14.sp,
-                            //     fontWeight: FontWeight.bold,
-                            //   ),
-                            // ),
-                          ],
+                              SizedBox(width: 170.w),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const VideoPlayerScreen(
+                                              autoPlay: true),
+                                    ),
+                                  );
+                                },
+                                child: Icon(
+                                  Icons.play_circle_fill,
+                                  color: AppColors.primaryButtonColor,
+                                  size: 24.sp,
+                                ),
+                              ),
+
+                              // Text(
+                              //   postsContoller.currentUser.value!.name,
+                              //   style: TextStyle(
+                              //     color: Colors.black,
+                              //     fontSize: 14.sp,
+                              //     fontWeight: FontWeight.bold,
+                              //   ),
+                              // ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

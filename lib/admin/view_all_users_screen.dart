@@ -29,8 +29,6 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
     'Not Subscribed',
     'Monthly Subscription',
     'Annual Subscription',
-    'Active Users',
-    'Inactive Users'
   ];
 
   final List<String> _sortOptions = [
@@ -57,21 +55,20 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
   Future<void> _fetchAllUsers() async {
     try {
       setState(() => _isLoading = true);
-      
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection('users')
-          .get();
-      
+
+      final querySnapshot =
+          await FirebaseFirestore.instance.collection('users').get();
+
       final users = querySnapshot.docs
           .map((doc) => UserModel.fromMap(doc.data()))
           .toList();
-      
+
       setState(() {
         _allUsers = users;
         _filteredUsers = users;
         _isLoading = false;
       });
-      
+
       _applyFiltersAndSort();
     } catch (e) {
       setState(() => _isLoading = false);
@@ -93,28 +90,36 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
     // Apply search filter
     if (_searchController.text.isNotEmpty) {
       String searchTerm = _searchController.text.toLowerCase();
-      filtered = filtered.where((user) =>
-          user.name.toLowerCase().contains(searchTerm) ||
-          user.email.toLowerCase().contains(searchTerm) ||
-          user.phoneNumber.contains(searchTerm)).toList();
+      filtered = filtered
+          .where((user) =>
+              user.name.toLowerCase().contains(searchTerm) ||
+              user.email.toLowerCase().contains(searchTerm) ||
+              user.phoneNumber.contains(searchTerm))
+          .toList();
     }
 
     // Apply category filter
     switch (_selectedFilter) {
       case 'Subscribed':
-        filtered = filtered.where((user) => 
-            user.subscriptionType.isNotEmpty && user.subscriptionType != '').toList();
+        filtered = filtered
+            .where((user) =>
+                user.subscriptionType.isNotEmpty && user.subscriptionType != '')
+            .toList();
         break;
       case 'Not Subscribed':
-        filtered = filtered.where((user) => 
-            user.subscriptionType.isEmpty || user.subscriptionType == '').toList();
+        filtered = filtered
+            .where((user) =>
+                user.subscriptionType.isEmpty || user.subscriptionType == '')
+            .toList();
         break;
       case 'Monthly Subscription':
-        filtered = filtered.where((user) => 
-            user.subscriptionType == 'months').toList();
+        filtered = filtered
+            .where((user) => user.subscriptionType == 'months')
+            .toList();
         break;
       case 'Annual Subscription':
-        filtered = filtered.where((user) => user.subscriptionType == 'years').toList();
+        filtered =
+            filtered.where((user) => user.subscriptionType == 'years').toList();
         break;
       case 'Active Users':
         filtered = filtered.where((user) => user.isActive).toList();
@@ -153,8 +158,9 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                 return 1;
             }
           }
-          
-          return getPriority(b.subscriptionType).compareTo(getPriority(a.subscriptionType));
+
+          return getPriority(b.subscriptionType)
+              .compareTo(getPriority(a.subscriptionType));
         });
         break;
     }
@@ -178,10 +184,10 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
   String _getActivityStatus(UserModel user) {
     if (!user.isActive) return 'Inactive';
     if (user.lastActiveAt == null) return 'Unknown';
-    
+
     final now = DateTime.now();
     final difference = now.difference(user.lastActiveAt!);
-    
+
     if (difference.inMinutes < 15) return 'Online';
     if (difference.inHours < 24) return 'Today';
     if (difference.inDays < 7) return 'This week';
@@ -286,7 +292,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
         child: Container(
           padding: EdgeInsets.all(20.w),
           child: Column(
@@ -296,7 +303,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                 children: [
                   CircleAvatar(
                     radius: 30.r,
-                    backgroundImage: CachedNetworkImageProvider(user.userAvatar),
+                    backgroundImage:
+                        CachedNetworkImageProvider(user.userAvatar),
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
@@ -323,18 +331,40 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                 ],
               ),
               SizedBox(height: 20.h),
-              _buildDetailRow('Phone', user.phoneNumber.isNotEmpty ? user.phoneNumber : 'Not provided'),
-              _buildDetailRow('Address', user.address.isNotEmpty ? user.address : 'Not provided'),
-              _buildDetailRow('Gender', user.gender.isNotEmpty ? user.gender : 'Not specified'),
-              _buildDetailRow('Date of Birth', user.dateOfBirth.isNotEmpty ? user.dateOfBirth : 'Not provided'),
-              _buildDetailRow('Subscription Type', user.subscriptionType.isNotEmpty ? user.subscriptionType.capitalizeFirst! : 'Not subscribed'),
-              _buildDetailRow('Subscription ID', user.subscriptionId.isNotEmpty ? user.subscriptionId : 'None'),
-              _buildDetailRow('Books Purchased', '${user.booksPurchased.length}'),
+              _buildDetailRow(
+                  'Phone',
+                  user.phoneNumber.isNotEmpty
+                      ? user.phoneNumber
+                      : 'Not provided'),
+              _buildDetailRow('Address',
+                  user.address.isNotEmpty ? user.address : 'Not provided'),
+              _buildDetailRow('Gender',
+                  user.gender.isNotEmpty ? user.gender : 'Not specified'),
+              _buildDetailRow(
+                  'Date of Birth',
+                  user.dateOfBirth.isNotEmpty
+                      ? user.dateOfBirth
+                      : 'Not provided'),
+              _buildDetailRow(
+                  'Subscription Type',
+                  user.subscriptionType.isNotEmpty
+                      ? user.subscriptionType.capitalizeFirst!
+                      : 'Not subscribed'),
+              _buildDetailRow(
+                  'Subscription ID',
+                  user.subscriptionId.isNotEmpty
+                      ? user.subscriptionId
+                      : 'None'),
+              _buildDetailRow(
+                  'Books Purchased', '${user.booksPurchased.length}'),
               _buildDetailRow('Following', '${user.following.length}'),
               _buildDetailRow('Followers', '${user.followers.length}'),
-              _buildDetailRow('Last Active', user.lastActiveAt != null 
-                  ? DateFormat('MMM dd, yyyy at hh:mm a').format(user.lastActiveAt!) 
-                  : 'Never'),
+              _buildDetailRow(
+                  'Last Active',
+                  user.lastActiveAt != null
+                      ? DateFormat('MMM dd, yyyy at hh:mm a')
+                          .format(user.lastActiveAt!)
+                      : 'Never'),
               SizedBox(height: 20.h),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
@@ -394,7 +424,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
               // TODO: Implement suspend user functionality
               Get.snackbar('Info', 'Suspend feature coming soon');
             },
-            child: const Text('Suspend', style: TextStyle(color: Colors.orange)),
+            child:
+                const Text('Suspend', style: TextStyle(color: Colors.orange)),
           ),
         ],
       ),
@@ -406,7 +437,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete User'),
-        content: Text('Are you sure you want to permanently delete ${user.name}? This action cannot be undone.'),
+        content: Text(
+            'Are you sure you want to permanently delete ${user.name}? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -426,7 +458,10 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
 
   Future<void> _deleteUser(UserModel user) async {
     try {
-      await FirebaseFirestore.instance.collection('users').doc(user.id).delete();
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.id)
+          .delete();
       Get.snackbar(
         'Success',
         'User ${user.name} has been deleted',
@@ -492,6 +527,7 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               value: _selectedFilter,
+                              isExpanded: true,
                               decoration: InputDecoration(
                                 labelText: 'Filter',
                                 border: OutlineInputBorder(
@@ -499,11 +535,19 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                 ),
                                 filled: true,
                                 fillColor: Colors.white,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 8.h,
+                                ),
                               ),
                               items: _filterOptions.map((filter) {
                                 return DropdownMenuItem(
                                   value: filter,
-                                  child: Text(filter),
+                                  child: Text(
+                                    filter,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 14.sp),
+                                  ),
                                 );
                               }).toList(),
                               onChanged: (value) {
@@ -518,6 +562,7 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               value: _selectedSort,
+                              isExpanded: true,
                               decoration: InputDecoration(
                                 labelText: 'Sort by',
                                 border: OutlineInputBorder(
@@ -525,11 +570,19 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                 ),
                                 filled: true,
                                 fillColor: Colors.white,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 8.h,
+                                ),
                               ),
                               items: _sortOptions.map((sort) {
                                 return DropdownMenuItem(
                                   value: sort,
-                                  child: Text(sort),
+                                  child: Text(
+                                    sort,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 14.sp),
+                                  ),
                                 );
                               }).toList(),
                               onChanged: (value) {
@@ -582,9 +635,10 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                           itemCount: _filteredUsers.length,
                           itemBuilder: (context, index) {
                             final user = _filteredUsers[index];
-                            final subscriptionStatus = _getSubscriptionStatus(user);
+                            final subscriptionStatus =
+                                _getSubscriptionStatus(user);
                             final activityStatus = _getActivityStatus(user);
-                            
+
                             return Card(
                               margin: EdgeInsets.symmetric(vertical: 4.h),
                               elevation: 2,
@@ -597,7 +651,9 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                   children: [
                                     CircleAvatar(
                                       radius: 25.r,
-                                      backgroundImage: CachedNetworkImageProvider(user.userAvatar),
+                                      backgroundImage:
+                                          CachedNetworkImageProvider(
+                                              user.userAvatar),
                                     ),
                                     if (user.isActive)
                                       Positioned(
@@ -609,7 +665,8 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                           decoration: BoxDecoration(
                                             color: Colors.green,
                                             shape: BoxShape.circle,
-                                            border: Border.all(color: Colors.white, width: 2),
+                                            border: Border.all(
+                                                color: Colors.white, width: 2),
                                           ),
                                         ),
                                       ),
@@ -632,17 +689,22 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                         vertical: 4.h,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: _getStatusColor(subscriptionStatus).withOpacity(0.1),
-                                        borderRadius: BorderRadius.circular(12.r),
+                                        color:
+                                            _getStatusColor(subscriptionStatus)
+                                                .withOpacity(0.1),
+                                        borderRadius:
+                                            BorderRadius.circular(12.r),
                                         border: Border.all(
-                                          color: _getStatusColor(subscriptionStatus),
+                                          color: _getStatusColor(
+                                              subscriptionStatus),
                                           width: 1,
                                         ),
                                       ),
                                       child: Text(
                                         subscriptionStatus,
                                         style: TextStyle(
-                                          color: _getStatusColor(subscriptionStatus),
+                                          color: _getStatusColor(
+                                              subscriptionStatus),
                                           fontSize: 10.sp,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -672,7 +734,9 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                         SizedBox(width: 4.w),
                                         Expanded(
                                           child: Text(
-                                            user.phoneNumber.isNotEmpty ? user.phoneNumber : 'No phone',
+                                            user.phoneNumber.isNotEmpty
+                                                ? user.phoneNumber
+                                                : 'No phone',
                                             style: TextStyle(
                                               fontSize: 12.sp,
                                               color: Colors.grey[500],
@@ -685,13 +749,17 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
                                             vertical: 2.h,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: _getStatusColor(activityStatus).withOpacity(0.1),
-                                            borderRadius: BorderRadius.circular(8.r),
+                                            color:
+                                                _getStatusColor(activityStatus)
+                                                    .withOpacity(0.1),
+                                            borderRadius:
+                                                BorderRadius.circular(8.r),
                                           ),
                                           child: Text(
                                             activityStatus,
                                             style: TextStyle(
-                                              color: _getStatusColor(activityStatus),
+                                              color: _getStatusColor(
+                                                  activityStatus),
                                               fontSize: 10.sp,
                                               fontWeight: FontWeight.w500,
                                             ),
@@ -715,4 +783,4 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
             ),
     );
   }
-} 
+}
