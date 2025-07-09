@@ -400,8 +400,12 @@ class AuthController extends GetxController {
       await prefs.setString('agreement_date', agreementData['date'] ?? '');
       await prefs.setBool(
           'agreement_accepted', agreementData['accepted'] ?? false);
+      await prefs.setString('agreement_signature_image_url',
+          agreementData['signatureImageUrl'] ?? '');
+      await prefs.setString(
+          'agreement_pdf_url', agreementData['agreementPdfUrl'] ?? '');
 
-      log('Membership agreement stored locally');
+      log('Membership agreement stored locally with PDF URL: ${agreementData['agreementPdfUrl']}');
     } catch (e) {
       log('Error storing membership agreement: $e');
     }
@@ -416,6 +420,9 @@ class AuthController extends GetxController {
         'signature': prefs.getString('agreement_signature') ?? '',
         'date': prefs.getString('agreement_date') ?? '',
         'accepted': prefs.getBool('agreement_accepted') ?? false,
+        'signatureImageUrl':
+            prefs.getString('agreement_signature_image_url') ?? '',
+        'agreementPdfUrl': prefs.getString('agreement_pdf_url') ?? '',
       };
     } catch (e) {
       log('Error retrieving membership agreement: $e');
@@ -424,6 +431,8 @@ class AuthController extends GetxController {
         'signature': '',
         'date': '',
         'accepted': false,
+        'signatureImageUrl': '',
+        'agreementPdfUrl': '',
       };
     }
   }
@@ -436,6 +445,8 @@ class AuthController extends GetxController {
       await prefs.remove('agreement_signature');
       await prefs.remove('agreement_date');
       await prefs.remove('agreement_accepted');
+      await prefs.remove('agreement_signature_image_url');
+      await prefs.remove('agreement_pdf_url');
 
       log('Membership agreement data cleared from local storage');
     } catch (e) {
@@ -508,7 +519,7 @@ class AuthController extends GetxController {
         password: password,
         phoneNumber: phoneNumber.value,
         phoneCode: phoneCode.value,
-        // membershipAgreement: membershipAgreement,
+        membershipAgreement: membershipAgreement,
       );
 
       // Store user details in Firestore

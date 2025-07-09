@@ -15,6 +15,7 @@ import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/eula_dialog.dart';
 import 'package:swappin_numbers/common/membership_agreement_dialog.dart';
+import 'package:swappin_numbers/common/app_data.dart';
 
 import '../../common/custom_loading_indicator.dart';
 
@@ -43,13 +44,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _checkExistingAgreement() async {
-    final hasAgreement = await authController.hasMembershipAgreement();
+    final bool signatureSaved = await AppData.shared.getSignatureStatus();
 
-    if (hasAgreement) {
-      final agreementData = await authController.getMembershipAgreement();
+    if (signatureSaved) {
       setState(() {
         _membershipAgreementSigned = true;
-        _agreementData = agreementData;
       });
 
       Get.snackbar(
@@ -62,16 +61,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-    final result = await Get.to(() => const MembershipAgreementScreen());
+    await Get.to(() => const MembershipAgreementScreen());
 
-    if (result != null && result['accepted'] == true) {
+    // Check signature status from AppData after returning from agreement screen
+    final bool signatureSaved = await AppData.shared.getSignatureStatus();
+
+    if (signatureSaved) {
       setState(() {
         _membershipAgreementSigned = true;
-        _agreementData = result;
       });
-
-      // Store agreement data locally
-      await authController.storeMembershipAgreement(result);
 
       Get.snackbar(
         'Agreement Signed',

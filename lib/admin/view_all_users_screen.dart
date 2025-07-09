@@ -240,30 +240,12 @@ class _ViewAllUsersScreenState extends State<ViewAllUsersScreen> {
               },
             ),
             _buildActionTile(
-              icon: Icons.block,
-              title: 'Suspend User',
-              color: Colors.orange,
-              onTap: () {
-                Navigator.pop(context);
-                _confirmSuspendUser(user);
-              },
-            ),
-            _buildActionTile(
               icon: Icons.delete,
               title: 'Delete User',
               color: Colors.red,
               onTap: () {
                 Navigator.pop(context);
                 _confirmDeleteUser(user);
-              },
-            ),
-            _buildActionTile(
-              icon: Icons.message,
-              title: 'Send Message',
-              onTap: () {
-                Navigator.pop(context);
-                // TODO: Implement send message functionality
-                Get.snackbar('Info', 'Message feature coming soon');
               },
             ),
           ],

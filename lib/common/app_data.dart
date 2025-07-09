@@ -16,6 +16,7 @@ class AppData {
   String? employer;
   String? date;
   Map<String, dynamic>? reportIssuesResult;
+  bool? signatureSaved;
 
   Future<void> saveScores() async {
     print('SAVING IT HERE ===== $transunionScore $experianScore $equifaxScore');
@@ -56,6 +57,7 @@ class AppData {
     String? experianScoreTemp = prefs.getString('experianScore');
     String? equifaxScoreTemp = prefs.getString('equifaxScore');
     date = prefs.getString('savedDate');
+    signatureSaved = prefs.getBool('signatureSaved') ?? false;
 
     // Load report issues result
     String? reportIssuesResultString = prefs.getString('reportIssuesResult');
@@ -102,6 +104,26 @@ class AppData {
 
     // Save the formatted date in shared preferences
     await prefs.setString('savedDate', formattedDate);
+  }
+
+  Future<void> saveSignatureStatus(bool saved) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('signatureSaved', saved);
+    signatureSaved = saved;
+    print('Signature status saved: $saved');
+  }
+
+  Future<bool> getSignatureStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    signatureSaved = prefs.getBool('signatureSaved') ?? false;
+    return signatureSaved!;
+  }
+
+  Future<void> clearSignatureStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('signatureSaved');
+    signatureSaved = null;
+    print('Signature status cleared');
   }
 
   Future<void> clearCreditReportData() async {
