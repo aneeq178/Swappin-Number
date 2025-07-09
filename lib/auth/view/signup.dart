@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
+import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/eula_dialog.dart';
 import 'package:swappin_numbers/common/membership_agreement_dialog.dart';
@@ -33,7 +34,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool isLoading = false;
   bool _membershipAgreementSigned = false;
   Map<String, dynamic> _agreementData = {};
-  
+
   @override
   void initState() {
     super.initState();
@@ -43,16 +44,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   Future<void> _checkExistingAgreement() async {
     final hasAgreement = await authController.hasMembershipAgreement();
-    
+
     if (hasAgreement) {
       final agreementData = await authController.getMembershipAgreement();
       setState(() {
         _membershipAgreementSigned = true;
         _agreementData = agreementData;
       });
-      
+
       Get.snackbar(
-        'Agreement Found', 
+        'Agreement Found',
         'Your previously signed membership agreement has been loaded.',
         backgroundColor: Colors.blue.shade100,
         colorText: Colors.blue.shade800,
@@ -61,32 +62,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-    final result = await MembershipAgreementHelper.showMembershipAgreementDialog(context);
-    
-    if (result['accepted'] == true) {
+    final result = await Get.to(() => const MembershipAgreementScreen());
+
+    if (result != null && result['accepted'] == true) {
       setState(() {
         _membershipAgreementSigned = true;
         _agreementData = result;
       });
-      
+
       // Store agreement data locally
       await authController.storeMembershipAgreement(result);
-      
+
       Get.snackbar(
-        'Agreement Signed', 
+        'Agreement Signed',
         'Welcome! You can now proceed with creating your account.',
         backgroundColor: Colors.green.shade100,
         colorText: Colors.green.shade800,
       );
     } else {
-      // If they decline or close the agreement, go back to previous screen
+      // If they decline or close the agreement, show message
       Get.snackbar(
-        'Agreement Required', 
+        'Agreement Required',
         'You must sign the membership agreement to create an account.',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
       );
-      // Navigator.pop(context);
     }
   }
 
@@ -96,9 +96,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   //     _membershipAgreementSigned = false;
   //     _agreementData = {};
   //   });
-    
+
   //   Get.snackbar(
-  //     'Agreement Cleared', 
+  //     'Agreement Cleared',
   //     'Previous agreement data has been cleared. You can now sign a new agreement.',
   //     backgroundColor: Colors.orange.shade100,
   //     colorText: Colors.orange.shade800,
@@ -108,7 +108,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void signUp(String phoneNumber) {
     if (!_membershipAgreementSigned) {
       Get.snackbar(
-        'Agreement Required', 
+        'Agreement Required',
         'You must sign the membership agreement first.',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
@@ -132,10 +132,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       context: context,
       builder: (BuildContext context) {
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setStateDialog) {
-            return Dialog(
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
+            builder: (BuildContext context, StateSetter setStateDialog) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15.r),
             ),
             child: Padding(
@@ -183,28 +183,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 52.h,
-                    child: isLoading ? const CustomLoadingIndicator(size: 30,) : CupertinoButton(
-                      color: AppColors.primaryButtonColor,
-                      onPressed: () {
-                        setStateDialog(() {
-                          isLoading = true;
-                        });
-                        authController.signUpWithPhone(
-                            _controller.text, phoneNumber).then((value) {
-                          setStateDialog(() {
-                            isLoading = false;
-                          });
-                        }).catchError((error) {
-                          setStateDialog(() {
-                            isLoading = false;
-                          });
-                        });
-                      },
-                      child: Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 16.sp, color: Colors.white),
-                      ),
-                    ),
+                    child: isLoading
+                        ? const CustomLoadingIndicator(
+                            size: 30,
+                          )
+                        : CupertinoButton(
+                            color: AppColors.primaryButtonColor,
+                            onPressed: () {
+                              setStateDialog(() {
+                                isLoading = true;
+                              });
+                              authController
+                                  .signUpWithPhone(
+                                      _controller.text, phoneNumber)
+                                  .then((value) {
+                                setStateDialog(() {
+                                  isLoading = false;
+                                });
+                              }).catchError((error) {
+                                setStateDialog(() {
+                                  isLoading = false;
+                                });
+                              });
+                            },
+                            child: Text(
+                              'Confirm',
+                              style: TextStyle(
+                                  fontSize: 16.sp, color: Colors.white),
+                            ),
+                          ),
                   ),
                   SizedBox(height: 16.h),
                   SizedBox(
@@ -215,7 +222,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         Navigator.pop(context); // Close the dialog
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.primaryButtonColor),
+                        side: const BorderSide(
+                            color: AppColors.primaryButtonColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.r),
                         ),
@@ -233,7 +241,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
             ),
           );
-      });
+        });
       },
     );
   }
@@ -273,17 +281,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
               ),
               SizedBox(height: 32.h),
-              
+
               // Membership Agreement Status Section
               Container(
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
-                  color: _membershipAgreementSigned 
-                      ? Colors.green.shade50 
+                  color: _membershipAgreementSigned
+                      ? Colors.green.shade50
                       : Colors.orange.shade50,
                   border: Border.all(
-                    color: _membershipAgreementSigned 
-                        ? Colors.green.shade300 
+                    color: _membershipAgreementSigned
+                        ? Colors.green.shade300
                         : Colors.orange.shade300,
                   ),
                   borderRadius: BorderRadius.circular(12.r),
@@ -294,11 +302,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Row(
                       children: [
                         Icon(
-                          _membershipAgreementSigned 
-                              ? Icons.check_circle 
+                          _membershipAgreementSigned
+                              ? Icons.check_circle
                               : Icons.warning_amber,
-                          color: _membershipAgreementSigned 
-                              ? Colors.green.shade700 
+                          color: _membershipAgreementSigned
+                              ? Colors.green.shade700
                               : Colors.orange.shade700,
                           size: 24.sp,
                         ),
@@ -308,14 +316,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _membershipAgreementSigned 
-                                    ? "Membership Agreement Signed ✓" 
+                                _membershipAgreementSigned
+                                    ? "Membership Agreement Signed ✓"
                                     : "Membership Agreement Required",
                                 style: TextStyle(
                                   fontSize: 16.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: _membershipAgreementSigned 
-                                      ? Colors.green.shade800 
+                                  color: _membershipAgreementSigned
+                                      ? Colors.green.shade800
                                       : Colors.orange.shade800,
                                 ),
                               ),
@@ -466,9 +474,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ],
                 ),
               ),
-              
+
               SizedBox(height: 32.h),
-              
+
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 10.0.r),
                 child: InternationalPhoneNumberInput(
@@ -522,9 +530,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
                   child: Text(
-                    _membershipAgreementSigned
-                        ? 'Sign Up'
-                        : 'Sign Up',
+                    _membershipAgreementSigned ? 'Sign Up' : 'Sign Up',
                     style: TextStyle(
                         fontSize: 16.sp,
                         color: Colors.white,
@@ -553,8 +559,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ..onTap = () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    LoginPhoneScreen(),
+                                builder: (context) => LoginPhoneScreen(),
                               ),
                             );
                             // Handle login action
