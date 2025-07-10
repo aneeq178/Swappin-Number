@@ -21,6 +21,7 @@ class UserModel {
   String
       contentFilterLevel; // "low", "medium", "high" - determines the level of content filtering
   Map<String, dynamic> membershipAgreement; // Store membership agreement data
+  String? agreementPdfUrl; // URL to the signed agreement PDF in Firebase Storage
   bool isActive; // Track if user is currently active
   DateTime? lastActiveAt; // Track when user was last active
 
@@ -45,6 +46,7 @@ class UserModel {
     List<String>? blockedUsers,
     this.contentFilterLevel = 'medium',
     Map<String, dynamic>? membershipAgreement,
+    this.agreementPdfUrl,
     this.isActive = false,
     this.lastActiveAt,
   })  : following = following ?? [],
@@ -76,6 +78,7 @@ class UserModel {
       'contentFilterLevel': contentFilterLevel,
       'userAvatar': userAvatar,
       'membershipAgreement': membershipAgreement,
+      'agreementPdfUrl': agreementPdfUrl,
       'isActive': isActive,
       'lastActiveAt': lastActiveAt?.toIso8601String(),
     };
@@ -105,6 +108,7 @@ class UserModel {
       contentFilterLevel: map['contentFilterLevel'] ?? 'medium',
       membershipAgreement:
           Map<String, dynamic>.from(map['membershipAgreement'] ?? {}),
+      agreementPdfUrl: map['agreementPdfUrl'],
       isActive: map['isActive'] ?? false,
       lastActiveAt: map['lastActiveAt'] != null
           ? DateTime.parse(map['lastActiveAt'])
@@ -134,6 +138,7 @@ class UserModel {
     List<String>? blockedUsers,
     String? contentFilterLevel,
     Map<String, dynamic>? membershipAgreement,
+    String? agreementPdfUrl,
     bool? isActive,
     DateTime? lastActiveAt,
   }) {
@@ -159,6 +164,7 @@ class UserModel {
       blockedUsers: blockedUsers ?? this.blockedUsers,
       contentFilterLevel: contentFilterLevel ?? this.contentFilterLevel,
       membershipAgreement: membershipAgreement ?? this.membershipAgreement,
+      agreementPdfUrl: agreementPdfUrl ?? this.agreementPdfUrl,
       isActive: isActive ?? this.isActive,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
     );

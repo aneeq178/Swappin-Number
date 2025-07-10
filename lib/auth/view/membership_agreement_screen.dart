@@ -1,16 +1,21 @@
+import 'dart:developer';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:syncfusion_flutter_signaturepad/signaturepad.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:path_provider/path_provider.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
+import 'package:swappin_numbers/auth/view/signup.dart';
 
 class MembershipAgreementScreen extends StatefulWidget {
   const MembershipAgreementScreen({super.key});
@@ -25,6 +30,7 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
   final TextEditingController _nameController = TextEditingController();
   String? _signatureImageUrl;
   String? _agreementPdfUrl;
+  String? _localPdfPath; // Add this to track local PDF path
   Uint8List? _signatureBytes;
 
   String get _currentDate {
@@ -239,44 +245,34 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
 
       Uint8List signatureBytes = byteData.buffer.asUint8List();
 
-      // Upload signature image to Firebase Storage
+      // Save signature image locally for now (will be uploaded after signup)
+      final Directory appDocDir = await getApplicationDocumentsDirectory();
       final String signatureFileName =
-          'signatures/${DateTime.now().millisecondsSinceEpoch}_${_nameController.text.replaceAll(' ', '_')}.png';
-      final Reference signatureStorageRef =
-          FirebaseStorage.instance.ref().child(signatureFileName);
-
-      final UploadTask signatureUploadTask =
-          signatureStorageRef.putData(signatureBytes);
-      final TaskSnapshot signatureSnapshot = await signatureUploadTask;
-      final String signatureDownloadUrl =
-          await signatureSnapshot.ref.getDownloadURL();
+          'signature_${DateTime.now().millisecondsSinceEpoch}_${_nameController.text.replaceAll(' ', '_')}.png';
+      final String localSignaturePath = '${appDocDir.path}/$signatureFileName';
+      await File(localSignaturePath).writeAsBytes(signatureBytes);
 
       // Generate PDF with agreement and signature
       final Uint8List pdfBytes = await _generateAgreementPdf(signatureBytes);
 
-      // Upload PDF to Firebase Storage
+      // Save PDF locally (will be uploaded to Firebase after successful signup)
       final String pdfFileName =
-          'agreements/${DateTime.now().millisecondsSinceEpoch}_${_nameController.text.replaceAll(' ', '_')}_agreement.pdf';
-      final Reference pdfStorageRef =
-          FirebaseStorage.instance.ref().child(pdfFileName);
-
-      final UploadTask pdfUploadTask = pdfStorageRef.putData(pdfBytes);
-      final TaskSnapshot pdfSnapshot = await pdfUploadTask;
-      final String pdfDownloadUrl = await pdfSnapshot.ref.getDownloadURL();
+          'agreement_${DateTime.now().millisecondsSinceEpoch}_${_nameController.text.replaceAll(' ', '_')}.pdf';
+      final String localPdfPath = '${appDocDir.path}/$pdfFileName';
+      await File(localPdfPath).writeAsBytes(pdfBytes);
 
       setState(() {
-        _signatureImageUrl = signatureDownloadUrl;
-        _agreementPdfUrl = pdfDownloadUrl;
+        _localPdfPath = localPdfPath;
         _signatureBytes = signatureBytes;
       });
 
-      // Store membership agreement data in auth controller
+      // Store membership agreement data in auth controller (without Firebase URLs for now)
       final agreementData = {
         'accepted': true,
         'name': _nameController.text.trim(),
         'signature': _nameController.text.trim(),
-        'signatureImageUrl': signatureDownloadUrl,
-        'agreementPdfUrl': pdfDownloadUrl,
+        'localSignaturePath': localSignaturePath,
+        'localPdfPath': localPdfPath,
         'date': DateTime.now().toIso8601String(),
       };
 
@@ -287,16 +283,12 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       // Set signature saved status in AppData
       await AppData.shared.saveSignatureStatus(true);
 
-      Get.snackbar(
-        'Success',
-        'Signature and agreement PDF generated successfully!',
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade800,
-      );
+      log("signature saved locally");
+      Get.to(() => const SignUpScreen());
     } catch (e) {
       Get.snackbar(
         'Error',
-        'Failed to save signature and generate PDF: ${e.toString()}',
+        'Failed to save signature',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
       );

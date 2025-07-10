@@ -47,8 +47,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final bool signatureSaved = await AppData.shared.getSignatureStatus();
 
     if (signatureSaved) {
+      // Load the actual agreement data from AuthController
+      final authController = Get.find<AuthController>();
+      final agreementData = await authController.getMembershipAgreement();
+      
       setState(() {
         _membershipAgreementSigned = true;
+        _agreementData = agreementData;
       });
 
       Get.snackbar(
@@ -67,8 +72,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final bool signatureSaved = await AppData.shared.getSignatureStatus();
 
     if (signatureSaved) {
+      // Load the actual agreement data from AuthController
+      final authController = Get.find<AuthController>();
+      final agreementData = await authController.getMembershipAgreement();
+      
       setState(() {
         _membershipAgreementSigned = true;
+        _agreementData = agreementData;
       });
 
       Get.snackbar(
@@ -327,20 +337,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               ),
                               if (_membershipAgreementSigned) ...[
                                 SizedBox(height: 4.h),
-                                Text(
-                                  "Signed by: ${_agreementData['name']}",
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: Colors.green.shade700,
+                                if (_agreementData['name'] != null && _agreementData['name'].isNotEmpty)
+                                  Text(
+                                    "Signed by: ${_agreementData['name']}",
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: Colors.green.shade700,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  "Date: ${DateTime.parse(_agreementData['date']).toLocal().toString().split(' ')[0]}",
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: Colors.green.shade700,
+                                if (_agreementData['date'] != null && _agreementData['date'].isNotEmpty)
+                                  Text(
+                                    "Date: ${DateTime.parse(_agreementData['date']).toLocal().toString().split(' ')[0]}",
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: Colors.green.shade700,
+                                    ),
                                   ),
-                                ),
                               ],
                             ],
                           ),

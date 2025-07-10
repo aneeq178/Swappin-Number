@@ -1,8 +1,10 @@
 import 'dart:developer';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -400,12 +402,20 @@ class AuthController extends GetxController {
       await prefs.setString('agreement_date', agreementData['date'] ?? '');
       await prefs.setBool(
           'agreement_accepted', agreementData['accepted'] ?? false);
+      
+      // Store local file paths (new fields)
+      await prefs.setString('agreement_local_signature_path',
+          agreementData['localSignaturePath'] ?? '');
+      await prefs.setString('agreement_local_pdf_path',
+          agreementData['localPdfPath'] ?? '');
+      
+      // Store Firebase URLs (will be empty initially, filled after upload)
       await prefs.setString('agreement_signature_image_url',
           agreementData['signatureImageUrl'] ?? '');
       await prefs.setString(
           'agreement_pdf_url', agreementData['agreementPdfUrl'] ?? '');
 
-      log('Membership agreement stored locally with PDF URL: ${agreementData['agreementPdfUrl']}');
+      log('Membership agreement stored locally with local PDF path: ${agreementData['localPdfPath']}');
     } catch (e) {
       log('Error storing membership agreement: $e');
     }
@@ -420,6 +430,8 @@ class AuthController extends GetxController {
         'signature': prefs.getString('agreement_signature') ?? '',
         'date': prefs.getString('agreement_date') ?? '',
         'accepted': prefs.getBool('agreement_accepted') ?? false,
+        'localSignaturePath': prefs.getString('agreement_local_signature_path') ?? '',
+        'localPdfPath': prefs.getString('agreement_local_pdf_path') ?? '',
         'signatureImageUrl':
             prefs.getString('agreement_signature_image_url') ?? '',
         'agreementPdfUrl': prefs.getString('agreement_pdf_url') ?? '',
@@ -431,6 +443,8 @@ class AuthController extends GetxController {
         'signature': '',
         'date': '',
         'accepted': false,
+        'localSignaturePath': '',
+        'localPdfPath': '',
         'signatureImageUrl': '',
         'agreementPdfUrl': '',
       };
@@ -445,6 +459,8 @@ class AuthController extends GetxController {
       await prefs.remove('agreement_signature');
       await prefs.remove('agreement_date');
       await prefs.remove('agreement_accepted');
+      await prefs.remove('agreement_local_signature_path');
+      await prefs.remove('agreement_local_pdf_path');
       await prefs.remove('agreement_signature_image_url');
       await prefs.remove('agreement_pdf_url');
 
@@ -461,6 +477,89 @@ class AuthController extends GetxController {
     } catch (e) {
       log('Error checking membership agreement: $e');
       return false;
+    }
+  }
+
+  /// Upload local PDF file to Firebase Storage and return download URL
+  Future<String?> uploadLocalPdfToFirebase(String localPdfPath, String userId) async {
+    try {
+      final File pdfFile = File(localPdfPath);
+      if (!await pdfFile.exists()) {
+        log('Local PDF file does not exist: $localPdfPath');
+        return null;
+      }
+
+      final Uint8List pdfBytes = await pdfFile.readAsBytes();
+      final String fileName = '${userId}_membership_agreement.pdf';
+      final Reference storageRef = FirebaseStorage.instance
+          .ref()
+          .child('agreements')
+          .child(fileName);
+
+      final UploadTask uploadTask = storageRef.putData(pdfBytes);
+      final TaskSnapshot snapshot = await uploadTask;
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+
+      log('PDF uploaded to Firebase Storage: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      log('Error uploading PDF to Firebase Storage: $e');
+      return null;
+    }
+  }
+
+  /// Upload local signature image to Firebase Storage and return download URL
+  Future<String?> uploadLocalSignatureToFirebase(String localSignaturePath, String userId) async {
+    try {
+      final File signatureFile = File(localSignaturePath);
+      if (!await signatureFile.exists()) {
+        log('Local signature file does not exist: $localSignaturePath');
+        return null;
+      }
+
+      final Uint8List signatureBytes = await signatureFile.readAsBytes();
+      final String fileName = '${userId}_signature.png';
+      final Reference storageRef = FirebaseStorage.instance
+          .ref()
+          .child('signatures')
+          .child(fileName);
+
+      final UploadTask uploadTask = storageRef.putData(signatureBytes);
+      final TaskSnapshot snapshot = await uploadTask;
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+
+      log('Signature uploaded to Firebase Storage: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      log('Error uploading signature to Firebase Storage: $e');
+      return null;
+    }
+  }
+
+  /// Clean up local agreement files
+  Future<void> cleanupLocalAgreementFiles() async {
+    try {
+      final membershipAgreement = await getMembershipAgreement();
+      final String localPdfPath = membershipAgreement['localPdfPath'] ?? '';
+      final String localSignaturePath = membershipAgreement['localSignaturePath'] ?? '';
+
+      if (localPdfPath.isNotEmpty) {
+        final File pdfFile = File(localPdfPath);
+        if (await pdfFile.exists()) {
+          await pdfFile.delete();
+          log('Local PDF file deleted: $localPdfPath');
+        }
+      }
+
+      if (localSignaturePath.isNotEmpty) {
+        final File signatureFile = File(localSignaturePath);
+        if (await signatureFile.exists()) {
+          await signatureFile.delete();
+          log('Local signature file deleted: $localSignaturePath');
+        }
+      }
+    } catch (e) {
+      log('Error cleaning up local agreement files: $e');
     }
   }
 
@@ -505,13 +604,47 @@ class AuthController extends GetxController {
 
       // Verify that agreement was actually signed
       if (!membershipAgreement['accepted']) {
-        // Navigator.pop(context);
+        Navigator.pop(context);
         Get.snackbar('Error',
             'Membership agreement is required. Please sign the agreement first.');
         return;
       }
 
-      // Create a user model with membership agreement data from local storage
+      String? agreementPdfUrl;
+      String? signatureImageUrl;
+
+      // Upload local files to Firebase Storage if they exist
+      final localPdfPath = membershipAgreement['localPdfPath'] ?? '';
+      final localSignaturePath = membershipAgreement['localSignaturePath'] ?? '';
+
+      if (localPdfPath.isNotEmpty) {
+        agreementPdfUrl = await uploadLocalPdfToFirebase(localPdfPath, currentUser.uid);
+        if (agreementPdfUrl == null) {
+          Navigator.pop(context);
+          Get.snackbar('Error', 'Failed to upload agreement PDF. Please try again.');
+          return;
+        }
+      }
+
+      if (localSignaturePath.isNotEmpty) {
+        signatureImageUrl = await uploadLocalSignatureToFirebase(localSignaturePath, currentUser.uid);
+        if (signatureImageUrl == null) {
+          Navigator.pop(context);
+          Get.snackbar('Error', 'Failed to upload signature. Please try again.');
+          return;
+        }
+      }
+
+      // Update agreement data with Firebase URLs
+      final updatedAgreementData = Map<String, dynamic>.from(membershipAgreement);
+      if (agreementPdfUrl != null) {
+        updatedAgreementData['agreementPdfUrl'] = agreementPdfUrl;
+      }
+      if (signatureImageUrl != null) {
+        updatedAgreementData['signatureImageUrl'] = signatureImageUrl;
+      }
+
+      // Create a user model with updated membership agreement data
       UserModel userModel = UserModel(
         id: currentUser.uid,
         name: name,
@@ -519,7 +652,8 @@ class AuthController extends GetxController {
         password: password,
         phoneNumber: phoneNumber.value,
         phoneCode: phoneCode.value,
-        membershipAgreement: membershipAgreement,
+        membershipAgreement: updatedAgreementData,
+        agreementPdfUrl: agreementPdfUrl,
       );
 
       // Store user details in Firestore
@@ -527,6 +661,9 @@ class AuthController extends GetxController {
           .collection('users')
           .doc(currentUser.uid)
           .set(userModel.toMap());
+
+      // Clean up local files after successful upload
+      await cleanupLocalAgreementFiles();
 
       // Clear registration tracking since it's now complete
       final prefs = await SharedPreferences.getInstance();
