@@ -224,17 +224,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         ),
         elevation: 0,
         backgroundColor: Colors.white, // Changed from transparent to white
-        actions: [
-          TextButton(
-            onPressed: () {
-              Get.to(() => const ViewAllUsersScreen());
-            },
-            child: Text(
-              'View All Users',
-              style: TextStyle(color: Colors.black),
-            ),
-          ),
-        ],
+
       );
   }
 
