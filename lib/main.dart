@@ -1,6 +1,6 @@
 import 'dart:developer';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart'; 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -31,7 +31,7 @@ import 'dean_office/controller/ocr_controller.dart';
 // App theme colors
 class AppColors {
   static const Color primary = Color(0xFF1976D2); // Blue
-  static const Color accent = Color(0xFF42A5F5);  // Light Blue
+  static const Color accent = Color(0xFF42A5F5); // Light Blue
   static const Color secondary = Color(0xFF2196F3); // Blue
   static const Color background = Colors.white;
   static const Color error = Colors.red;
@@ -46,21 +46,21 @@ Future<void> _configureFirebaseAuth() async {
     if (FirebaseAuth.instance.currentUser != null) {
       log('Found existing user on app start, ensuring token is valid');
       final User currentUser = FirebaseAuth.instance.currentUser!;
-      
+
       try {
         // Force reload user to get fresh data
         await currentUser.reload();
         log('User reloaded on app start: ${currentUser.uid}');
-        
+
         // Try to refresh the token to check if it's valid
         await currentUser.getIdToken(true);
-        
+
         // Verify user exists in Firestore
         final userDoc = await FirebaseFirestore.instance
             .collection('users')
             .doc(currentUser.uid)
             .get();
-            
+
         if (!userDoc.exists) {
           log('User not found in database, signing out: ${currentUser.uid}');
           await FirebaseAuth.instance.signOut();
@@ -88,18 +88,19 @@ Future<void> _configureWebView() async {
         getTemporaryDirectory(),
         getApplicationSupportDirectory(),
       ];
-      
+
       for (final dirFuture in directoryFutures) {
         try {
           final Directory appDir = await dirFuture;
-          final Directory webViewCacheDir = Directory('${appDir.path}/cache/WebView');
-          
+          final Directory webViewCacheDir =
+              Directory('${appDir.path}/cache/WebView');
+
           // Ensure the WebView cache directory exists
           if (!await webViewCacheDir.exists()) {
             await webViewCacheDir.create(recursive: true);
             log('Created WebView cache directory: ${webViewCacheDir.path}');
           }
-          
+
           // If we successfully created one, break
           break;
         } catch (e) {
@@ -107,10 +108,11 @@ Future<void> _configureWebView() async {
           continue; // Try next directory
         }
       }
-      
+
       // Alternative approach: Try to create the cache directory in the specific location
       try {
-        final Directory specificCacheDir = Directory('/data/data/com.swappin.numbers/cache/WebView');
+        final Directory specificCacheDir =
+            Directory('/data/data/com.swappin.numbers/cache/WebView');
         if (!await specificCacheDir.exists()) {
           await specificCacheDir.create(recursive: true);
           log('Created specific WebView cache directory: ${specificCacheDir.path}');
@@ -128,13 +130,13 @@ Future<void> _configureWebView() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  
+
   // Configure Firebase Auth settings
   await _configureFirebaseAuth();
-  
+
   // Configure WebView to prevent cache directory issues
   await _configureWebView();
-  
+
   Get.put(PostsContoller());
   Get.put(AuditoriumController());
   Get.put(AdminController());
@@ -199,13 +201,24 @@ class MyApp extends StatelessWidget {
             initialRoute: '/',
             getPages: [
               GetPage(name: '/', page: () => const AuthPage()),
-              GetPage(name: '/blocked-users', page: () => const BlockedUsersScreen()),
-              GetPage(name: '/account-deletion', page: () => const AccountDeletionScreen()),
+              GetPage(
+                  name: '/blocked-users',
+                  page: () => const BlockedUsersScreen()),
+              GetPage(
+                  name: '/account-deletion',
+                  page: () => const AccountDeletionScreen()),
               GetPage(name: '/support', page: () => const SupportScreen()),
-              GetPage(name: '/admin/content-management', page: () => const AdminContentManagementScreen()),
-              GetPage(name: '/admin/edit-book', page: () => const EditBookScreen()),
-              GetPage(name: '/admin/edit-course', page: () => const EditCourseScreen()),
-              GetPage(name: '/admin/disputes', page: () => const AdminDisputesScreen()),
+              GetPage(
+                  name: '/admin/content-management',
+                  page: () => const AdminContentManagementScreen()),
+              GetPage(
+                  name: '/admin/edit-book', page: () => const EditBookScreen()),
+              GetPage(
+                  name: '/admin/edit-course',
+                  page: () => const EditCourseScreen()),
+              GetPage(
+                  name: '/admin/disputes',
+                  page: () => const AdminDisputesScreen()),
               GetPage(name: '/user/disputes', page: () => UserDisputesScreen()),
             ],
             home: const AuthPage());
