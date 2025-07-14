@@ -18,6 +18,7 @@ import 'package:swappin_numbers/dean_office/view/statics_screen.dart';
 import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dart';
 import 'package:swappin_numbers/frat_houuse/view/posts_feed.dart';
 import 'package:swappin_numbers/profile/view/profile_detail_screen.dart';
+import 'package:swappin_numbers/referal/view/referal_main_view.dart';
 import 'package:swappin_numbers/stripe/view/subscription_screen.dart';
 import '../../constants/colors.dart';
 import '../../dean_office/view/user_disputes_screen.dart';
@@ -36,7 +37,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final ProfileController profileController = Get.put(ProfileController());
-  
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _refreshUserData();
     });
   }
-  
+
   Future<void> _refreshUserData() async {
     try {
       log('Manually refreshing user data in profile screen');
@@ -54,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       log('Error refreshing user data: $e');
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
     final AuthController auth = Get.find<AuthController>();
@@ -69,7 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title:  Text('Swappin Number',
+        title: Text('Swappin Number',
             style: TextStyle(
               color: AppColors.primaryButtonColor,
               fontWeight: FontWeight.bold,
@@ -216,19 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           trailing: Icon(Icons.arrow_forward_ios),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => AdminNavBar(),
-                          ));
-                        },
-                        child: const ListTile(
-                          leading: Icon(Icons.add_shopping_cart),
-                          title: Text('Admin',
-                              style: TextStyle(color: Colors.black54)),
-                          trailing: Icon(Icons.arrow_forward_ios),
-                        ),
-                      ),
+
                       GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(MaterialPageRoute(
@@ -238,6 +227,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: const ListTile(
                           leading: Icon(Icons.payment),
                           title: Text('Subscriptions',
+                              style: TextStyle(color: Colors.black54)),
+                          trailing: Icon(Icons.arrow_forward_ios),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).push(MaterialPageRoute(
+                            builder: (context) => ReferralOverviewScreen(),
+                          ));
+                        },
+                        child: const ListTile(
+                          leading: Icon(Icons.person_add),
+                          title: Text('Referals',
                               style: TextStyle(color: Colors.black54)),
                           trailing: Icon(Icons.arrow_forward_ios),
                         ),
@@ -294,7 +296,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (context) => const ContentSettingsScreen(),
+                              builder: (context) =>
+                                  const ContentSettingsScreen(),
                             ),
                           );
                         },

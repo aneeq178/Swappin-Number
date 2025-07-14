@@ -1,0 +1,647 @@
+import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+import '../../main.dart';
+
+class ReferralOverviewScreen extends StatelessWidget {
+  const ReferralOverviewScreen({Key? key}) : super(key: key);
+
+  Widget _buildPayoutManagementSection(BuildContext context) {
+    final List<Map<String, dynamic>> payouts = [
+      {
+        'selected': false,
+        'name': 'Alice Smith',
+        'email': 'Alice@example.com',
+        'amount': 81,
+        'status': 'Pending',
+      },
+      {
+        'selected': true,
+        'name': 'Alice Smith',
+        'email': 'Alice@example.com',
+        'amount': 81,
+        'status': 'Pending',
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 32),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Payout Management',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final pdf = pw.Document();
+                pdf.addPage(
+                  pw.Page(
+                    build: (pw.Context context) {
+                      return pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('Payouts',
+                              style: pw.TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: pw.FontWeight.bold)),
+                          pw.SizedBox(height: 12),
+                          pw.Table.fromTextArray(
+                            headers: ['Name', 'Email', 'Amount', 'Status'],
+                            data: payouts
+                                .map((e) => [
+                                      e['name'],
+                                      e['email'],
+                                      '\$${e['amount']}',
+                                      e['status']
+                                    ])
+                                .toList(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+
+                // await Printing.layoutPdf(
+                //   onLayout: (PdfPageFormat format) async => pdf.save(),
+                // );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const LinearGradient(
+                          colors: [Color(0xFF3F2B96), Color(0xFFA8C0FF)],
+                        ).createShader(const Rect.fromLTWH(0, 0, 200, 70)) !=
+                        null
+                    ? Colors.transparent
+                    : Colors.deepPurple,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              ),
+              child: const Text('Export CSV / PDF'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Table header
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: const Row(
+            children: [
+              SizedBox(width: 60, child: Text('Approve')),
+              SizedBox(width: 70, child: Text('Referrer Name')),
+              SizedBox(width: 60, child: Text('Email')),
+              SizedBox(width: 80, child: Text('Amount')),
+              SizedBox(width: 60, child: Text('Status')),
+              SizedBox(width: 40, child: Text('')),
+            ],
+          ),
+        ),
+
+        // Row List
+        ...payouts.map((user) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              color: const Color(0xFFF5F5F5),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 40,
+                  child: Checkbox(
+                    value: user['selected'],
+                    onChanged: (_) {},
+                  ),
+                ),
+                SizedBox(width: 20),
+                Expanded(child: Text(user['name'])),
+                SizedBox(width: 20),
+                Expanded(child: Text(user['email'])),
+                SizedBox(width: 20),
+                SizedBox(width: 40, child: Text('\$${user['amount']}')),
+                SizedBox(
+                  width: 90,
+                  child: DropdownButton<String>(
+                    value: user['status'],
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Pending', child: Text('Pending')),
+                      DropdownMenuItem(value: 'Paid', child: Text('Paid')),
+                    ],
+                    onChanged: (val) {},
+                  ),
+                ),
+                SizedBox(
+                  width: 40,
+                  child: IconButton(
+                    icon: const Icon(Icons.download),
+                    onPressed: () {
+                      // Handle download
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ],
+    );
+  }
+
+  Widget _buildCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required Color bgColor,
+    LinearGradient? gradientColor,
+    required Color textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: gradientColor != null ? null : bgColor,
+        gradient: gradientColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: TextStyle(
+                  color: textColor, fontSize: 18, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Text(value,
+              style: TextStyle(
+                  color: textColor, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: textColor, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserDetailsSection() {
+    final List<Map<String, String>> users = List.generate(4, (index) {
+      return {
+        'id': '#456',
+        'name': 'Sainta Sammi',
+        'referral': 'SaintaSammi007',
+        'status': 'Paid',
+      };
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'User Details:',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () {
+                    // View all logic
+                  },
+                  child: const Text('View All'),
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<String>(
+                  value: 'Latest',
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'Latest',
+                      child: Text('Latest'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'Oldest',
+                      child: Text('Oldest'),
+                    ),
+                  ],
+                  onChanged: (value) {},
+                )
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // Table headers
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: const Row(
+            children: [
+              Expanded(
+                  child: Text('#ID',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 10),
+              Expanded(
+                  child: Text('Name',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 10),
+              Expanded(
+                  flex: 3,
+                  child: Text('           Referral',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 10),
+              Expanded(
+                  flex: 2,
+                  child: Text('   Status',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+              Expanded(
+                  flex: 2,
+                  child: Text('  Action',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+            ],
+          ),
+        ),
+        const Divider(),
+        // User rows
+        ...users.map((user) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F5F5),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                SizedBox(width: 40, child: Text(user['id']!)),
+                SizedBox(width: 100, child: Text(user['name']!)),
+                SizedBox(width: 100, child: Text(user['referral']!)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.greenAccent.shade100,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'Paid',
+                    style: TextStyle(color: Colors.black),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                SizedBox(width: 10),
+                SizedBox(
+                  width: 80,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: Colors.black12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          // Detail logic
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          child: const Text(
+                            'Detail',
+                            style: TextStyle(color: Colors.black),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Referral Overview'),
+        leading: const BackButton(),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.1,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _buildCard(
+                    title: 'Total Referrals',
+                    value: '10',
+                    subtitle:
+                        'Number of users who signed\nup using the affiliate’s link/code',
+                    bgColor: const Color(0xFF2C3E50),
+                    textColor: Colors.white,
+                  ),
+                  _buildCard(
+                    title: 'Qualified Referrals',
+                    value: '7',
+                    subtitle:
+                        'Referrals who have completed\nthree on-time payments.',
+                    bgColor: const Color(0xFFE5E5EA),
+                    textColor: Colors.black,
+                  ),
+                  _buildCard(
+                    title: 'Total Earnings',
+                    value: '\$300',
+                    subtitle: 'Cumulative commissions\nearned.',
+                    bgColor: Colors.black,
+                    textColor: Colors.white,
+                  ),
+                  _buildCard(
+                    title: 'Payout Status',
+                    value: 'Paid',
+                    subtitle:
+                        'Indicates whether earnings\nare "Pending" or "Paid".',
+                    bgColor: Colors.transparent,
+                    gradientColor: const LinearGradient(
+                      colors: [
+                        Color.fromRGBO(68, 75, 140, 1),
+                        Color(0xFFFC466B),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    textColor: Colors.white,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              const Text(
+                'Invite a Friend You Get \$20',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'When someone signs up using that code and stays active with 3 on-time payments, the affiliate becomes eligible to earn.',
+                style: TextStyle(fontSize: 14, color: Colors.black54),
+              ),
+              const SizedBox(height: 16),
+              ReferralProgressBar(currentStep: 3),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Eligibility Rules',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Here are some Eligibility Rules',
+                        style: TextStyle(color: Colors.black54)),
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: const BoxDecoration(
+                            color: Colors.orange,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.lightbulb_outline,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  '• Only active subscribers can become affiliates'),
+                              SizedBox(height: 6),
+                              Text(
+                                  '• Payouts happen after 60 days (3 billing cycles), to reduce chargeback risk'),
+                              SizedBox(height: 6),
+                              Text(
+                                  '• They’ll earn \$27/month per active referral who qualifies (after 3 payments)'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 32),
+
+              /// Refer & Earn
+              const Center(
+                child: Text(
+                  'Refer & Earn',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Center(
+                child: Text(
+                  'Share a code with friend and be eligible to earn\ncredit with referral program',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.black54),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              /// Referral Link Row
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 50,
+                      child: TextField(
+                        readOnly: true,
+                        controller: TextEditingController(
+                            text: 'https://swappinnumbers.com/?ref=cordaro'),
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          suffixIcon: Icon(Icons.copy),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.share, color: Colors.white),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              /// Invite Email Row
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 50,
+                      child: const TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Enter Email Address',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () {},
+                    child: Container(
+                      width: 100,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text('Send', style: TextStyle(color: Colors.white)),
+                            SizedBox(width: 8),
+                            Icon(Icons.send, color: Colors.white),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+              _buildUserDetailsSection(),
+
+              const SizedBox(height: 24),
+              _buildPayoutManagementSection(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ReferralProgressBar extends StatelessWidget {
+  final int currentStep; // 0, 1, or 2
+
+  ReferralProgressBar({required this.currentStep});
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = ['Referral Share', 'Referral Used', 'Successful'];
+    final colors = [
+      [const Color(0xFF8E2DE2), const Color(0xFF4A00E0)], // Purple gradient
+      [Colors.grey, Colors.grey], // Inactive
+      [const Color(0xFFFF416C), const Color(0xFFFF4B2B)], // Red gradient
+    ];
+
+    return Column(
+      children: [
+        Row(
+          children: List.generate(steps.length * 2 - 1, (index) {
+            if (index % 2 == 0) {
+              int stepIndex = index ~/ 2;
+              bool isCompleted = stepIndex <= currentStep;
+              return Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: isCompleted
+                      ? LinearGradient(colors: colors[stepIndex])
+                      : const LinearGradient(
+                          colors: [Colors.grey, Colors.grey]),
+                ),
+                child: isCompleted
+                    ? const Icon(Icons.check, color: Colors.white, size: 16)
+                    : null,
+              );
+            } else {
+              int prev = (index - 1) ~/ 2;
+              bool isLineCompleted = prev < currentStep;
+              return Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    gradient: isLineCompleted
+                        ? LinearGradient(colors: colors[prev])
+                        : const LinearGradient(
+                            colors: [Colors.grey, Colors.grey]),
+                  ),
+                ),
+              );
+            }
+          }),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: steps
+              .map((label) => Expanded(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ))
+              .toList(),
+        )
+      ],
+    );
+  }
+}
