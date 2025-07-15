@@ -1,11 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../main.dart';
+import '../../auth/controller/refral_services.dart';
 
-class ReferralOverviewScreen extends StatelessWidget {
+class ReferralOverviewScreen extends StatefulWidget {
   const ReferralOverviewScreen({Key? key}) : super(key: key);
+
+  @override
+  _ReferralOverviewScreenState createState() => _ReferralOverviewScreenState();
+}
+
+class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
+  final TextEditingController _emailController = TextEditingController();
+  bool _isLoadingEmailSend = false;
+  
+  // You can customize these values based on your app's data
+  final String _referrerName = "Muhammad Saad"; // This should come from user data
+  final String _referralCode = "cordaro"; // Extract from the referral link
+  final String _referralLink = 'https://swappinnumbers.com/?ref=cordaro';
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendReferralEmail() async {
+    final email = _emailController.text.trim();
+    
+    if (email.isEmpty) {
+      Get.snackbar('Error', 'Please enter an email address',snackPosition: SnackPosition.TOP);
+      return;
+    }
+
+    // Basic email validation
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      Get.snackbar('Error', 'Please enter a valid email address',snackPosition: SnackPosition.TOP);
+      return;
+    }
+
+    setState(() {
+      _isLoadingEmailSend = true;
+    });
+
+    try {
+      final result = await ReferralEmailService.sendReferralEmail(
+        recipientEmail: email,
+        referrerName: _referrerName,
+        referralCode: _referralCode,
+      );
+
+      if (result['success']) {
+        _emailController.clear();
+       Get.snackbar('Success', 'Referral email sent successfully!',snackPosition: SnackPosition.TOP);
+      } else {
+        ReferralEmailService.showResultDialog(context, result);
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Error: ${e.toString()}',snackPosition: SnackPosition.TOP);
+    } finally {
+      setState(() {
+        _isLoadingEmailSend = false;
+      });
+    }
+  }
 
   Widget _buildPayoutManagementSection(BuildContext context) {
     final List<Map<String, dynamic>> payouts = [
@@ -407,7 +468,7 @@ class ReferralOverviewScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 14, color: Colors.black54),
               ),
               const SizedBox(height: 16),
-              ReferralProgressBar(currentStep: 3),
+              const ReferralProgressBar(currentStep: 3),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -500,8 +561,7 @@ class ReferralOverviewScreen extends StatelessWidget {
                       height: 50,
                       child: TextField(
                         readOnly: true,
-                        controller: TextEditingController(
-                            text: 'https://swappinnumbers.com/?ref=cordaro'),
+                        controller: TextEditingController(text: _referralLink),
                         decoration: const InputDecoration(
                           border: OutlineInputBorder(),
                           suffixIcon: Icon(Icons.copy),
@@ -530,8 +590,10 @@ class ReferralOverviewScreen extends StatelessWidget {
                   Expanded(
                     child: Container(
                       height: 50,
-                      child: const TextField(
-                        decoration: InputDecoration(
+                      child: TextField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
                           hintText: 'Enter Email Address',
                           border: OutlineInputBorder(),
                         ),
@@ -540,23 +602,30 @@ class ReferralOverviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: () {},
+                    onTap: _isLoadingEmailSend ? null : _sendReferralEmail,
                     child: Container(
                       width: 100,
                       height: 50,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: _isLoadingEmailSend 
+                            ? AppColors.primary.withOpacity(0.6) 
+                            : AppColors.primary,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text('Send', style: TextStyle(color: Colors.white)),
-                            SizedBox(width: 8),
-                            Icon(Icons.send, color: Colors.white),
-                          ],
-                        ),
+                      child: Center(
+                        child: _isLoadingEmailSend
+                            ? const CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                strokeWidth: 2,
+                              )
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text('Send', style: TextStyle(color: Colors.white)),
+                                  SizedBox(width: 8),
+                                  Icon(Icons.send, color: Colors.white),
+                                ],
+                              ),
                       ),
                     ),
                   ),
@@ -579,7 +648,7 @@ class ReferralOverviewScreen extends StatelessWidget {
 class ReferralProgressBar extends StatelessWidget {
   final int currentStep; // 0, 1, or 2
 
-  ReferralProgressBar({required this.currentStep});
+  const ReferralProgressBar({Key? key, required this.currentStep}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
