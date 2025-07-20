@@ -13,6 +13,7 @@ import 'package:swappin_numbers/common/user_activity_service.dart';
 import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dart';
 import 'package:swappin_numbers/frat_houuse/controller/moderation_controller.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
+import 'package:swappin_numbers/stripe/controller/subscription_controller.dart';
 import 'package:swappin_numbers/profile/view/account_deletion_screen.dart';
 import 'package:swappin_numbers/profile/view/blocked_users_screen.dart';
 import 'package:swappin_numbers/profile/view/support_screen.dart';
@@ -145,6 +146,7 @@ void main() async {
   Get.put(ModerationController());
   Get.put(OCRController());
   Get.put(ChatController());
+  Get.put(SubscriptionController());
   Get.put(UserActivityService());
 
   await AppData.shared.loadFromSharedPreferences();
