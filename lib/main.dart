@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +25,11 @@ import 'package:swappin_numbers/admin/admin_disputes_screen.dart';
 import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
-
+import 'package:swappin_numbers/referal/view/deep_linking/deep_link_handler.dart';
 import 'ai_buddy/controller/chat_controller.dart';
 import 'dean_office/controller/ocr_controller.dart';
+import 'referal/view/deep_linking/deep_linking_service.dart';
+import 'referal/view/deep_linking/deep_linking_test.dart';
 
 // App theme colors
 class AppColors {
@@ -146,13 +149,36 @@ void main() async {
   Get.put(OCRController());
   Get.put(ChatController());
   Get.put(UserActivityService());
+  Get.put(DeepLinkingService());
+  log('🚀 [MAIN] All services initialized, including DeepLinkingService');
 
   await AppData.shared.loadFromSharedPreferences();
+  log('🚀 [MAIN] App data loaded from SharedPreferences');
+
+  log('🚀 [MAIN] Starting Flutter app...');
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  AppLinks appLinks = AppLinks();
+
+  @override
+  void initState() {
+    super.initState();
+    print('🔗 [MAIN] App initialized');
+    appLinks.uriLinkStream.listen((uri) async {
+      print('🔗 [MAIN] URI: $uri');
+      await deepLinkHandler(uri);
+    });
+    log('🚀 [MAIN] App initialized');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +246,9 @@ class MyApp extends StatelessWidget {
                   name: '/admin/disputes',
                   page: () => const AdminDisputesScreen()),
               GetPage(name: '/user/disputes', page: () => UserDisputesScreen()),
+              GetPage(
+                  name: '/deep-link-test',
+                  page: () => const DeepLinkTestScreen()),
             ],
             home: const AuthPage());
       },
