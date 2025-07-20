@@ -21,6 +21,7 @@ import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 
 import '../../common/admin_nav_bar.dart';
 import '../../common/custom_loading_indicator.dart';
+import '../../referal/view/deep_linking/deep_linking_service.dart';
 import '../model/User_model.dart';
 import '../view/auth_page.dart';
 
@@ -245,6 +246,14 @@ class AuthController extends GetxController {
             final profileController = Get.find<ProfileController>();
             await profileController.fetchUser();
 
+            // Process any deferred deep links after successful login
+            try {
+              final deepLinkingService = Get.find<DeepLinkingService>();
+              await deepLinkingService.processDeferredLinks();
+            } catch (e) {
+              log('Error processing deferred links after login: $e');
+            }
+
             Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
           } else {
             // User doesn't exist in database yet
@@ -402,13 +411,13 @@ class AuthController extends GetxController {
       await prefs.setString('agreement_date', agreementData['date'] ?? '');
       await prefs.setBool(
           'agreement_accepted', agreementData['accepted'] ?? false);
-      
+
       // Store local file paths (new fields)
       await prefs.setString('agreement_local_signature_path',
           agreementData['localSignaturePath'] ?? '');
-      await prefs.setString('agreement_local_pdf_path',
-          agreementData['localPdfPath'] ?? '');
-      
+      await prefs.setString(
+          'agreement_local_pdf_path', agreementData['localPdfPath'] ?? '');
+
       // Store Firebase URLs (will be empty initially, filled after upload)
       await prefs.setString('agreement_signature_image_url',
           agreementData['signatureImageUrl'] ?? '');
@@ -430,7 +439,8 @@ class AuthController extends GetxController {
         'signature': prefs.getString('agreement_signature') ?? '',
         'date': prefs.getString('agreement_date') ?? '',
         'accepted': prefs.getBool('agreement_accepted') ?? false,
-        'localSignaturePath': prefs.getString('agreement_local_signature_path') ?? '',
+        'localSignaturePath':
+            prefs.getString('agreement_local_signature_path') ?? '',
         'localPdfPath': prefs.getString('agreement_local_pdf_path') ?? '',
         'signatureImageUrl':
             prefs.getString('agreement_signature_image_url') ?? '',
@@ -481,7 +491,8 @@ class AuthController extends GetxController {
   }
 
   /// Upload local PDF file to Firebase Storage and return download URL
-  Future<String?> uploadLocalPdfToFirebase(String localPdfPath, String userId) async {
+  Future<String?> uploadLocalPdfToFirebase(
+      String localPdfPath, String userId) async {
     try {
       final File pdfFile = File(localPdfPath);
       if (!await pdfFile.exists()) {
@@ -491,10 +502,8 @@ class AuthController extends GetxController {
 
       final Uint8List pdfBytes = await pdfFile.readAsBytes();
       final String fileName = '${userId}_membership_agreement.pdf';
-      final Reference storageRef = FirebaseStorage.instance
-          .ref()
-          .child('agreements')
-          .child(fileName);
+      final Reference storageRef =
+          FirebaseStorage.instance.ref().child('agreements').child(fileName);
 
       final UploadTask uploadTask = storageRef.putData(pdfBytes);
       final TaskSnapshot snapshot = await uploadTask;
@@ -509,7 +518,8 @@ class AuthController extends GetxController {
   }
 
   /// Upload local signature image to Firebase Storage and return download URL
-  Future<String?> uploadLocalSignatureToFirebase(String localSignaturePath, String userId) async {
+  Future<String?> uploadLocalSignatureToFirebase(
+      String localSignaturePath, String userId) async {
     try {
       final File signatureFile = File(localSignaturePath);
       if (!await signatureFile.exists()) {
@@ -519,10 +529,8 @@ class AuthController extends GetxController {
 
       final Uint8List signatureBytes = await signatureFile.readAsBytes();
       final String fileName = '${userId}_signature.png';
-      final Reference storageRef = FirebaseStorage.instance
-          .ref()
-          .child('signatures')
-          .child(fileName);
+      final Reference storageRef =
+          FirebaseStorage.instance.ref().child('signatures').child(fileName);
 
       final UploadTask uploadTask = storageRef.putData(signatureBytes);
       final TaskSnapshot snapshot = await uploadTask;
@@ -541,7 +549,8 @@ class AuthController extends GetxController {
     try {
       final membershipAgreement = await getMembershipAgreement();
       final String localPdfPath = membershipAgreement['localPdfPath'] ?? '';
-      final String localSignaturePath = membershipAgreement['localSignaturePath'] ?? '';
+      final String localSignaturePath =
+          membershipAgreement['localSignaturePath'] ?? '';
 
       if (localPdfPath.isNotEmpty) {
         final File pdfFile = File(localPdfPath);
@@ -615,28 +624,34 @@ class AuthController extends GetxController {
 
       // Upload local files to Firebase Storage if they exist
       final localPdfPath = membershipAgreement['localPdfPath'] ?? '';
-      final localSignaturePath = membershipAgreement['localSignaturePath'] ?? '';
+      final localSignaturePath =
+          membershipAgreement['localSignaturePath'] ?? '';
 
       if (localPdfPath.isNotEmpty) {
-        agreementPdfUrl = await uploadLocalPdfToFirebase(localPdfPath, currentUser.uid);
+        agreementPdfUrl =
+            await uploadLocalPdfToFirebase(localPdfPath, currentUser.uid);
         if (agreementPdfUrl == null) {
           Navigator.pop(context);
-          Get.snackbar('Error', 'Failed to upload agreement PDF. Please try again.');
+          Get.snackbar(
+              'Error', 'Failed to upload agreement PDF. Please try again.');
           return;
         }
       }
 
       if (localSignaturePath.isNotEmpty) {
-        signatureImageUrl = await uploadLocalSignatureToFirebase(localSignaturePath, currentUser.uid);
+        signatureImageUrl = await uploadLocalSignatureToFirebase(
+            localSignaturePath, currentUser.uid);
         if (signatureImageUrl == null) {
           Navigator.pop(context);
-          Get.snackbar('Error', 'Failed to upload signature. Please try again.');
+          Get.snackbar(
+              'Error', 'Failed to upload signature. Please try again.');
           return;
         }
       }
 
       // Update agreement data with Firebase URLs
-      final updatedAgreementData = Map<String, dynamic>.from(membershipAgreement);
+      final updatedAgreementData =
+          Map<String, dynamic>.from(membershipAgreement);
       if (agreementPdfUrl != null) {
         updatedAgreementData['agreementPdfUrl'] = agreementPdfUrl;
       }
@@ -715,6 +730,15 @@ class AuthController extends GetxController {
               UserModel.fromMap(userDoc.data() as Map<String, dynamic>);
           log('User model created: ${userModel.toString()}');
           Get.snackbar('Success', 'Logged in successfully');
+
+          // Process any deferred deep links after successful login
+          try {
+            final deepLinkingService = Get.find<DeepLinkingService>();
+            await deepLinkingService.processDeferredLinks();
+          } catch (e) {
+            log('Error processing deferred links after email login: $e');
+          }
+
           isLoading.value = false;
           Get.offAll(() => const AuthPage());
         } else {
