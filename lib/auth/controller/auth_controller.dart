@@ -18,6 +18,8 @@ import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
+import 'package:swappin_numbers/referal/view/deep_linking/deep_linking_utills.dart';
+import 'package:swappin_numbers/referal/view/deep_linking/deferred_deep_linking.dart';
 
 import '../../common/admin_nav_bar.dart';
 import '../../common/custom_loading_indicator.dart';
@@ -221,6 +223,11 @@ class AuthController extends GetxController {
 
       // Force refresh auth state to ensure UI updates properly
       await forceRefreshAuthState();
+
+      String? uid = await getUidFromClipboard();
+      if (uid != null) {
+        await deferredDeepLinkHandler(uid, true);
+      }
 
       if (user != null) {
         // Check if user exists in Firestore
