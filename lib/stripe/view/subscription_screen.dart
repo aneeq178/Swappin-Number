@@ -5,6 +5,7 @@ import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/stripe/view/add_new_card_screen.dart';
 import 'package:swappin_numbers/stripe/view/create_subscription.dart';
 import 'package:swappin_numbers/stripe/view/payment_method_screen.dart';
+import 'package:swappin_numbers/stripe/view/new_subscription_screen.dart';
 
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
@@ -223,14 +224,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  Get.to(const AddNewCardPage(
-                    Ebook: false,
-                    amount: 97,
-                    annual: false,
-                    annualWithCourses: false,
-                    occurrences: 11,
+                  Get.to(() => const NewSubscriptionScreen(
+                    planDescription: "Monthly Payment",
+                    planAmount: 97.0,
+                    isAnnual: false,
                   ));
-                  // navigateToPaymentScreen("Monthly Payment: \$89.99");
                 },
               ),
               ListTile(
@@ -240,14 +238,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  Get.to(const AddNewCardPage(
-                    Ebook: false,
-                    amount: 870,
-                    annual: true,
-                    annualWithCourses: true,
-                    occurrences: 10,
+                  Get.to(() => const NewSubscriptionScreen(
+                    planDescription: "Annual Payment Including Courses",
+                    planAmount: 870.0,
+                    isAnnual: true,
                   ));
-                  // navigateToPaymentScreen("Annual Payment: \$997");
                 },
               ),
             ],
