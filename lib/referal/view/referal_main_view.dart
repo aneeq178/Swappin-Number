@@ -5,6 +5,9 @@ import 'package:printing/printing.dart';
 
 import '../../main.dart';
 import '../../auth/controller/refral_services.dart';
+import '../controller/referral_controller.dart';
+import '../model/referral_models.dart';
+import 'referral_user_detail_screen.dart';
 
 class ReferralOverviewScreen extends StatefulWidget {
   const ReferralOverviewScreen({Key? key}) : super(key: key);
@@ -15,6 +18,7 @@ class ReferralOverviewScreen extends StatefulWidget {
 
 class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
   final TextEditingController _emailController = TextEditingController();
+  final ReferralController _referralController = Get.put(ReferralController());
   bool _isLoadingEmailSend = false;
   
   // You can customize these values based on your app's data
@@ -26,6 +30,18 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
   void dispose() {
     _emailController.dispose();
     super.dispose();
+  }
+
+  /// Get count of qualified referrals (users with 3+ on-time payments)
+  int _getQualifiedReferralsCount() {
+    return _referralController.referralUsers
+        .where((user) => user.onTimePayments >= 3)
+        .length;
+  }
+
+  /// Calculate total earnings based on qualified referrals
+  int _getTotalEarnings() {
+    return _getQualifiedReferralsCount() * ReferralController.payoutAmount.toInt();
   }
 
   Future<void> _sendReferralEmail() async {
@@ -252,14 +268,12 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
   }
 
   Widget _buildUserDetailsSection() {
-    final List<Map<String, String>> users = List.generate(4, (index) {
-      return {
-        'id': '#456',
-        'name': 'Sainta Sammi',
-        'referral': 'SaintaSammi007',
-        'status': 'Paid',
-      };
-    });
+    return Obx(() {
+      if (_referralController.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final users = _referralController.referralUsers;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,66 +344,95 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
         ),
         const Divider(),
         // User rows
-        ...users.map((user) {
-          return Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(8),
+        if (users.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20.0),
+            child: Center(
+              child: Text(
+                'No referrals yet',
+                style: TextStyle(color: Colors.grey),
+              ),
             ),
-            child: Row(
-              children: [
-                SizedBox(width: 40, child: Text(user['id']!)),
-                SizedBox(width: 100, child: Text(user['name']!)),
-                SizedBox(width: 100, child: Text(user['referral']!)),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.greenAccent.shade100,
-                    borderRadius: BorderRadius.circular(4),
+          )
+        else
+          ...users.map((user) {
+            return GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ReferralUserDetailScreen(user: user),
                   ),
-                  child: const Text(
-                    'Paid',
-                    style: TextStyle(color: Colors.black),
-                    textAlign: TextAlign.center,
-                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F5F5),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                SizedBox(width: 10),
-                SizedBox(
-                  width: 80,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.black12),
-                      borderRadius: BorderRadius.circular(4),
+                child: Row(
+                  children: [
+                    SizedBox(width: 40, child: Text('#${user.id.substring(0, 6)}')),
+                    SizedBox(width: 100, child: Text(user.name)),
+                    SizedBox(width: 100, child: Text(user.email)),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: user.onTimePayments >= 3 
+                            ? Colors.greenAccent.shade100 
+                            : Colors.orangeAccent.shade100,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        user.onTimePayments >= 3 ? 'Qualified' : 'Pending',
+                        style: const TextStyle(color: Colors.black),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          // Detail logic
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          child: const Text(
-                            'Detail',
-                            style: TextStyle(color: Colors.black),
-                            textAlign: TextAlign.center,
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 80,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.black12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ReferralUserDetailScreen(user: user),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              child: const Text(
+                                'Detail',
+                                style: TextStyle(color: Colors.black),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        }).toList(),
+              ),
+            );
+          }).toList(),
       ],
     );
+    });
   }
 
   @override
@@ -418,7 +461,7 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                 children: [
                   _buildCard(
                     title: 'Total Referrals',
-                    value: '10',
+                    value: '${_referralController.referralUsers.length}',
                     subtitle:
                         'Number of users who signed\nup using the affiliate’s link/code',
                     bgColor: const Color(0xFF2C3E50),

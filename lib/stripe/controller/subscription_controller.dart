@@ -184,6 +184,7 @@ class SubscriptionController extends GetxController {
           String apiMessage = responseData['message'];
           if (apiMessage.contains('card') || apiMessage.contains('Card')) {
             errorMessage = 'Please check your card details and try again.';
+            
           } else {
             errorMessage = 'Unable to process payment. Please try again.';
           }

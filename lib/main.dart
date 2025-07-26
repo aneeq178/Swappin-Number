@@ -15,6 +15,7 @@ import 'package:swappin_numbers/frat_houuse/controller/frat_house_controller.dar
 import 'package:swappin_numbers/frat_houuse/controller/moderation_controller.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/stripe/controller/subscription_controller.dart';
+import 'package:swappin_numbers/referal/controller/referral_controller.dart';
 import 'package:swappin_numbers/profile/view/account_deletion_screen.dart';
 import 'package:swappin_numbers/profile/view/blocked_users_screen.dart';
 import 'package:swappin_numbers/profile/view/support_screen.dart';
@@ -150,6 +151,7 @@ void main() async {
   Get.put(OCRController());
   Get.put(ChatController());
   Get.put(SubscriptionController());
+  Get.put(ReferralController());
   Get.put(UserActivityService());
   Get.put(DeepLinkingService());
   log('🚀 [MAIN] All services initialized, including DeepLinkingService');

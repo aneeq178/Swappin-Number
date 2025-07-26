@@ -1,0 +1,209 @@
+import 'dart:developer';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:get/get.dart';
+
+import '../model/referral_models.dart';
+
+class ReferralController extends GetxController {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  var isLoading = false.obs;
+  var referralUsers = <ReferralUser>[].obs;
+  var currentUserReferrals = <String>[].obs;
+  var eligibilityStatus = EligibilityStatus().obs;
+  var existingPayout = Rxn<Payout>();
+  var isPayoutPending = false.obs;
+
+  // Constants
+  static const double payoutAmount = 27.0;
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchCurrentUserReferrals();
+  }
+
+  /// Fetch current user's referral list
+  Future<void> fetchCurrentUserReferrals() async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) return;
+
+      final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+      if (userDoc.exists) {
+        final userData = userDoc.data();
+        final referrals = List<String>.from(userData?['referrals'] ?? []);
+        currentUserReferrals.value = referrals;
+        
+        // Fetch detailed user information for each referral
+        await fetchReferralUsersDetails();
+      }
+    } catch (e) {
+      log('Error fetching user referrals: $e');
+      Get.snackbar('Error', 'Failed to fetch referrals');
+    }
+  }
+
+  /// Fetch detailed information for all referred users
+  Future<void> fetchReferralUsersDetails() async {
+    try {
+      isLoading.value = true;
+      final List<ReferralUser> users = [];
+
+      for (String userId in currentUserReferrals) {
+        final userDoc = await _firestore.collection('users').doc(userId).get();
+        if (userDoc.exists) {
+          final user = ReferralUser.fromMap(userDoc.data()!, userId);
+          users.add(user);
+        }
+      }
+
+      referralUsers.value = users;
+    } catch (e) {
+      log('Error fetching referral users details: $e');
+      Get.snackbar('Error', 'Failed to fetch user details');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Check eligibility status for a specific user
+  Future<EligibilityStatus> checkEligibility(ReferralUser user) async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) return EligibilityStatus();
+
+      bool isPayoutEligible = false;
+      bool isCurrentMonthPaid = false;
+      bool canGetCashPayouts = currentUserReferrals.length >= 1;
+
+      // Check payout eligibility based on subscription type
+      if (user.subscriptionType == "months") {
+        if (user.activeDays >= 90 && user.onTimePayments >= 3) {
+          isPayoutEligible = true;
+        }
+      } else if (user.subscriptionType == "years") {
+        if (user.activeDays >= 90) {
+          isPayoutEligible = true;
+        }
+      }
+
+      // Check if payout already exists for current month
+      final now = DateTime.now();
+      final payoutQuery = await _firestore
+          .collection('payouts')
+          .where('referrer', isEqualTo: currentUser.uid)
+          .where('referee', isEqualTo: user.id)
+          .where('month', isEqualTo: now.month)
+          .where('year', isEqualTo: now.year)
+          .get();
+
+      if (payoutQuery.docs.isNotEmpty) {
+        isCurrentMonthPaid = true;
+        final payoutData = payoutQuery.docs.first.data();
+        existingPayout.value = Payout.fromMap(payoutData, payoutQuery.docs.first.id);
+      }
+
+      return EligibilityStatus(
+        isPayoutEligible: isPayoutEligible,
+        isCurrentMonthPaid: isCurrentMonthPaid,
+        canGetCashPayouts: canGetCashPayouts,
+      );
+    } catch (e) {
+      log('Error checking eligibility: $e');
+      return EligibilityStatus();
+    }
+  }
+
+  /// Apply for payout
+  Future<bool> applyForPayout(ReferralUser user, PayoutType payoutType) async {
+    try {
+      isPayoutPending.value = true;
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) return false;
+
+      // Get current user data
+      final currentUserDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+      if (!currentUserDoc.exists) return false;
+
+      final currentUserData = currentUserDoc.data()!;
+      final eligibility = await checkEligibility(user);
+
+      if (!eligibility.isPayoutEligible) {
+        Get.snackbar('Error', 'Payout not eligible');
+        return false;
+      }
+
+      if (eligibility.isCurrentMonthPaid) {
+        Get.snackbar('Error', 'Payout already applied for current month');
+        return false;
+      }
+
+      if (payoutType == PayoutType.cashPayout && !eligibility.canGetCashPayouts) {
+        Get.snackbar('Error', 'You do not qualify for cash payouts');
+        return false;
+      }
+
+      final now = DateTime.now();
+      final payoutData = Payout(
+        referrer: currentUser.uid,
+        referee: user.id,
+        referrerName: currentUserData['name'] ?? '',
+        refereeName: user.name,
+        month: now.month,
+        year: now.year,
+        amount: payoutAmount,
+        type: payoutType,
+        status: PayoutStatus.pending,
+        createdAt: now,
+      );
+
+      await _firestore.collection('payouts').add(payoutData.toMap());
+      
+      Get.snackbar('Success', 'Payout applied successfully');
+      
+      // Refresh eligibility status
+      eligibilityStatus.value = await checkEligibility(user);
+      
+      return true;
+    } catch (e) {
+      log('Error applying for payout: $e');
+      Get.snackbar('Error', 'Failed to apply for payout');
+      return false;
+    } finally {
+      isPayoutPending.value = false;
+    }
+  }
+
+  /// Get formatted date string for payout
+  String getPayoutDateString(int month, int year) {
+    final date = DateTime(year, month);
+    final monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return '${monthNames[month - 1]}, $year';
+  }
+
+  /// Get progress percentage for payments
+  double getPaymentProgress(int onTimePayments) {
+    return (onTimePayments / 3.0).clamp(0.0, 1.0);
+  }
+
+  /// Get progress percentage for active days
+  double getActiveDaysProgress(int activeDays) {
+    return (activeDays / 90.0).clamp(0.0, 1.0);
+  }
+
+  /// Check if step is completed for payment progress
+  bool isPaymentStepCompleted(int step, int onTimePayments) {
+    return onTimePayments >= step;
+  }
+
+  /// Check if step is completed for active days progress
+  bool isActiveDaysStepCompleted(int targetDays, int activeDays) {
+    return activeDays >= targetDays;
+  }
+} 
