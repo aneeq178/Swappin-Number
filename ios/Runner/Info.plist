@@ -68,5 +68,13 @@
 	<array>
 		<string>applinks:swappingnumbersacademy.com</string>
 	</array>
+	
+	<!-- Camera and Photo Library Permissions -->
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs access to your camera to take photos and videos for posts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs access to your photo library to select photos and videos for posts.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>This app needs access to your microphone to record videos with audio.</string>
 </dict>
 </plist>

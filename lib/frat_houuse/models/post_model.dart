@@ -4,6 +4,75 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum PostStatus { pending, approved, rejected, flagged }
 
+enum MediaType { image, video, document }
+
+class MediaAttachment {
+  final String id;
+  final String url;
+  final String fileName;
+  final MediaType type;
+  final String? thumbnailUrl; // For videos and documents
+  final int? fileSize; // in bytes
+  final String? mimeType;
+
+  MediaAttachment({
+    required this.id,
+    required this.url,
+    required this.fileName,
+    required this.type,
+    this.thumbnailUrl,
+    this.fileSize,
+    this.mimeType,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'url': url,
+      'fileName': fileName,
+      'type': type.toString().split('.').last,
+      'thumbnailUrl': thumbnailUrl,
+      'fileSize': fileSize,
+      'mimeType': mimeType,
+    };
+  }
+
+  factory MediaAttachment.fromMap(Map<String, dynamic> map) {
+    return MediaAttachment(
+      id: map['id'] ?? '',
+      url: map['url'] ?? '',
+      fileName: map['fileName'] ?? '',
+      type: MediaType.values.firstWhere(
+        (e) => e.toString().split('.').last == map['type'],
+        orElse: () => MediaType.document,
+      ),
+      thumbnailUrl: map['thumbnailUrl'],
+      fileSize: map['fileSize'],
+      mimeType: map['mimeType'],
+    );
+  }
+
+  MediaAttachment copyWith({
+    String? id,
+    String? url,
+    String? fileName,
+    MediaType? type,
+    String? thumbnailUrl,
+    int? fileSize,
+    String? mimeType,
+  }) {
+    return MediaAttachment(
+      id: id ?? this.id,
+      url: url ?? this.url,
+      fileName: fileName ?? this.fileName,
+      type: type ?? this.type,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      fileSize: fileSize ?? this.fileSize,
+      mimeType: mimeType ?? this.mimeType,
+    );
+  }
+}
+
 class PostModel {
   final String id;
   final String userId;
@@ -21,6 +90,7 @@ class PostModel {
   final Timestamp? reviewedAt; // When this post was last reviewed
   final String? reviewedBy; // ID of user who reviewed this post
   final List<String> reportedBy; // List of users who reported this post
+  final List<MediaAttachment> mediaAttachments; // Media files attached to post
 
   PostModel({
     required this.id,
@@ -39,6 +109,7 @@ class PostModel {
     this.reviewedAt,
     this.reviewedBy,
     this.reportedBy = const [],
+    this.mediaAttachments = const [],
   });
 
   // Convert PostModel to Map for Firestore
@@ -60,6 +131,7 @@ class PostModel {
       'reviewedAt': reviewedAt,
       'reviewedBy': reviewedBy,
       'reportedBy': reportedBy,
+      'mediaAttachments': mediaAttachments.map((m) => m.toMap()).toList(),
     };
   }
 
@@ -88,6 +160,10 @@ class PostModel {
       reviewedAt: map['reviewedAt'],
       reviewedBy: map['reviewedBy'],
       reportedBy: List<String>.from(map['reportedBy'] ?? []),
+      mediaAttachments: map['mediaAttachments'] != null
+          ? List<MediaAttachment>.from(
+              map['mediaAttachments'].map((m) => MediaAttachment.fromMap(m)))
+          : [],
     );
   }
   
@@ -109,6 +185,7 @@ class PostModel {
     Timestamp? reviewedAt,
     String? reviewedBy,
     List<String>? reportedBy,
+    List<MediaAttachment>? mediaAttachments,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -127,6 +204,7 @@ class PostModel {
       reviewedAt: reviewedAt ?? this.reviewedAt,
       reviewedBy: reviewedBy ?? this.reviewedBy,
       reportedBy: reportedBy ?? this.reportedBy,
+      mediaAttachments: mediaAttachments ?? this.mediaAttachments,
     );
   }
 }

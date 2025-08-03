@@ -1,7 +1,11 @@
 import 'dart:developer';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:path/path.dart' as path;
 import '../../auth/model/User_model.dart';
 import '../models/post_model.dart';
 import 'moderation_controller.dart';
@@ -9,6 +13,7 @@ import 'moderation_controller.dart';
 class PostsContoller extends GetxController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseStorage _storage = FirebaseStorage.instance;
   List<UserModel>? users = [];
   final ModerationController _moderationController = Get.put(ModerationController());
 
@@ -60,7 +65,7 @@ class PostsContoller extends GetxController {
     }
   }
 
-  Future<void> createPost(String content, String avatar) async {
+  Future<void> createPost(String content, String avatar, {List<PlatformFile>? mediaFiles}) async {
     log(FirebaseAuth.instance.currentUser!.email.toString());
 
     if (currentUser.value == null) {
@@ -85,6 +90,27 @@ class PostsContoller extends GetxController {
       }
     }
 
+    // Upload media files if any
+    List<MediaAttachment> mediaAttachments = [];
+    if (mediaFiles != null && mediaFiles.isNotEmpty) {
+      try {
+        Get.snackbar('Uploading', 'Uploading media files...',
+            snackPosition: SnackPosition.TOP);
+        
+        for (int i = 0; i < mediaFiles.length; i++) {
+          PlatformFile file = mediaFiles[i];
+          MediaAttachment? attachment = await _uploadMediaFile(file, postId, i);
+          if (attachment != null) {
+            mediaAttachments.add(attachment);
+          }
+        }
+      } catch (e) {
+        Get.snackbar('Error', 'Failed to upload media: $e',
+            snackPosition: SnackPosition.TOP);
+        return;
+      }
+    }
+
     PostModel post = PostModel(
       id: postId,
       userId: currentUser.value!.id,
@@ -99,6 +125,7 @@ class PostsContoller extends GetxController {
       dislikes: [],
       comments: [],
       containsOffensiveContent: containsOffensive,
+      mediaAttachments: mediaAttachments,
     );
 
     try {
@@ -109,6 +136,95 @@ class PostsContoller extends GetxController {
     } catch (e) {
       Get.snackbar('Error', 'Failed to create post: $e',
           snackPosition: SnackPosition.TOP);
+    }
+  }
+
+  // Helper method to upload media files to Firebase Storage
+  Future<MediaAttachment?> _uploadMediaFile(PlatformFile file, String postId, int index) async {
+    try {
+      if (file.path == null) {
+        log('File path is null for file: ${file.name}');
+        return null;
+      }
+
+      // Determine media type based on file extension and mime type
+      MediaType mediaType = _getMediaType(file);
+      
+      // Create unique filename
+      String fileName = '${postId}_${index}_${file.name}';
+      String storagePath = 'posts/$postId/$fileName';
+      
+      // Upload file to Firebase Storage
+      File uploadFile = File(file.path!);
+      TaskSnapshot uploadTask = await _storage.ref(storagePath).putFile(uploadFile);
+      String downloadUrl = await uploadTask.ref.getDownloadURL();
+      
+      // Generate thumbnail for videos if needed
+      String? thumbnailUrl;
+      if (mediaType == MediaType.video) {
+        // For now, we'll leave thumbnail generation for later
+        // You can implement video thumbnail generation here
+        thumbnailUrl = null;
+      }
+      
+      // Create MediaAttachment object
+      return MediaAttachment(
+        id: '${postId}_$index',
+        url: downloadUrl,
+        fileName: file.name,
+        type: mediaType,
+        thumbnailUrl: thumbnailUrl,
+        fileSize: file.size,
+        mimeType: _getMimeType(file),
+      );
+    } catch (e) {
+      log('Error uploading media file ${file.name}: $e');
+      return null;
+    }
+  }
+
+  // Helper method to determine media type
+  MediaType _getMediaType(PlatformFile file) {
+    String extension = path.extension(file.name).toLowerCase();
+    
+    // Image extensions
+    if (['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp'].contains(extension)) {
+      return MediaType.image;
+    }
+    
+    // Video extensions
+    if (['.mp4', '.mov', '.avi', '.mkv', '.wmv', '.flv', '.webm'].contains(extension)) {
+      return MediaType.video;
+    }
+    
+    // Default to document
+    return MediaType.document;
+  }
+
+  // Helper method to get mime type
+  String? _getMimeType(PlatformFile file) {
+    String extension = path.extension(file.name).toLowerCase();
+    
+    switch (extension) {
+      case '.jpg':
+      case '.jpeg':
+        return 'image/jpeg';
+      case '.png':
+        return 'image/png';
+      case '.gif':
+        return 'image/gif';
+      case '.mp4':
+        return 'video/mp4';
+      case '.mov':
+        return 'video/quicktime';
+      case '.pdf':
+        return 'application/pdf';
+      case '.doc':
+        return 'application/msword';
+      case '.docx':
+        return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      default:
+        return null;
     }
   }
 

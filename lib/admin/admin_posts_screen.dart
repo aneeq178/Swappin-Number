@@ -6,7 +6,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:swappin_numbers/admin/controllers/admin_controller.dart';
-import 'package:swappin_numbers/auth/model/User_model.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/frat_houuse/models/post_model.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
@@ -181,6 +180,12 @@ class _ActivityPostState extends State<ActivityPost> {
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 16),
+              
+              // Media Attachments
+              if (widget.postModel.mediaAttachments.isNotEmpty) ...[
+                _buildMediaAttachments(widget.postModel.mediaAttachments),
+                const SizedBox(height: 16),
+              ],
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -291,5 +296,225 @@ class _ActivityPostState extends State<ActivityPost> {
         ),
       ),
     );
+  }
+
+  // Method to build media attachments display
+  Widget _buildMediaAttachments(List<MediaAttachment> attachments) {
+    if (attachments.isEmpty) return const SizedBox();
+    
+    return Container(
+      constraints: const BoxConstraints(maxHeight: 250),
+      child: attachments.length == 1 
+          ? _buildSingleMediaAttachment(attachments.first)
+          : _buildMultipleMediaAttachments(attachments),
+    );
+  }
+
+  Widget _buildSingleMediaAttachment(MediaAttachment attachment) {
+    switch (attachment.type) {
+      case MediaType.image:
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(
+            attachment.url,
+            width: double.infinity,
+            height: 200,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              width: double.infinity,
+              height: 200,
+              color: Colors.grey[300],
+              child: const Icon(Icons.error),
+            ),
+          ),
+        );
+      case MediaType.video:
+        return Container(
+          width: double.infinity,
+          height: 200,
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: const Icon(
+                  Icons.play_arrow,
+                  color: Colors.white,
+                  size: 40,
+                ),
+              ),
+              Positioned(
+                bottom: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.videocam, color: Colors.white, size: 12),
+                      SizedBox(width: 4),
+                      Text(
+                        'Video',
+                        style: TextStyle(color: Colors.white, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case MediaType.document:
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.description,
+                color: AppColors.primaryButtonColor,
+                size: 40,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      attachment.fileName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (attachment.fileSize != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _formatFileSize(attachment.fileSize!),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.download,
+                color: AppColors.primaryButtonColor,
+                size: 20,
+              ),
+            ],
+          ),
+        );
+    }
+  }
+
+  Widget _buildMultipleMediaAttachments(List<MediaAttachment> attachments) {
+    return SizedBox(
+      height: 120,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: attachments.length,
+        itemBuilder: (context, index) {
+          MediaAttachment attachment = attachments[index];
+          return Container(
+            width: 100,
+            margin: const EdgeInsets.only(right: 8),
+            child: _buildMiniMediaAttachment(attachment),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMiniMediaAttachment(MediaAttachment attachment) {
+    switch (attachment.type) {
+      case MediaType.image:
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            attachment.url,
+            width: 100,
+            height: 120,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: Colors.grey[300],
+              child: const Icon(Icons.error),
+            ),
+          ),
+        );
+      case MediaType.video:
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                Icons.play_arrow,
+                color: Colors.white,
+                size: 30,
+              ),
+            ],
+          ),
+        );
+      case MediaType.document:
+        return Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.description,
+                color: AppColors.primaryButtonColor,
+                size: 30,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                attachment.fileName,
+                style: const TextStyle(fontSize: 10),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        );
+    }
+  }
+
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 }
