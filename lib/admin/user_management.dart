@@ -67,15 +67,20 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       _error = null;
     });
     try {
-      final querySnapshot = await FirebaseFirestore.instance.collection('users').get();
+      final querySnapshot =
+          await FirebaseFirestore.instance.collection('users').get();
       if (!mounted) return;
-      final users = querySnapshot.docs.map((doc) => UserModel.fromMap(doc.data())).toList();
+      final users = querySnapshot.docs
+          .map((doc) => UserModel.fromMap(doc.data()))
+          .toList();
 
       _users = users;
       _totalUsers = users.length;
       _totalMonthly = users.where((u) => u.subscriptionType == 'months').length;
       _totalAnnual = users.where((u) => u.subscriptionType == 'years').length;
-      _totalNotSubscribed = users.where((u) => u.subscriptionType.isEmpty || u.subscriptionType == '').length;
+      _totalNotSubscribed = users
+          .where((u) => u.subscriptionType.isEmpty || u.subscriptionType == '')
+          .length;
 
       if (_totalUsers > 0) {
         _monthlyPercentage = (_totalMonthly / _totalUsers) * 100;
@@ -86,14 +91,15 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         _annualPercentage = 0;
         _notSubscribedPercentage = 0;
       }
-      
+
       // Get real active users data based on selected time filter
       int days = _getDaysFromFilter(_selectedTimeFilter);
-      _activeUsersWeekly = await UserActivityService.getActiveUsersForTimeRange(days);
-      
+      _activeUsersWeekly =
+          await UserActivityService.getActiveUsersForTimeRange(days);
+
       // Clean up inactive users
       await UserActivityService.cleanupInactiveUsers();
-      
+
       if (!mounted) return;
 
       setState(() {
@@ -108,7 +114,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       });
     }
   }
-  
+
   int _getDaysFromFilter(String filter) {
     switch (filter) {
       case '1 week':
@@ -131,14 +137,18 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     if (_isLoading) {
       return Scaffold(
         appBar: _buildAppBar(),
-        body:  Center(child: CustomLoadingIndicator(size: 25.w,)),
+        body: Center(
+            child: CustomLoadingIndicator(
+          size: 25.w,
+        )),
       );
     }
 
     if (_error != null) {
       return Scaffold(
         appBar: _buildAppBar(),
-        body: Center(child: Padding(
+        body: Center(
+            child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Text(_error!, textAlign: TextAlign.center),
         )),
@@ -168,7 +178,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 color: AppColors.primaryButtonColor,
               ),
             ),
-            
             ListTile(
               leading: const Icon(Icons.manage_accounts),
               title: const Text('Manage Content'),
@@ -213,19 +222,18 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   AppBar _buildAppBar() {
-     return AppBar(
-        title: Text(
-          'User Statics',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 20.sp,
-            color: Colors.black, // Ensuring title is visible
-          ),
+    return AppBar(
+      title: Text(
+        'User Statics',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 20.sp,
+          color: Colors.black, // Ensuring title is visible
         ),
-        elevation: 0,
-        backgroundColor: Colors.white, // Changed from transparent to white
-
-      );
+      ),
+      elevation: 0,
+      backgroundColor: Colors.white, // Changed from transparent to white
+    );
   }
 
   Widget _buildTimeFilterButtons() {
@@ -250,7 +258,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 });
               }
             },
-            selectedColor: AppColors.primaryButtonColor, // Use your app's primary color
+            selectedColor:
+                AppColors.primaryButtonColor, // Use your app's primary color
             labelStyle: TextStyle(
               color: isSelected ? Colors.white : Colors.black54,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -259,7 +268,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20.r),
               side: BorderSide(
-                color: isSelected ? AppColors.primaryButtonColor : Colors.grey[300]!,
+                color: isSelected
+                    ? AppColors.primaryButtonColor
+                    : Colors.grey[300]!,
               ),
             ),
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
@@ -269,7 +280,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     );
   }
 
-  Widget _buildSectionCard({required String title, required Widget child, Widget? trailing}) {
+  Widget _buildSectionCard(
+      {required String title, required Widget child, Widget? trailing}) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -307,7 +319,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   Widget _buildActiveUsersSection() {
     List<String> xAxisData = _activeUsersWeekly.keys.toList();
-    List<num> seriesData = xAxisData.map((key) => _activeUsersWeekly[key] ?? 0).toList();
+    List<num> seriesData =
+        xAxisData.map((key) => _activeUsersWeekly[key] ?? 0).toList();
 
     String echartOption = '''
     {
@@ -354,7 +367,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         width: 1.sw,
         padding: EdgeInsets.all(10.r),
         child: Echarts(
-          key: ValueKey(_selectedTimeFilter + _users.length.toString()), // Ensure rebuild on data change
+          key: ValueKey(_selectedTimeFilter +
+              _users.length.toString()), // Ensure rebuild on data change
           option: echartOption,
         ),
       ),
@@ -369,59 +383,76 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildAnalyticsCard('$_totalUsers', 'Total Users', Colors.green.withOpacity(0.1), Colors.green),
-              _buildAnalyticsCard('$_totalMonthly', 'Monthly Subs', Colors.blue.withOpacity(0.1), Colors.blue),
+              _buildAnalyticsCard('$_totalUsers', 'Total Users',
+                  Colors.green.withOpacity(0.1), Colors.green),
+              _buildAnalyticsCard('$_totalMonthly', 'Monthly Subs',
+                  Colors.blue.withOpacity(0.1), Colors.blue),
             ],
           ),
           SizedBox(height: 16.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildAnalyticsCard('$_totalAnnual', 'Annual Subs', Colors.orange.withOpacity(0.1), Colors.orange),
-              _buildAnalyticsCard('$_totalNotSubscribed', 'Not Subscribed', Colors.grey.withOpacity(0.1), Colors.grey),
+              _buildAnalyticsCard('$_totalAnnual', 'Annual Subs',
+                  Colors.orange.withOpacity(0.1), Colors.orange),
+              _buildAnalyticsCard('$_totalNotSubscribed', 'Not Subscribed',
+                  Colors.grey.withOpacity(0.1), Colors.grey),
             ],
           ),
           SizedBox(height: 20.h),
           Container(
             height: 180.h,
             alignment: Alignment.center,
-            child: _totalUsers > 0 ? PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: 40.r,
-                sections: [
-                  PieChartSectionData(
-                    color: AppColors.pieChartGreen,
-                    value: _monthlyPercentage,
-                    title: '${_monthlyPercentage.toStringAsFixed(0)}%',
-                    radius: 50.r,
-                    titleStyle: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  PieChartSectionData(
-                    color: AppColors.pieChartOrange,
-                    value: _annualPercentage,
-                    title: '${_annualPercentage.toStringAsFixed(0)}%',
-                    radius: 50.r,
-                    titleStyle: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  PieChartSectionData(
-                    color: Colors.grey,
-                    value: _notSubscribedPercentage,
-                    title: '${_notSubscribedPercentage.toStringAsFixed(0)}%',
-                    radius: 50.r,
-                    titleStyle: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ],
-              ),
-            ) : const Text("No user data for chart"),
+            child: _totalUsers > 0
+                ? PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 40.r,
+                      sections: [
+                        PieChartSectionData(
+                          color: AppColors.pieChartGreen,
+                          value: _monthlyPercentage,
+                          title: '${_monthlyPercentage.toStringAsFixed(0)}%',
+                          radius: 50.r,
+                          titleStyle: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white),
+                        ),
+                        PieChartSectionData(
+                          color: AppColors.pieChartOrange,
+                          value: _annualPercentage,
+                          title: '${_annualPercentage.toStringAsFixed(0)}%',
+                          radius: 50.r,
+                          titleStyle: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white),
+                        ),
+                        PieChartSectionData(
+                          color: Colors.grey,
+                          value: _notSubscribedPercentage,
+                          title:
+                              '${_notSubscribedPercentage.toStringAsFixed(0)}%',
+                          radius: 50.r,
+                          titleStyle: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  )
+                : const Text("No user data for chart"),
           ),
-           // TODO: Add legend for Pie Chart if needed, similar to the reference image
+          // TODO: Add legend for Pie Chart if needed, similar to the reference image
         ],
       ),
     );
   }
 
-  Widget _buildAnalyticsCard(String value, String label, Color bgColor, Color textColor) {
+  Widget _buildAnalyticsCard(
+      String value, String label, Color bgColor, Color textColor) {
     return Expanded(
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.w),
@@ -435,12 +466,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           children: [
             Text(
               value,
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: textColor),
+              style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  color: textColor),
             ),
             SizedBox(height: 4.h),
             Text(
               label,
-              style: TextStyle(fontSize: 10.sp, color: textColor.withOpacity(0.8)),
+              style:
+                  TextStyle(fontSize: 10.sp, color: textColor.withOpacity(0.8)),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -450,8 +485,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Widget _buildSubscribedUsersSection() {
-    final monthlyUsers = _users.where((u) => u.subscriptionType == 'months').toList();
-    final annualUsers = _users.where((u) => u.subscriptionType == 'years').toList();
+    final monthlyUsers =
+        _users.where((u) => u.subscriptionType == 'months').toList();
+    final annualUsers =
+        _users.where((u) => u.subscriptionType == 'years').toList();
     final allSubscribed = [...monthlyUsers, ...annualUsers];
 
     if (allSubscribed.isEmpty) {
@@ -471,11 +508,19 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             itemCount: allSubscribed.length > 3 ? 3 : allSubscribed.length,
             itemBuilder: (context, index) {
               final user = allSubscribed[index];
-              String type = user.subscriptionType == 'years' ? 'Annual' : 'Monthly';
-              String subscriptionType = user.subscriptionId.isNotEmpty ? user.subscriptionId : type;
-              return _buildSubscribedUserTile(user.name, subscriptionType, user.userAvatar);
+              String type =
+                  user.subscriptionType == 'years' ? 'Annual' : 'Monthly';
+              String subscriptionType = user.subscriptionType.isNotEmpty
+                  ? user.subscriptionType
+                  : type;
+
+              log('subscriptionType: $subscriptionType');
+
+              return _buildSubscribedUserTile(
+                  user.name, subscriptionType, user.userAvatar);
             },
-            separatorBuilder: (context, index) => Divider(height: 1.h, color: Colors.grey[300]),
+            separatorBuilder: (context, index) =>
+                Divider(height: 1.h, color: Colors.grey[300]),
           ),
           if (allSubscribed.length > 3) ...[
             SizedBox(height: 8.h),
@@ -494,7 +539,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     );
   }
 
-  Widget _buildSubscribedUserTile(String name, String subscriptionType, String avatarUrl) {
+  Widget _buildSubscribedUserTile(
+      String name, String subscriptionType, String avatarUrl) {
     return ListTile(
       leading: CircleAvatar(
         backgroundImage: NetworkImage(avatarUrl), // Placeholder
@@ -507,4 +553,4 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       },
     );
   }
-} 
+}

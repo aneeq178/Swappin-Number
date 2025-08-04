@@ -21,9 +21,11 @@ class UserModel {
   String
       contentFilterLevel; // "low", "medium", "high" - determines the level of content filtering
   Map<String, dynamic> membershipAgreement; // Store membership agreement data
-  String? agreementPdfUrl; // URL to the signed agreement PDF in Firebase Storage
+  String?
+      agreementPdfUrl; // URL to the signed agreement PDF in Firebase Storage
   bool isActive; // Track if user is currently active
   DateTime? lastActiveAt; // Track when user was last active
+  String? referredBy; // ID of the user who referred this user
 
   UserModel({
     required this.id,
@@ -49,6 +51,7 @@ class UserModel {
     this.agreementPdfUrl,
     this.isActive = false,
     this.lastActiveAt,
+    this.referredBy,
   })  : following = following ?? [],
         booksPurchased = booksPurchased ?? [],
         blockedUsers = blockedUsers ?? [],
@@ -81,6 +84,7 @@ class UserModel {
       'agreementPdfUrl': agreementPdfUrl,
       'isActive': isActive,
       'lastActiveAt': lastActiveAt?.toIso8601String(),
+      'referredBy': referredBy,
     };
   }
 
@@ -113,6 +117,7 @@ class UserModel {
       lastActiveAt: map['lastActiveAt'] != null
           ? DateTime.parse(map['lastActiveAt'])
           : null,
+      referredBy: map['referredBy'],
     );
   }
 
@@ -141,6 +146,7 @@ class UserModel {
     String? agreementPdfUrl,
     bool? isActive,
     DateTime? lastActiveAt,
+    String? referredBy,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -167,6 +173,7 @@ class UserModel {
       agreementPdfUrl: agreementPdfUrl ?? this.agreementPdfUrl,
       isActive: isActive ?? this.isActive,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+      referredBy: referredBy ?? this.referredBy,
     );
   }
 }

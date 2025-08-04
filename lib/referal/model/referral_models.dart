@@ -40,9 +40,8 @@ class ReferralUser {
       name: map['name'] ?? '',
       email: map['email'] ?? '',
       userAvatar: map['userAvatar'],
-      createdAt: map['createdAt'] != null 
-          ? DateTime.tryParse(map['createdAt']) 
-          : null,
+      createdAt:
+          map['createdAt'] != null ? DateTime.tryParse(map['createdAt']) : null,
       subscriptionType: map['subscriptionType'],
       activeDays: map['activeDays'] ?? 0,
       onTimePayments: map['onTimePayments'] ?? 0,
@@ -79,7 +78,7 @@ class Payout {
   final PayoutStatus status;
   final String? rejectionReason;
   final DateTime? createdAt;
-
+  final String? RefereeEmail;
   Payout({
     this.id,
     required this.referrer,
@@ -93,6 +92,7 @@ class Payout {
     required this.status,
     this.rejectionReason,
     this.createdAt,
+    this.RefereeEmail,
   });
 
   factory Payout.fromMap(Map<String, dynamic> map, String id) {
@@ -114,9 +114,9 @@ class Payout {
         orElse: () => PayoutStatus.pending,
       ),
       rejectionReason: map['rejectionReason'],
-      createdAt: map['createdAt'] != null 
-          ? DateTime.tryParse(map['createdAt']) 
-          : null,
+      createdAt:
+          map['createdAt'] != null ? DateTime.tryParse(map['createdAt']) : null,
+      RefereeEmail: map['RefereeEmail'],
     );
   }
 
@@ -133,6 +133,7 @@ class Payout {
       'status': status.toString().split('.').last,
       'rejectionReason': rejectionReason,
       'createdAt': createdAt?.toIso8601String(),
+      'RefereeEmail': RefereeEmail,
     };
   }
 }
@@ -159,4 +160,4 @@ class EligibilityStatus {
       canGetCashPayouts: canGetCashPayouts ?? this.canGetCashPayouts,
     );
   }
-} 
+}

@@ -171,17 +171,51 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  AppLinks appLinks = AppLinks();
+  late AppLinks appLinks;
+  bool _isAppLinksInitialized = false;
 
   @override
   void initState() {
     super.initState();
-    print('🔗 [MAIN] App initialized');
-    appLinks.uriLinkStream.listen((uri) async {
-      print('🔗 [MAIN] URI: $uri');
-      await deepLinkHandler(uri);
-    });
-    log('🚀 [MAIN] App initialized');
+    _initializeAppLinks();
+  }
+
+  Future<void> _initializeAppLinks() async {
+    try {
+      appLinks = AppLinks();
+      // Initialize the stream listener only after AppLinks is properly initialized
+      await Future.delayed(const Duration(
+          milliseconds: 100)); // Small delay to ensure proper initialization
+
+      if (!mounted) return;
+
+      appLinks.uriLinkStream.listen(
+        (uri) async {
+          print('🔗 [MAIN] URI: $uri');
+          if (uri != null) {
+            await deepLinkHandler(uri);
+          }
+        },
+        onError: (err) {
+          print('🔗 [MAIN] AppLinks Error: $err');
+        },
+      );
+
+      setState(() {
+        _isAppLinksInitialized = true;
+      });
+
+      log('🚀 [MAIN] AppLinks initialized successfully');
+    } catch (e) {
+      print('🔗 [MAIN] Error initializing AppLinks: $e');
+      // Handle the error gracefully - maybe show a snackbar or retry initialization
+    }
+  }
+
+  @override
+  void dispose() {
+    // Clean up any resources if needed
+    super.dispose();
   }
 
   @override
@@ -191,70 +225,70 @@ class _MyAppState extends State<MyApp> {
       minTextAdapt: true,
       builder: (context, child) {
         return GetMaterialApp(
-            title: 'Flutter Demo',
-            theme: ThemeData(
-              primarySwatch: Colors.blue,
-              primaryColor: AppColors.primary,
-              colorScheme: const ColorScheme.light(
-                primary: AppColors.primary,
-                secondary: AppColors.secondary,
-                error: AppColors.error,
-              ),
-              scaffoldBackgroundColor: AppColors.background,
-              appBarTheme: const AppBarTheme(
-                backgroundColor: AppColors.background,
-                foregroundColor: AppColors.text,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                iconTheme: IconThemeData(
-                  color: AppColors.text,
-                ),
-              ),
-              buttonTheme: const ButtonThemeData(
-                buttonColor: AppColors.primary,
-                textTheme: ButtonTextTheme.primary,
-              ),
-              elevatedButtonTheme: ElevatedButtonThemeData(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                ),
-              ),
-              useMaterial3: true,
+          title: 'Flutter Demo',
+          theme: ThemeData(
+            primarySwatch: Colors.blue,
+            primaryColor: AppColors.primary,
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primary,
+              secondary: AppColors.secondary,
+              error: AppColors.error,
             ),
-            debugShowCheckedModeBanner: false,
-            initialRoute: '/',
-            getPages: [
-              GetPage(name: '/', page: () => const AuthPage()),
-              GetPage(
-                  name: '/blocked-users',
-                  page: () => const BlockedUsersScreen()),
-              GetPage(
-                  name: '/account-deletion',
-                  page: () => const AccountDeletionScreen()),
-              GetPage(name: '/support', page: () => const SupportScreen()),
-              GetPage(
-                  name: '/admin/content-management',
-                  page: () => const AdminContentManagementScreen()),
-              GetPage(
-                  name: '/admin/edit-book', page: () => const EditBookScreen()),
-              GetPage(
-                  name: '/admin/edit-course',
-                  page: () => const EditCourseScreen()),
-              GetPage(
-                  name: '/admin/disputes',
-                  page: () => const AdminDisputesScreen()),
-              GetPage(name: '/user/disputes', page: () => UserDisputesScreen()),
-              GetPage(
-                  name: '/deep-link-test',
-                  page: () => const DeepLinkTestScreen()),
-            ],
-            home: const AuthPage());
+            scaffoldBackgroundColor: AppColors.background,
+            appBarTheme: const AppBarTheme(
+              backgroundColor: AppColors.background,
+              foregroundColor: AppColors.text,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              iconTheme: IconThemeData(
+                color: AppColors.text,
+              ),
+            ),
+            buttonTheme: const ButtonThemeData(
+              buttonColor: AppColors.primary,
+              textTheme: ButtonTextTheme.primary,
+            ),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+              ),
+            ),
+            useMaterial3: true,
+          ),
+          debugShowCheckedModeBanner: false,
+          initialRoute: '/',
+          getPages: [
+            GetPage(name: '/', page: () => const AuthPage()),
+            GetPage(
+                name: '/blocked-users', page: () => const BlockedUsersScreen()),
+            GetPage(
+                name: '/account-deletion',
+                page: () => const AccountDeletionScreen()),
+            GetPage(name: '/support', page: () => const SupportScreen()),
+            GetPage(
+                name: '/admin/content-management',
+                page: () => const AdminContentManagementScreen()),
+            GetPage(
+                name: '/admin/edit-book', page: () => const EditBookScreen()),
+            GetPage(
+                name: '/admin/edit-course',
+                page: () => const EditCourseScreen()),
+            GetPage(
+                name: '/admin/disputes',
+                page: () => const AdminDisputesScreen()),
+            GetPage(name: '/user/disputes', page: () => UserDisputesScreen()),
+            GetPage(
+                name: '/deep-link-test',
+                page: () => const DeepLinkTestScreen()),
+          ],
+          home: const AuthPage(),
+        );
       },
     );
   }

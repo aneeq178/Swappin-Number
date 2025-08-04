@@ -666,7 +666,29 @@ class AuthController extends GetxController {
         updatedAgreementData['signatureImageUrl'] = signatureImageUrl;
       }
 
-      // Create a user model with updated membership agreement data
+      // Check for pending referral code
+      final prefs = await SharedPreferences.getInstance();
+      final pendingReferralCode = prefs.getString('pending_referral_code');
+      String? referredBy;
+
+      if (pendingReferralCode != null && pendingReferralCode.isNotEmpty) {
+        // Query Firestore to find user with matching referral code
+        final querySnapshot = await _firestore
+            .collection('users')
+            .where('referralCode', isEqualTo: pendingReferralCode)
+            .get();
+
+        if (querySnapshot.docs.isNotEmpty) {
+          // Get the first matching user's ID
+          referredBy = querySnapshot.docs.first.id;
+          log('Found referrer with ID: $referredBy');
+        }
+
+        // Clear the pending referral code
+        await prefs.remove('pending_referral_code');
+      }
+
+      // Create a user model with updated membership agreement data and referral info
       UserModel userModel = UserModel(
         id: currentUser.uid,
         name: name,
@@ -676,6 +698,7 @@ class AuthController extends GetxController {
         phoneCode: phoneCode.value,
         membershipAgreement: updatedAgreementData,
         agreementPdfUrl: agreementPdfUrl,
+        referredBy: referredBy, // Add the referrer's ID if found
       );
 
       // Store user details in Firestore
@@ -688,7 +711,6 @@ class AuthController extends GetxController {
       await cleanupLocalAgreementFiles();
 
       // Clear registration tracking since it's now complete
-      final prefs = await SharedPreferences.getInstance();
       await prefs.remove('registration_started');
 
       // Clear membership agreement data after successful account creation

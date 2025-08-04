@@ -15,6 +15,7 @@ class ReferralController extends GetxController {
   var eligibilityStatus = EligibilityStatus().obs;
   var existingPayout = Rxn<Payout>();
   var isPayoutPending = false.obs;
+  var userPayouts = <Map<String, dynamic>>[].obs;
 
   // Constants
   static const double payoutAmount = 27.0;
@@ -23,6 +24,7 @@ class ReferralController extends GetxController {
   void onInit() {
     super.onInit();
     fetchCurrentUserReferrals();
+    fetchUserPayouts();
   }
 
   /// Fetch current user's referral list
@@ -31,12 +33,13 @@ class ReferralController extends GetxController {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return;
 
-      final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+      final userDoc =
+          await _firestore.collection('users').doc(currentUser.uid).get();
       if (userDoc.exists) {
         final userData = userDoc.data();
         final referrals = List<String>.from(userData?['referrals'] ?? []);
         currentUserReferrals.value = referrals;
-        
+
         // Fetch detailed user information for each referral
         await fetchReferralUsersDetails();
       }
@@ -103,7 +106,8 @@ class ReferralController extends GetxController {
       if (payoutQuery.docs.isNotEmpty) {
         isCurrentMonthPaid = true;
         final payoutData = payoutQuery.docs.first.data();
-        existingPayout.value = Payout.fromMap(payoutData, payoutQuery.docs.first.id);
+        existingPayout.value =
+            Payout.fromMap(payoutData, payoutQuery.docs.first.id);
       }
 
       return EligibilityStatus(
@@ -125,7 +129,8 @@ class ReferralController extends GetxController {
       if (currentUser == null) return false;
 
       // Get current user data
-      final currentUserDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+      final currentUserDoc =
+          await _firestore.collection('users').doc(currentUser.uid).get();
       if (!currentUserDoc.exists) return false;
 
       final currentUserData = currentUserDoc.data()!;
@@ -141,7 +146,8 @@ class ReferralController extends GetxController {
         return false;
       }
 
-      if (payoutType == PayoutType.cashPayout && !eligibility.canGetCashPayouts) {
+      if (payoutType == PayoutType.cashPayout &&
+          !eligibility.canGetCashPayouts) {
         Get.snackbar('Error', 'You do not qualify for cash payouts');
         return false;
       }
@@ -152,6 +158,7 @@ class ReferralController extends GetxController {
         referee: user.id,
         referrerName: currentUserData['name'] ?? '',
         refereeName: user.name,
+        RefereeEmail: user.email,
         month: now.month,
         year: now.year,
         amount: payoutAmount,
@@ -161,12 +168,12 @@ class ReferralController extends GetxController {
       );
 
       await _firestore.collection('payouts').add(payoutData.toMap());
-      
+
       Get.snackbar('Success', 'Payout applied successfully');
-      
+
       // Refresh eligibility status
       eligibilityStatus.value = await checkEligibility(user);
-      
+
       return true;
     } catch (e) {
       log('Error applying for payout: $e');
@@ -177,12 +184,97 @@ class ReferralController extends GetxController {
     }
   }
 
+  /// Fetch payouts for current user
+  Future<void> fetchUserPayouts() async {
+    try {
+      isLoading.value = true;
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) return;
+
+      // Get payouts where current user is the referrer
+      final payoutsSnapshot = await _firestore
+          .collection('payouts')
+          .where('referrer', isEqualTo: currentUser.uid)
+          .get();
+
+      final payouts = await Future.wait(payoutsSnapshot.docs.map((doc) async {
+        final data = doc.data();
+        // Get referee user data to get their name and email
+        final refereeDoc =
+            await _firestore.collection('users').doc(data['referee']).get();
+        final refereeData = refereeDoc.data() ?? {};
+
+        // Standardize status value to match dropdown options
+        String status = (data['status'] ?? 'PENDING').toString().toUpperCase();
+        if (!['PENDING', 'PAID', 'REJECTED'].contains(status)) {
+          status = 'PENDING';
+        }
+
+        return {
+          'id': doc.id,
+          'name': refereeData['name'] ?? 'Unknown',
+          'email': refereeData['email'] ?? 'No email',
+          'amount': data['amount'] ?? 0.0,
+          'status': status,
+          'selected': false,
+        };
+      }));
+
+      userPayouts.value = payouts;
+      log('Fetched ${payouts.length} payouts for user');
+    } catch (e) {
+      log('Error fetching user payouts: $e');
+      Get.snackbar('Error', 'Failed to fetch payout data');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Update payout status
+  Future<void> updatePayoutStatus(String payoutId, String newStatus) async {
+    try {
+      // Ensure status is uppercase for consistency
+      final status = newStatus.toUpperCase();
+      await _firestore.collection('payouts').doc(payoutId).update({
+        'status': status,
+      });
+
+      // Refresh payouts after update
+      await fetchUserPayouts();
+
+      Get.snackbar('Success', 'Payout status updated');
+    } catch (e) {
+      log('Error updating payout status: $e');
+      Get.snackbar('Error', 'Failed to update payout status');
+    }
+  }
+
+  /// Toggle payout selection
+  void togglePayoutSelection(int index) {
+    if (index >= 0 && index < userPayouts.length) {
+      final payout = Map<String, dynamic>.from(userPayouts[index]);
+      payout['selected'] = !payout['selected'];
+      userPayouts[index] = payout;
+      userPayouts.refresh();
+    }
+  }
+
   /// Get formatted date string for payout
   String getPayoutDateString(int month, int year) {
     final date = DateTime(year, month);
     final monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
     ];
     return '${monthNames[month - 1]}, $year';
   }
@@ -206,4 +298,4 @@ class ReferralController extends GetxController {
   bool isActiveDaysStepCompleted(int targetDays, int activeDays) {
     return activeDays >= targetDays;
   }
-} 
+}
