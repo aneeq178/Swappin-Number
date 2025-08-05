@@ -711,6 +711,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     selectorTextStyle: TextStyle(fontSize: 14.sp),
                     initialValue: _initialNumber,
                     formatInput: false,
+                    isEnabled: false,
                     inputDecoration: const InputDecoration(
                       border: InputBorder.none,
                       hintText: '',
@@ -726,6 +727,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   flex: 3,
                   child: TextField(
                     controller: _phoneController,
+                    readOnly: true,
                     decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: '3122278737',

@@ -425,11 +425,11 @@ class ProfileController extends GetxController {
         "merchantAuthentication": {
           "name": "4mNjzz97BQu",
           "transactionKey":
-              "697Y5TvmaT9m3JTK", // Replace with your Transaction Key
+              "697Y5TvmaT9m3JTK", 
         },
-        "refId": "201100135772", // Optional, can be a unique reference ID
+        "refId": "201100135772", 
         "subscriptionId": userModel
-            .value!.subscriptionId, // The subscription ID to check status
+            .value!.subscriptionId, 
       }
     };
 
