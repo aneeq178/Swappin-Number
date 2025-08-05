@@ -264,7 +264,7 @@ class ProfileController extends GetxController {
     }
   }
 
-  Future<void> updateProfileAfterVerification({
+    Future<void> updateProfileAfterVerification({
     required String fullName,
     required String email,
     String? password,
@@ -278,7 +278,7 @@ class ProfileController extends GetxController {
     _auth.currentUser!.reload();
 
     try {
-      // isLoading.value = true;
+      isLoading.value = true;
       String uid = _auth.currentUser!.uid;
 
       if (profileImage != null) {
@@ -319,32 +319,44 @@ class ProfileController extends GetxController {
       Function(String) verificationFailed,
       Function(String) codeSent,
       Function(String) codeAutoRetrievalTimeout) async {
-    await _auth.verifyPhoneNumber(
-      phoneNumber: phoneNumber,
-      timeout: const Duration(minutes: 1),
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        try {
-          await _auth.currentUser!.updatePhoneNumber(credential);
-          verificationCompleted("Phone number updated successfully");
-        } catch (e) {
-          verificationFailed("Failed to update phone number: ${e.toString()}");
-        }
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        verificationFailed("Failed to verify phone number: ${e.message}");
-      },
-      codeSent: (String verificationId, int? resendToken) {
-        codeSent(verificationId);
-      },
-      codeAutoRetrievalTimeout: (String verificationId) {
-        codeAutoRetrievalTimeout(verificationId);
-      },
-    );
+    try {
+      isLoading.value = true;
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        timeout: const Duration(minutes: 1),
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          try {
+            await _auth.currentUser!.updatePhoneNumber(credential);
+            verificationCompleted("Phone number updated successfully");
+          } catch (e) {
+            verificationFailed("Failed to update phone number: ${e.toString()}");
+          } finally {
+            isLoading.value = false;
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          isLoading.value = false;
+          verificationFailed("Failed to verify phone number: ${e.message}");
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          isLoading.value = false;
+          codeSent(verificationId);
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          isLoading.value = false;
+          codeAutoRetrievalTimeout(verificationId);
+        },
+      );
+    } catch (e) {
+      isLoading.value = false;
+      verificationFailed("Failed to verify phone number: ${e.toString()}");
+    }
   }
 
   /// Update phone number with verification code
-  Future<bool> updatePhoneNumber(String verificationId, String smsCode) async {
+  Future<Map<String, dynamic>> updatePhoneNumber(String verificationId, String smsCode) async {
     try {
+      isLoading.value = true;
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
         verificationId: verificationId,
         smsCode: smsCode,
@@ -353,12 +365,24 @@ class ProfileController extends GetxController {
       if (user != null) {
         await user.updatePhoneNumber(credential);
         // Optionally, you might want to update the phone number in your database as well
-        return true;
+        return {'success': true, 'message': 'Phone number verified successfully!'};
       }
-      return false;
+      return {'success': false, 'message': 'User not found. Please try again.'};
     } catch (e) {
       log('Error updating phone number: $e');
-      return false;
+      String errorMessage = 'Failed to verify OTP. Please try again.';
+      
+      if (e.toString().contains('session-expired') || e.toString().contains('expired')) {
+        errorMessage = 'The SMS code has expired. Please request a new code.';
+      } else if (e.toString().contains('invalid-verification-code')) {
+        errorMessage = 'Invalid OTP code. Please check and try again.';
+      } else if (e.toString().contains('too-many-requests')) {
+        errorMessage = 'Too many attempts. Please wait before trying again.';
+      }
+      
+      return {'success': false, 'message': errorMessage};
+    } finally {
+      isLoading.value = false;
     }
   }
 

@@ -1,6 +1,5 @@
 // lib/profile/view/profile_detail_screen.dart
 
-import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 
@@ -14,8 +13,6 @@ import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/constants/colors.dart';
-import 'package:swappin_numbers/profile/view/proof_of_residency_screen.dart';
-import 'package:http/http.dart' as http;
 
 import '../controller/profile_controller.dart';
 
@@ -47,7 +44,6 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   final TextEditingController _dobController = TextEditingController();
   final TextEditingController _genderController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _statusController = TextEditingController();
 
   // Remove _otpController from here
 
@@ -78,6 +74,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: false, // Prevent dismissing by tapping outside
+      enableDrag: false, // Prevent dismissing by dragging
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(20),
@@ -91,9 +89,27 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                "Enter the 6-digit OTP",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Enter the 6-digit OTP",
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                "Code sent to +${phonecode.replaceAll('+', '')} ${_phoneController.text}",
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: Colors.grey[600],
+                ),
               ),
               const SizedBox(height: 20),
               PinCodeTextField(
@@ -125,18 +141,54 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 },
               ),
               const SizedBox(height: 20),
-              ElevatedButton(
+              Obx(() => SizedBox(
+                width: double.infinity,
+                height: 44.h,
+                child: ElevatedButton(
+                  onPressed: profileController.isLoading.value
+                      ? null
+                      : () {
+                          String otp = localOtpController.text;
+                          if (otp.length == 6) {
+                            confirmPhoneNumber(verificationId, otp);
+                            print("OTP Verified: $otp");
+                          } else {
+                            Get.snackbar("Error", "Please enter the complete 6-digit OTP");
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryButtonColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                  child: profileController.isLoading.value
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : const Text("Verify OTP"),
+                ),
+              )),
+              const SizedBox(height: 10),
+              TextButton(
                 onPressed: () {
-                  String otp = localOtpController.text;
-                  if (otp.length == 6) {
-                    confirmPhoneNumber(verificationId, otp);
-                    print("OTP Verified: $otp");
-                    Navigator.pop(context); // Close the bottom sheet
-                  } else {
-                    Get.snackbar("Error", "Invalid OTP");
-                  }
+                  Navigator.pop(context); // Close current bottom sheet
+                  // Resend OTP
+                  startPhoneVerification(phonecode + _phoneController.text);
                 },
-                child: const Text("Verify OTP"),
+                child: Text(
+                  "Didn't receive code? Resend",
+                  style: TextStyle(
+                    color: AppColors.primaryButtonColor,
+                    fontSize: 14.sp,
+                  ),
+                ),
               ),
             ],
           ),
@@ -271,14 +323,16 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   void confirmPhoneNumber(String verificationId, String smsCode) async {
     if (!mounted) return; // Ensure widget is still mounted
 
-    bool isVerified =
+    Map<String, dynamic> result =
         await profileController.updatePhoneNumber(verificationId, smsCode);
 
-    if (isVerified) {
-      Get.snackbar("Success", "Phone number verified successfully!");
+    if (result['success']) {
+      Get.snackbar("Success", result['message']);
+      Navigator.pop(context); // Close the bottom sheet on success
       await _handleProfileUpdate(); // Call the profile update function
     } else {
-      Get.snackbar("Error", "Failed to verify OTP. Please try again.");
+      Get.snackbar("Error", result['message']);
+      // Don't close the bottom sheet on failure, allow user to try again
     }
   }
 
@@ -304,25 +358,30 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       return;
     }
 
-    // Show reauthentication dialog and get current password
-    String currentPassword = await _showReauthDialog();
-    if (currentPassword.isEmpty) {
-      return; // User canceled
+    // Check if sensitive fields (email or password) are being changed
+    bool isEmailChanged = email != _initialEmail;
+    bool isPasswordChanged = password.isNotEmpty && password != _initialPass;
+    bool needsReauth = isEmailChanged || isPasswordChanged;
+
+    String currentPassword = '';
+    if (needsReauth) {
+      // Show reauthentication dialog and get current password
+      currentPassword = await _showReauthDialog();
+      if (currentPassword.isEmpty) {
+        return; // User canceled
+      }
+
+      // Re-authenticate the user
+      bool reauthSuccess =
+          await profileController.reAuthenticate(currentPassword);
+      if (!reauthSuccess) {
+        Get.snackbar('Error',
+            'Re-authentication failed. Please try again or if user email is changed the user must sign in again.');
+        return;
+      }
     }
 
-    // Re-authenticate the user
-    bool reauthSuccess =
-        await profileController.reAuthenticate(currentPassword);
-    if (!reauthSuccess) {
-      Get.snackbar('Error',
-          'Re-authentication failed. Please try again Or if user email is changed the user must sign in again.');
-      return;
-    }
-
-    // First, send email verification and wait for verification
-    // bool isVerified = await profileController.sendVerificationAndMonitor(email);
-
-    // Proceed with the profile update after successful verification
+    // Proceed with the profile update
     await profileController.updateProfileAfterVerification(
       fullName: fullName,
       email: email,
@@ -513,31 +572,45 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   width: double.infinity,
                   height: 44.h,
                   child: ElevatedButton(
-                    onPressed: () {
-                      // Start phone verification before updating profile
-                      if (_initialPhoneNumber != _phoneController.text) {
-                        startPhoneVerification(
-                            phonecode + _phoneController.text);
-                        log(phonecode + _phoneController.text);
-                        log(_initialPhoneNumber);
-                      } else {
-                        _handleProfileUpdate();
-                      }
-                    },
+                    onPressed: profileController.isLoading.value
+                        ? null
+                        : () {
+                            // Start phone verification before updating profile
+                            if (_initialPhoneNumber != _phoneController.text) {
+                              startPhoneVerification(
+                                  phonecode + _phoneController.text);
+                              log(phonecode + _phoneController.text);
+                              log(_initialPhoneNumber);
+                            } else {
+                              _handleProfileUpdate();
+                            }
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryButtonColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8.r),
                       ),
                     ),
-                    child: Text(
-                      'Continue',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: profileController.isLoading.value
+                        ? SizedBox(
+                            width: 20.w,
+                            height: 20.h,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : Text(
+                            _initialPhoneNumber != _phoneController.text
+                                ? 'Verify Phone'
+                                : 'Save Profile',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
                 SizedBox(height: 40.h),
