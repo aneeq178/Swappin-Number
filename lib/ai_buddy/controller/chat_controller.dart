@@ -113,6 +113,7 @@ Your task is to assist users with:
 - Explaining credit-related concepts
 - Providing guidance on credit improvement strategies
 - Answering questions about the dispute process
+- No more than 900 characters in the response.
 
 Always provide accurate, helpful information while maintaining user privacy and security."""
     };

@@ -596,22 +596,22 @@ class _CreatePostState extends State<CreatePost> {
                     ),
                   ),
                   // Documents button
-                  Container(
-                    margin: EdgeInsets.only(right: 8.w),
-                    child: ElevatedButton.icon(
-                      onPressed: _pickMediaFiles,
-                      icon: Icon(Icons.attach_file, size: 18.sp),
-                      label: Text('Files', style: TextStyle(fontSize: 12.sp)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // Container(
+                  //   margin: EdgeInsets.only(right: 8.w),
+                  //   child: ElevatedButton.icon(
+                  //     onPressed: _pickMediaFiles,
+                  //     icon: Icon(Icons.attach_file, size: 18.sp),
+                  //     label: Text('Files', style: TextStyle(fontSize: 12.sp)),
+                  //     style: ElevatedButton.styleFrom(
+                  //       backgroundColor: Colors.purple,
+                  //       foregroundColor: Colors.white,
+                  //       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(20.r),
+                  //       ),
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
             ),

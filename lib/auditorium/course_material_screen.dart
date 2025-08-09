@@ -1,9 +1,10 @@
 import 'dart:developer';
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:cached_video_player_plus/cached_video_player_plus.dart';
+import 'package:chewie/chewie.dart';
+import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'model/course_model.dart';
@@ -20,8 +21,8 @@ class CourseMaterialScreen extends StatefulWidget {
 class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
   late Future<CourseModel?> _courseDetails;
   String? _selectedFileUrl;
-  String? _selectedFileTitle;
-  CachedVideoPlayerPlusController? _videoController;
+  VideoPlayerController? _videoPlayerController;
+  ChewieController? _chewieController;
   final PdfViewerController _pdfViewerController = PdfViewerController();
 
   @override
@@ -32,7 +33,9 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
 
   @override
   void dispose() {
-    _videoController?.dispose();
+    _chewieController?.dispose();
+    _videoPlayerController?.dispose();
+    WakelockPlus.disable();
     super.dispose();
   }
 
@@ -44,19 +47,76 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
         return CourseModel.fromFirestore(doc.data()!, doc.id);
       }
     } catch (error) {
-      print("Error fetching course details: $error");
+      log("Error fetching course details: $error");
     }
     return null;
   }
 
   Future<void> _initializeVideoPlayer(String fileUrl) async {
     try {
-      _videoController =
-          CachedVideoPlayerPlusController.networkUrl(Uri.parse(fileUrl));
-      await _videoController!.initialize();
+      // Enable wakelock to prevent screen from sleeping during video playback
+      WakelockPlus.enable();
+      
+      _videoPlayerController = VideoPlayerController.networkUrl(Uri.parse(fileUrl));
+      await _videoPlayerController!.initialize();
+      
+      _chewieController = ChewieController(
+        videoPlayerController: _videoPlayerController!,
+        autoPlay: false,
+        looping: false,
+        allowFullScreen: true,
+        allowMuting: true,
+        allowPlaybackSpeedChanging: true,
+        showControlsOnInitialize: true,
+        materialProgressColors: ChewieProgressColors(
+          playedColor: AppColors.primaryButtonColor,
+          handleColor: AppColors.primaryButtonColor,
+          backgroundColor: Colors.grey,
+          bufferedColor: Colors.grey.shade300,
+        ),
+        placeholder: Container(
+          color: Colors.black,
+          child: const Center(
+            child: CircularProgressIndicator(),
+          ),
+        ),
+        autoInitialize: true,
+        errorBuilder: (context, errorMessage) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 48,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Error loading video',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.sp,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  errorMessage,
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12.sp,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      
       setState(() {});
     } catch (e) {
-      print("Error initializing video player: $e");
+      log("Error initializing video player: $e");
     }
   }
 
@@ -115,190 +175,70 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
 
     // Check for PDF file
     if (checkFileType(fileUrl) == "isPdf") {
-      print("Detected a PDF file.");
+      log("Detected a PDF file.");
     }
     // Check for video files
     else if (checkFileType(fileUrl) == "isVideo") {
-      print("Detected a video file.");
+      log("Detected a video file.");
       _initializeVideoPlayer(fileUrl);
     }
     // Check for image files
     else if (checkFileType(fileUrl) == "isImage") {
-      print("Detected an image file.");
+      log("Detected an image file.");
     }
     // If the file type is unsupported
     else {
-      print("Unsupported file type: $fileUrl");
+      log("Unsupported file type: $fileUrl");
     }
   }
 
-  void _toggleFullScreen() {
-    if (_videoController != null && _videoController!.value.isInitialized) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => Scaffold(
-            backgroundColor: Colors.black,
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              iconTheme: const IconThemeData(color: Colors.white),
-            ),
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        if (_videoController!.value.isPlaying) {
-                          _videoController!.pause();
-                        } else {
-                          _videoController!.play();
-                        }
-                      },
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          AspectRatio(
-                            aspectRatio: _videoController!.value.aspectRatio,
-                            child: CachedVideoPlayerPlus(_videoController!),
-                          ),
-                          // Play/Pause button overlay for fullscreen
-                          StatefulBuilder(
-                            builder: (context, setFullscreenState) {
-                              _videoController!.addListener(() {
-                                setFullscreenState(() {});
-                              });
-                              return Visibility(
-                                visible: !_videoController!.value.isPlaying,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.4),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: IconButton(
-                                    iconSize: 70.w,
-                                    icon: Icon(
-                                      Icons.play_arrow,
-                                      color: Colors.white,
-                                      size: 70.w,
-                                    ),
-                                    onPressed: () {
-                                      _videoController!.play();
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
+  void _handleVideoBack() {
+    setState(() {
+      _selectedFileUrl = null;
+      _chewieController?.dispose();
+      _videoPlayerController?.dispose();
+      _chewieController = null;
+      _videoPlayerController = null;
+    });
+    WakelockPlus.disable();
+  }
+
+  Widget _buildVideoPlayer() {
+    if (_chewieController == null) {
+      return SizedBox(
+        width: double.infinity,
+        height: 250.h,
+        child: Container(
+          color: Colors.black,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(
+                  color: AppColors.primaryButtonColor,
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  'Loading video...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
                   ),
-                  // Controls at the bottom
-                  Container(
-                    padding: EdgeInsets.all(16.w),
-                    color: Colors.black.withOpacity(0.5),
-                    child: Column(
-                      children: [
-                        // Add video progress indicator
-                        VideoProgressIndicator(
-                          _videoController!,
-                          allowScrubbing: true,
-                        ),
-                        SizedBox(height: 8.h),
-                        // Add video controls
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            // Display current position and total duration
-                            StatefulBuilder(
-                              builder: (context, setPositionState) {
-                                _videoController!.addListener(() {
-                                  setPositionState(() {});
-                                });
-                                
-                                final position = _videoController!.value.position;
-                                final duration = _videoController!.value.duration;
-                                
-                                return Text(
-                                  '${position.inMinutes}:${(position.inSeconds % 60).toString().padLeft(2, '0')} / ${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                                  style: const TextStyle(color: Colors.white),
-                                );
-                              },
-                            ),
-                            // Control buttons
-                            Row(
-                              children: [
-                                // Playback speed
-                                StatefulBuilder(
-                                  builder: (context, setSpeedState) {
-                                    return PopupMenuButton<double>(
-                                      initialValue: _videoController!.value.playbackSpeed,
-                                      tooltip: 'Playback speed',
-                                      onSelected: (speed) {
-                                        _videoController!.setPlaybackSpeed(speed);
-                                        setSpeedState(() {});
-                                      },
-                                      itemBuilder: (context) {
-                                        return [
-                                          const PopupMenuItem(
-                                            value: 0.5,
-                                            child: Text('0.5x'),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 1.0,
-                                            child: Text('1.0x'),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 1.5,
-                                            child: Text('1.5x'),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 2.0,
-                                            child: Text('2.0x'),
-                                          ),
-                                        ];
-                                      },
-                                      child: Container(
-                                        padding: EdgeInsets.all(8.w),
-                                        child: Text(
-                                          '${_videoController!.value.playbackSpeed}x',
-                                          style: const TextStyle(color: Colors.white),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                                // Stop button
-                                IconButton(
-                                  icon: const Icon(Icons.stop, color: Colors.white),
-                                  onPressed: () {
-                                    _videoController!.seekTo(Duration.zero);
-                                    _videoController!.pause();
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       );
     }
-  }
-
-  double _getAspectRatio() {
-    return MediaQuery.of(context).orientation == Orientation.portrait
-        ? 9 / 9
-        : 4 / 4;
+    
+    return SizedBox(
+      width: double.infinity,
+      height: 250.h, // Fixed height for portrait mode
+      child: Chewie(
+        controller: _chewieController!,
+      ),
+    );
   }
 
   @override
@@ -371,88 +311,7 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
                             controller: _pdfViewerController,
                           )
                         : checkFileType(_selectedFileUrl!) == "isVideo"
-                            ? _videoController != null
-                                ? Padding(
-                                    padding: EdgeInsets.only(top: 0.sh),
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          GestureDetector(
-                                            onTap: () {
-                                              setState(() {
-                                                if (_videoController!
-                                                    .value.isPlaying) {
-                                                  _videoController!.pause();
-                                                } else {
-                                                  _videoController!.play();
-                                                }
-                                              });
-                                            },
-                                            child: Stack(
-                                              alignment: Alignment.center,
-                                              children: [
-                                                AspectRatio(
-                                                  aspectRatio: _videoController!
-                                                      .value.aspectRatio,
-                                                  child: CachedVideoPlayerPlus(
-                                                      _videoController!),
-                                                ),
-                                                // Play/Pause button overlay
-                                                if (!_videoController!.value.isPlaying)
-                                                  Container(
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black.withOpacity(0.4),
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                    child: IconButton(
-                                                      iconSize: 50.w,
-                                                      icon: Icon(
-                                                        Icons.play_arrow,
-                                                        color: Colors.white,
-                                                        size: 50.w,
-                                                      ),
-                                                      onPressed: () {
-                                                        setState(() {
-                                                          _videoController!.play();
-                                                        });
-                                                      },
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                          VideoProgressIndicator(
-                                            _videoController!,
-                                            allowScrubbing: true,
-                                          ),
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              IconButton(
-                                                icon: const Icon(
-                                                    Icons.fullscreen),
-                                                onPressed: _toggleFullScreen,
-                                              ),
-                                              IconButton(
-                                                icon: const Icon(Icons.stop),
-                                                onPressed: () {
-                                                  _videoController!
-                                                      .seekTo(Duration.zero);
-                                                  _videoController!.pause();
-                                                },
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  )
-                                : const Center(child: CircularProgressIndicator())
+                            ? _buildVideoPlayer()
                             : checkFileType(_selectedFileUrl!) == "isImage"
                                 ? Image.network(
                                     _selectedFileUrl!,
@@ -485,13 +344,7 @@ class _CourseMaterialScreenState extends State<CourseMaterialScreen> {
                         "Back to File List",
                         style: TextStyle(color: Colors.white),
                       ),
-                      onPressed: () {
-                        _videoController?.pause();
-                        setState(() {
-                          _selectedFileUrl = null;
-                          _videoController = null;
-                        });
-                      },
+                      onPressed: _handleVideoBack,
                     ),
                   ),
               ],

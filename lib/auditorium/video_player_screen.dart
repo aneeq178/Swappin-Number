@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:video_player/video_player.dart';
+import 'package:chewie/chewie.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/auditorium/model/intro_video_model.dart';
@@ -26,7 +28,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   String _errorMessage = '';
 
   // Video player state
-  VideoPlayerController? _controller;
+  VideoPlayerController? _videoPlayerController;
+  ChewieController? _chewieController;
   bool _isVideoPlayerInitialized = false;
   bool _hasVideoPlayerError = false;
   IntroVideoModel? _currentVideo;
@@ -80,10 +83,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Future<void> _playVideo(IntroVideoModel video) async {
     try {
-      // Dispose previous controller if exists
-      if (_controller != null) {
-        await _controller!.dispose();
-      }
+      // Dispose previous controllers if they exist
+      await _disposeControllers();
 
       setState(() {
         _currentVideo = video;
@@ -91,21 +92,85 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         _hasVideoPlayerError = false;
       });
 
-      _controller = VideoPlayerController.networkUrl(Uri.parse(video.videoUrl));
+      // Enable wakelock to prevent screen from sleeping during video playback
+      WakelockPlus.enable();
 
-      await _controller!.initialize();
+      _videoPlayerController = VideoPlayerController.networkUrl(Uri.parse(video.videoUrl));
+      await _videoPlayerController!.initialize();
+
+      _chewieController = ChewieController(
+        videoPlayerController: _videoPlayerController!,
+        autoPlay: true,
+        looping: false,
+        allowFullScreen: true,
+        allowMuting: true,
+        allowPlaybackSpeedChanging: true,
+        showControlsOnInitialize: true,
+        materialProgressColors: ChewieProgressColors(
+          playedColor: AppColors.primaryButtonColor,
+          handleColor: AppColors.primaryButtonColor,
+          backgroundColor: Colors.grey,
+          bufferedColor: Colors.grey.shade300,
+        ),
+        placeholder: Container(
+          color: Colors.black,
+          child: Center(
+            child: CircularProgressIndicator(
+              color: AppColors.primaryButtonColor,
+            ),
+          ),
+        ),
+        autoInitialize: true,
+        errorBuilder: (context, errorMessage) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 48,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Error loading video',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.sp,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  errorMessage,
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12.sp,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        },
+      );
 
       setState(() {
         _isVideoPlayerInitialized = true;
       });
-
-      _controller!.play();
     } catch (e) {
       setState(() {
         _hasVideoPlayerError = true;
       });
       print('Video player error: $e');
     }
+  }
+
+  Future<void> _disposeControllers() async {
+    _chewieController?.dispose();
+    _videoPlayerController?.dispose();
+    _chewieController = null;
+    _videoPlayerController = null;
+    WakelockPlus.disable();
   }
 
   void _goBackToVideoList() {
@@ -115,15 +180,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       _hasVideoPlayerError = false;
     });
 
-    if (_controller != null) {
-      _controller!.dispose();
-      _controller = null;
-    }
+    _disposeControllers();
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _disposeControllers();
     super.dispose();
   }
 
@@ -334,27 +396,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 ),
               ],
             )
-          : _isVideoPlayerInitialized && _controller != null
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Container(
-                        width: double.infinity,
-                        margin: EdgeInsets.symmetric(horizontal: 16.w),
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.of(context).size.height * 0.7,
-                          maxWidth: MediaQuery.of(context).size.width,
-                        ),
-                        child: AspectRatio(
-                          aspectRatio: _controller!.value.aspectRatio,
-                          child: VideoPlayer(_controller!),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 20.h),
-                    VideoPlayerControls(controller: _controller!),
-                  ],
+          : _isVideoPlayerInitialized && _chewieController != null
+              ? Container(
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height * 0.7,
+                  margin: EdgeInsets.symmetric(horizontal: 16.w),
+                  child: Chewie(
+                    controller: _chewieController!,
+                  ),
                 )
               : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -377,133 +426,4 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 }
 
-class VideoPlayerControls extends StatefulWidget {
-  final VideoPlayerController controller;
 
-  const VideoPlayerControls({super.key, required this.controller});
-
-  @override
-  State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
-}
-
-class _VideoPlayerControlsState extends State<VideoPlayerControls> {
-  bool _isPlaying = false;
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_videoListener);
-    _isPlaying = widget.controller.value.isPlaying;
-    _position = widget.controller.value.position;
-    _duration = widget.controller.value.duration;
-  }
-
-  void _videoListener() {
-    if (mounted) {
-      setState(() {
-        _isPlaying = widget.controller.value.isPlaying;
-        _position = widget.controller.value.position;
-        _duration = widget.controller.value.duration;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_videoListener);
-    super.dispose();
-  }
-
-  String _formatDuration(Duration duration) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    String twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60));
-    String twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60));
-    return "${twoDigits(duration.inHours)}:$twoDigitMinutes:$twoDigitSeconds";
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Text(
-                _formatDuration(_position),
-                style: TextStyle(color: Colors.white, fontSize: 12.sp),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Slider(
-                  activeColor: AppColors.primaryButtonColor,
-                  inactiveColor: Colors.grey,
-                  value: _position.inMilliseconds.toDouble(),
-                  min: 0.0,
-                  max: _duration.inMilliseconds.toDouble(),
-                  onChanged: (value) {
-                    widget.controller
-                        .seekTo(Duration(milliseconds: value.toInt()));
-                  },
-                ),
-              ),
-              SizedBox(width: 10.w),
-              Text(
-                _formatDuration(_duration),
-                style: TextStyle(color: Colors.white, fontSize: 12.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                onPressed: () {
-                  final position = _position - const Duration(seconds: 10);
-                  widget.controller.seekTo(position);
-                },
-                icon: Icon(
-                  Icons.replay_10,
-                  color: Colors.white,
-                  size: 32.sp,
-                ),
-              ),
-              SizedBox(width: 20.w),
-              IconButton(
-                onPressed: () {
-                  if (_isPlaying) {
-                    widget.controller.pause();
-                  } else {
-                    widget.controller.play();
-                  }
-                },
-                icon: Icon(
-                  _isPlaying
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled,
-                  color: AppColors.primaryButtonColor,
-                  size: 48.sp,
-                ),
-              ),
-              SizedBox(width: 20.w),
-              IconButton(
-                onPressed: () {
-                  final position = _position + const Duration(seconds: 10);
-                  widget.controller.seekTo(position);
-                },
-                icon: Icon(
-                  Icons.forward_10,
-                  color: Colors.white,
-                  size: 32.sp,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
