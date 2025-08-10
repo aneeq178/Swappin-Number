@@ -7,10 +7,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pdf/pdf.dart';
 
-import '../../main.dart';
+import '../../constants/colors.dart';
 import '../../auth/controller/refral_services.dart';
 import '../controller/referral_controller.dart';
-import '../model/referral_models.dart';
+
 import 'referral_user_detail_screen.dart';
 
 class ReferralOverviewScreen extends StatefulWidget {
@@ -79,18 +79,9 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
     super.dispose();
   }
 
-  /// Get count of qualified referrals (users with 3+ on-time payments)
-  int _getQualifiedReferralsCount() {
-    return _referralController.referralUsers
-        .where((user) => user.onTimePayments >= 3)
-        .length;
-  }
 
-  /// Calculate total earnings based on qualified referrals
-  int _getTotalEarnings() {
-    return _getQualifiedReferralsCount() *
-        ReferralController.payoutAmount.toInt();
-  }
+
+
 
   Future<void> _sendReferralEmail() async {
     final email = _emailController.text.trim();
@@ -155,7 +146,7 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                 'Payout Management',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: () async {
                   final pdf = pw.Document();
                   pdf.addPage(
@@ -170,13 +161,16 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                                     fontWeight: pw.FontWeight.bold)),
                             pw.SizedBox(height: 12),
                             pw.Table.fromTextArray(
-                              headers: ['Name', 'Email', 'Amount', 'Status'],
+                              headers: ['S.No', 'Name', 'Email', 'Amount', 'Status'],
                               data: payouts
-                                  .map((e) => [
-                                        e['name'],
-                                        e['email'],
-                                        '\$${e['amount']}',
-                                        e['status']
+                                  .asMap()
+                                  .entries
+                                  .map((entry) => [
+                                        '${entry.key + 1}',
+                                        entry.value['name'],
+                                        entry.value['email'],
+                                        '\$${entry.value['amount']}',
+                                        entry.value['status']
                                       ])
                                   .toList(),
                             ),
@@ -190,130 +184,317 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                     onLayout: (PdfPageFormat format) async => pdf.save(),
                   );
                 },
+                icon: const Icon(Icons.download, size: 18),
+                label: const Text('Export PDF'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryButtonColor,
                   foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                child: const Text('Export CSV / PDF'),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Table header
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: const Row(
-              children: [
-                SizedBox(width: 60, child: Text('Select')),
-                SizedBox(width: 80, child: Text('Name')),
-                SizedBox(width: 100, child: Text('Email')),
-                SizedBox(width: 70, child: Text('Amount')),
-                SizedBox(width: 50, child: Text('Status')),
-                SizedBox(width: 40, child: Text('')),
-              ],
-            ),
-          ),
-
-          if (payouts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Center(
-                child: Text(
-                  'No payouts available',
-                  style: TextStyle(color: Colors.grey),
-                ),
+          const SizedBox(height: 16),
+          
+          // Modern table with card-based design - Horizontally scrollable
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width - 32, // Full width minus padding
               ),
-            )
-          else
-            ...payouts.asMap().entries.map((entry) {
-              final index = entry.key;
-              final payout = entry.value;
-
-              print('payout: ${payout['status']}');
-
-              return Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                margin: const EdgeInsets.only(bottom: 4),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  color: const Color(0xFFF5F5F5),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 40,
-                      child: Checkbox(
-                        value: payout['selected'] ?? false,
-                        onChanged: (_) =>
-                            _referralController.togglePayoutSelection(index),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // Table header
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryButtonColor.withOpacity(0.1),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(12),
                       ),
                     ),
-                    const SizedBox(width: 20),
-                    SizedBox(width: 70, child: Text(payout['name'])),
-                    const SizedBox(width: 10),
-                    SizedBox(width: 100, child: Text(payout['email'])),
-                    const SizedBox(width: 20),
-                    SizedBox(width: 40, child: Text('\$${payout['amount']}')),
-                    const SizedBox(width: 20),
-                    SizedBox(width: 60, child: Text('${payout['status']}')),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 70,
+                          child: Text(
+                            'Select',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 60,
+                          child: Text(
+                            'S.No',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 120,
+                          child: Text(
+                            'Name',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 180,
+                          child: Text(
+                            'Email',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 100,
+                          child: Text(
+                            'Amount',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 100,
+                          child: Text(
+                            'Status',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                
+                // Table body
+                if (payouts.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.payment_outlined,
+                          size: 48,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No payouts available',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Payouts will appear here once referrals qualify',
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ...payouts.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final payout = entry.value;
+                    final isLast = index == payouts.length - 1;
 
-                    // SizedBox(
-                    //   width: 40,
-                    //   child: IconButton(
-                    //     icon: const Icon(Icons.download),
-                    //     onPressed: () async {
-                    //       // Create and download individual payout PDF
-                    //       final pdf = pw.Document();
-                    //       pdf.addPage(
-                    //         pw.Page(
-                    //           build: (pw.Context context) {
-                    //             return pw.Column(
-                    //               crossAxisAlignment:
-                    //                   pw.CrossAxisAlignment.start,
-                    //               children: [
-                    //                 pw.Text('Payout Details',
-                    //                     style: pw.TextStyle(
-                    //                         fontSize: 18,
-                    //                         fontWeight: pw.FontWeight.bold)),
-                    //                 pw.SizedBox(height: 12),
-                    //                 pw.Table.fromTextArray(
-                    //                   headers: [
-                    //                     'Name',
-                    //                     'Email',
-                    //                     'Amount',
-                    //                     // 'Status'
-                    //                   ],
-                    //                   data: [
-                    //                     [
-                    //                       payout['name'],
-                    //                       payout['email'],
-                    //                       '\$${payout['amount']}',
-                    //                       // payout['status']
-                    //                     ]
-                    //                   ],
-                    //                 ),
-                    //               ],
-                    //             );
-                    //           },
-                    //         ),
-                    //       );
-
-                    //       await Printing.layoutPdf(
-                    //         onLayout: (PdfPageFormat format) async =>
-                    //             pdf.save(),
-                    //       );
-                    //     },
-                    //   ),
-                    // ),
-                  ],
-                ),
-              );
-            }).toList(),
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                      decoration: BoxDecoration(
+                        border: isLast 
+                          ? null 
+                          : Border(
+                              bottom: BorderSide(
+                                color: Colors.grey.shade200,
+                                width: 1,
+                              ),
+                            ),
+                        borderRadius: isLast 
+                          ? const BorderRadius.only(
+                              bottomLeft: Radius.circular(12),
+                              bottomRight: Radius.circular(12),
+                            )
+                          : null,
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 70,
+                            child: Transform.scale(
+                              scale: 1.2,
+                              child: Checkbox(
+                                value: payout['selected'] ?? false,
+                                onChanged: (_) => _referralController.togglePayoutSelection(index),
+                                activeColor: AppColors.primaryButtonColor,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 60,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryButtonColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${index + 1}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: AppColors.primaryButtonColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8, right: 8),
+                              child: Text(
+                                payout['name'] ?? 'N/A',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 180,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Text(
+                                payout['email'] ?? 'N/A',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey.shade700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 100,
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: Colors.green.shade200,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                '\$${payout['amount'] ?? '0'}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.green.shade700,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 100,
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: _getStatusColor(payout['status']).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: _getStatusColor(payout['status']).withOpacity(0.5),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                '${payout['status'] ?? 'Pending'}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _getStatusColor(payout['status']),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ],
+              ),
+            ),
+          ),
         ],
       );
     });
+  }
+
+  Color _getStatusColor(String? status) {
+    switch (status?.toLowerCase()) {
+      case 'paid':
+        return Colors.green.shade700;
+      case 'pending':
+        return Colors.orange.shade700;
+      case 'failed':
+      case 'cancelled':
+        return Colors.red.shade700;
+      default:
+        return Colors.grey.shade700;
+    }
   }
 
   Widget _buildCard({
@@ -396,128 +577,282 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          // Table headers
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: const Row(
-              children: [
-                Expanded(
-                    child: Text('#ID',
-                        style: TextStyle(fontWeight: FontWeight.bold))),
-                SizedBox(width: 10),
-                Expanded(
-                    child: Text('Name',
-                        style: TextStyle(fontWeight: FontWeight.bold))),
-                SizedBox(width: 10),
-                Expanded(
-                    flex: 3,
-                    child: Text('           Referral',
-                        style: TextStyle(fontWeight: FontWeight.bold))),
-                SizedBox(width: 10),
-                Expanded(
-                    flex: 2,
-                    child: Text('   Status',
-                        style: TextStyle(fontWeight: FontWeight.bold))),
-                Expanded(
-                    flex: 2,
-                    child: Text('  Action',
-                        style: TextStyle(fontWeight: FontWeight.bold))),
-              ],
-            ),
-          ),
-          const Divider(),
-          // User rows
-          if (users.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Center(
-                child: Text(
-                  'No referrals yet',
-                  style: TextStyle(color: Colors.grey),
-                ),
+          const SizedBox(height: 16),
+          
+          // Modern table with card-based design - Horizontally scrollable
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width - 32, // Full width minus padding
               ),
-            )
-          else
-            ...users.map((user) {
-              return GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          ReferralUserDetailScreen(user: user),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F5),
-                    borderRadius: BorderRadius.circular(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                          width: 40,
-                          child: Text('#${user.id.substring(0, 6)}')),
-                      SizedBox(width: 100, child: Text(user.name)),
-                      SizedBox(width: 100, child: Text(user.email)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: user.onTimePayments >= 3
-                              ? Colors.greenAccent.shade100
-                              : Colors.orangeAccent.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          user.onTimePayments >= 3 ? 'Qualified' : 'Pending',
-                          style: const TextStyle(color: Colors.black),
-                          textAlign: TextAlign.center,
-                        ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // Table header
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryButtonColor.withOpacity(0.1),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(12),
                       ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 80,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            border: Border.all(color: Colors.black12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        ReferralUserDetailScreen(user: user),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                child: const Text(
-                                  'Detail',
-                                  style: TextStyle(color: Colors.black),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 60,
+                          child: Text(
+                            'S.No',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        SizedBox(
+                          width: 120,
+                          child: Text(
+                            'Name',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 180,
+                          child: Text(
+                            'Referral Email',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 100,
+                          child: Text(
+                            'Status',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 80,
+                          child: Text(
+                            'Action',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primaryButtonColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }).toList(),
+                
+                // Table body
+                if (users.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.people_outline,
+                          size: 48,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No referrals yet',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Start sharing your referral link to see users here',
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ...users.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final user = entry.value;
+                    final isLast = index == users.length - 1;
+                    
+                    return InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ReferralUserDetailScreen(user: user),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                        decoration: BoxDecoration(
+                          border: isLast 
+                            ? null 
+                            : Border(
+                                bottom: BorderSide(
+                                  color: Colors.grey.shade200,
+                                  width: 1,
+                                ),
+                              ),
+                          borderRadius: isLast 
+                            ? const BorderRadius.only(
+                                bottomLeft: Radius.circular(12),
+                                bottomRight: Radius.circular(12),
+                              )
+                            : null,
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 60,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryButtonColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '${index + 1}',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: AppColors.primaryButtonColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 120,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8, right: 8),
+                                child: Text(
+                                  user.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 180,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Text(
+                                  user.email,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 100,
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: user.onTimePayments >= 3
+                                      ? Colors.green.shade50
+                                      : Colors.orange.shade50,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: user.onTimePayments >= 3
+                                        ? Colors.green.shade200
+                                        : Colors.orange.shade200,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  user.onTimePayments >= 3 ? 'Qualified' : 'Pending',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: user.onTimePayments >= 3
+                                        ? Colors.green.shade700
+                                        : Colors.orange.shade700,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 80,
+                              child: Center(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryButtonColor,
+                                    borderRadius: BorderRadius.circular(6),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.primaryButtonColor.withOpacity(0.3),
+                                        spreadRadius: 0,
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Text(
+                                    'Details',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ],
+              ),
+            ),
+          ),
         ],
       );
     });
@@ -715,7 +1050,7 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: AppColors.primaryButtonColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(Icons.share, color: Colors.white),
@@ -750,8 +1085,8 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                             height: 50,
                             decoration: BoxDecoration(
                               color: _isLoadingEmailSend
-                                  ? AppColors.primary.withOpacity(0.6)
-                                  : AppColors.primary,
+                                  ? AppColors.primaryButtonColor.withOpacity(0.6)
+                                  : AppColors.primaryButtonColor,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Center(
