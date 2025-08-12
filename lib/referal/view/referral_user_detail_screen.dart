@@ -191,16 +191,20 @@ class _ReferralUserDetailScreenState extends State<ReferralUserDetailScreen> {
         ),
         SizedBox(height: 16.h),
         
-        // Payment Progress Card
-        _buildProgressCard(
-          'User stays active with 3 on-time payments',
-          _buildPaymentProgress(),
-        ),
-        SizedBox(height: 16.h),
+        // Payment Progress Card - Only show for monthly subscriptions
+        if (widget.user.subscriptionType?.toLowerCase() == "months") ...[
+          _buildProgressCard(
+            'User stays active with 3 on-time payments',
+            _buildPaymentProgress(),
+          ),
+          SizedBox(height: 16.h),
+        ],
         
         // Active Days Progress Card
         _buildProgressCard(
-          'Commission eligibility (only after 3 months paid)',
+          widget.user.subscriptionType?.toLowerCase() == "annual" 
+              ? 'Commission eligibility (only after 90 days active)'
+              : 'Commission eligibility (only after 3 months paid)',
           _buildActiveDaysProgress(),
         ),
       ],

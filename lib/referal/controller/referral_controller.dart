@@ -83,16 +83,17 @@ class ReferralController extends GetxController {
       bool canGetCashPayouts = currentUserReferrals.length >= 1;
 
       // Check payout eligibility based on subscription type
-      if (user.subscriptionType == "months") {
+      if(user.subscriptionStatus?.toLowerCase() == "active"){
+      if (user.subscriptionType?.toLowerCase() == "months") {
         if (user.activeDays >= 90 && user.onTimePayments >= 3) {
           isPayoutEligible = true;
         }
-      } else if (user.subscriptionType == "years") {
+      } else if (user.subscriptionType?.toLowerCase() == "annual") {
         if (user.activeDays >= 90) {
           isPayoutEligible = true;
         }
       }
-
+      }
       // Check if payout already exists for current month
       final now = DateTime.now();
       final payoutQuery = await _firestore

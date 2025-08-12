@@ -20,6 +20,7 @@ class ReferralUser {
   final int onTimePayments;
   final bool isSubscribed;
   final String? subscriptionId;
+  final String? subscriptionStatus;
 
   ReferralUser({
     required this.id,
@@ -32,6 +33,7 @@ class ReferralUser {
     this.onTimePayments = 0,
     this.isSubscribed = false,
     this.subscriptionId,
+    this.subscriptionStatus,
   });
 
   factory ReferralUser.fromMap(Map<String, dynamic> map, String id) {
@@ -47,6 +49,7 @@ class ReferralUser {
       onTimePayments: map['onTimePayments'] ?? 0,
       isSubscribed: map['isSubscribed'] ?? false,
       subscriptionId: map['subscriptionId'],
+      subscriptionStatus: map['subscriptionStatus'],
     );
   }
 
@@ -61,6 +64,7 @@ class ReferralUser {
       'onTimePayments': onTimePayments,
       'isSubscribed': isSubscribed,
       'subscriptionId': subscriptionId,
+      'subscriptionStatus': subscriptionStatus,
     };
   }
 }
