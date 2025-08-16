@@ -1,6 +1,6 @@
 {
-    "name": "swappin_numbers",
-    "short_name": "swappin_numbers",
+    "name": "Swappin Numbers",
+    "short_name": "Swappin Numbers",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

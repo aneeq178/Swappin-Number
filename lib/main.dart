@@ -225,7 +225,7 @@ class _MyAppState extends State<MyApp> {
       minTextAdapt: true,
       builder: (context, child) {
         return GetMaterialApp(
-          title: 'Flutter Demo',
+          title: 'Swappin Numbers',
           theme: ThemeData(
             primarySwatch: Colors.blue,
             primaryColor: AppColors.primary,

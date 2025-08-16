@@ -825,7 +825,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   if (!mounted) return; // Ensure widget is still mounted
                   setState(() {
                     _dobController.text =
-                        "${date.day}/${date.month}/${date.year}";
+                        "${date.month}/${date.day}/${date.year}";
                   });
                 },
               );
