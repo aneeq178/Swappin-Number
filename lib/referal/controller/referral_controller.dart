@@ -23,15 +23,47 @@ class ReferralController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchCurrentUserReferrals();
-    fetchUserPayouts();
+    // Listen to authentication state changes
+    _auth.authStateChanges().listen((User? user) {
+      if (user != null) {
+        clearAllData();
+        // User logged in, fetch their data
+        log('User logged in: ${user.uid}, fetching referral data');
+        fetchCurrentUserReferrals();
+        fetchUserPayouts();
+      } else {
+        // User logged out, clear all data
+        log('User logged out, clearing referral data');
+        clearAllData();
+      }
+    });
+  }
+
+  /// Clear all data when user logs out
+  void clearAllData() {
+    log('Clearing all referral data - user logged out or data invalid');
+    referralUsers.clear();
+    currentUserReferrals.clear();
+    userPayouts.clear();
+    eligibilityStatus.value = EligibilityStatus();
+    existingPayout.value = null;
+    isLoading.value = false;
+  }
+
+  /// Manually refresh all data for the current user
+  Future<void> refreshData() async {
+    await fetchCurrentUserReferrals();
+    await fetchUserPayouts();
   }
 
   /// Fetch current user's referral list
   Future<void> fetchCurrentUserReferrals() async {
     try {
       final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
+      if (currentUser == null) {
+        clearAllData();
+        return;
+      }
 
       final userDoc =
           await _firestore.collection('users').doc(currentUser.uid).get();
@@ -39,12 +71,18 @@ class ReferralController extends GetxController {
         final userData = userDoc.data();
         final referrals = List<String>.from(userData?['referrals'] ?? []);
         currentUserReferrals.value = referrals;
+        log('Found ${referrals.length} referrals for user: ${currentUser.uid}');
 
         // Fetch detailed user information for each referral
         await fetchReferralUsersDetails();
+      } else {
+        // User document doesn't exist, clear data
+        log('User document not found in Firestore, clearing data');
+        clearAllData();
       }
     } catch (e) {
       log('Error fetching user referrals: $e');
+      clearAllData();
       Get.snackbar('Error', 'Failed to fetch referrals');
     }
   }
@@ -64,6 +102,7 @@ class ReferralController extends GetxController {
       }
 
       referralUsers.value = users;
+      log('Fetched ${users.length} referral user details');
     } catch (e) {
       log('Error fetching referral users details: $e');
       Get.snackbar('Error', 'Failed to fetch user details');
@@ -83,7 +122,6 @@ class ReferralController extends GetxController {
       bool canGetCashPayouts = currentUserReferrals.length >= 1;
 
       // Check payout eligibility based on subscription type
-      if(user.subscriptionStatus?.toLowerCase() == "active"){
       if (user.subscriptionType?.toLowerCase() == "months") {
         if (user.activeDays >= 90 && user.onTimePayments >= 3) {
           isPayoutEligible = true;
@@ -93,7 +131,7 @@ class ReferralController extends GetxController {
           isPayoutEligible = true;
         }
       }
-      }
+
       // Check if payout already exists for current month
       final now = DateTime.now();
       final payoutQuery = await _firestore
@@ -190,7 +228,10 @@ class ReferralController extends GetxController {
     try {
       isLoading.value = true;
       final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
+      if (currentUser == null) {
+        userPayouts.clear();
+        return;
+      }
 
       // Get payouts where current user is the referrer
       final payoutsSnapshot = await _firestore
@@ -225,6 +266,7 @@ class ReferralController extends GetxController {
       log('Fetched ${payouts.length} payouts for user');
     } catch (e) {
       log('Error fetching user payouts: $e');
+      userPayouts.clear();
       Get.snackbar('Error', 'Failed to fetch payout data');
     } finally {
       isLoading.value = false;

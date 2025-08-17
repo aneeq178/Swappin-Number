@@ -23,7 +23,7 @@ class ReferralOverviewScreen extends StatefulWidget {
 
 class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
   final TextEditingController _emailController = TextEditingController();
-  final ReferralController _referralController = Get.put(ReferralController());
+  final ReferralController _referralController = Get.find<ReferralController>();
   bool _isLoadingEmailSend = false;
 
   // You can customize these values based on your app's data
@@ -570,170 +570,117 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'User Details:',
+               Text(
+                'Referrals Management',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              Row(
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      // View all logic
-                    },
-                    child: const Text('View All'),
-                  ),
-                  const SizedBox(width: 8),
-                  DropdownButton<String>(
-                    value: 'Latest',
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'Latest',
-                        child: Text('Latest'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Oldest',
-                        child: Text('Oldest'),
-                      ),
-                    ],
-                    onChanged: (value) {},
-                  )
-                ],
-              ),
+              
             ],
           ),
           const SizedBox(height: 16),
 
-          // Modern table with card-based design - Horizontally scrollable
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Container(
-              constraints: BoxConstraints(
-                minWidth: MediaQuery.of(context).size.width -
-                    32, // Full width minus padding
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.1),
-                    spreadRadius: 1,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Table header
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 16, horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryButtonColor.withOpacity(0.1),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                        topRight: Radius.circular(12),
-                      ),
+          // Show table only when there are users, otherwise show empty state
+          if (users.isNotEmpty) ...[
+            // Modern table with card-based design - Horizontally scrollable
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Container(
+                constraints: BoxConstraints(
+                  minWidth: MediaQuery.of(context).size.width -
+                      32, // Full width minus padding
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.1),
+                      spreadRadius: 1,
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 60,
-                          child: Text(
-                            'S.No',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primaryButtonColor,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 120,
-                          child: Text(
-                            'Name',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primaryButtonColor,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 180,
-                          child: Text(
-                            'Referral Email',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primaryButtonColor,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 100,
-                          child: Text(
-                            'Status',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primaryButtonColor,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 80,
-                          child: Text(
-                            'Action',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primaryButtonColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Table body
-                  if (users.isEmpty)
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Table header
                     Container(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16, horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryButtonColor.withOpacity(0.1),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(12),
+                          topRight: Radius.circular(12),
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 48,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No referrals yet',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                          SizedBox(
+                            width: 60,
+                            child: Text(
+                              'S.No',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.primaryButtonColor,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Start sharing your referral link to see users here',
-                            style: TextStyle(
-                              color: Colors.grey.shade500,
-                              fontSize: 12,
+                          SizedBox(
+                            width: 120,
+                            child: Text(
+                              'Name',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.primaryButtonColor,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 180,
+                            child: Text(
+                              'Referral Email',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.primaryButtonColor,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 100,
+                            child: Text(
+                              'Status',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.primaryButtonColor,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 80,
+                            child: Text(
+                              'Action',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.primaryButtonColor,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    )
-                  else
+                    ),
+
+                    // Table body
                     ...users.asMap().entries.map((entry) {
                       final index = entry.key;
                       final user = entry.value;
@@ -888,10 +835,55 @@ class _ReferralOverviewScreenState extends State<ReferralOverviewScreen> {
                         ),
                       );
                     }).toList(),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            // Empty state when no referrals
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.people_outline,
+                    size: 48,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No referrals yet',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Start sharing your referral link to see users here',
+                    style: TextStyle(
+                      color: Colors.grey.shade500,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
+          ],
         ],
       );
     });

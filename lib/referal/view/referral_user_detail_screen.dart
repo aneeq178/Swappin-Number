@@ -18,7 +18,7 @@ class ReferralUserDetailScreen extends StatefulWidget {
 }
 
 class _ReferralUserDetailScreenState extends State<ReferralUserDetailScreen> {
-  final ReferralController controller = Get.put(ReferralController());
+  final ReferralController controller = Get.find<ReferralController>();
   EligibilityStatus? eligibilityStatus;
   bool isLoading = true;
 

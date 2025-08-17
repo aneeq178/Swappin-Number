@@ -396,6 +396,7 @@ class ProfileController extends GetxController {
       await userDoc.update({
         'isSubscribed': false,
         'isSubscribedWithCourses': false,
+        'subscriptionStatus': 'Inactive',
       });
 
       log("Subscription status updated successfully for user: $userId");
@@ -444,7 +445,9 @@ class ProfileController extends GetxController {
 
           log("Subscription Status: $responseData");
           if (status.toString().toLowerCase() == 'canceled' ||
-              status.toString().toLowerCase() == 'inactive') {
+              status.toString().toLowerCase() == 'inactive'||
+              status.toString().toLowerCase() != 'active'
+              ) {
             await updateSubscriptionStatusInFirestore(userModel.value!.id);
           }
           return status;
