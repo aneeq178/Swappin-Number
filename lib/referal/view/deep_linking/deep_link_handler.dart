@@ -15,8 +15,8 @@ Future<void> deepLinkHandler(Uri uri) async {
     // Only handle referral links - ignore all other deep links
     if (uriString.toLowerCase().contains('referral')) {
       // Check if this is a valid swappingnumbersacademy.com referral link
-      if (uri.host.toLowerCase() == 'swappingnumbersacademy.com' ||
-          uri.host.toLowerCase() == 'www.swappingnumbersacademy.com') {
+      if (uri.host.toLowerCase() == 'https://swappingnumbersacademy.com' ||
+          uri.host.toLowerCase() == 'https://swappingnumbersacademy.com') {
         List<String> pathSegments = uri.pathSegments;
 
         if (pathSegments.isNotEmpty &&

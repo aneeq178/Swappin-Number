@@ -18,7 +18,7 @@ class ReferralController extends GetxController {
   var userPayouts = <Map<String, dynamic>>[].obs;
 
   // Constants
-  static const double payoutAmount = 27.0;
+  static const double payoutAmount = 20.0;
 
   @override
   void onInit() {

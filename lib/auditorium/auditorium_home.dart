@@ -335,56 +335,69 @@ class _AuditoriumState extends State<Auditorium> {
                   'How you can invest first time as a beginner in online Platform',
                   style: TextStyle(color: Colors.black54)),
               SizedBox(height: 24.h),
-              SizedBox(
-                width: 1.sw,
-                height: 0.45.sh,
-                child: ListView.builder(
-                  itemCount: filteredCourses.length,
-                  itemBuilder: (context, index) {
-                    final course = filteredCourses[index];
-                    return GestureDetector(
-                      onTap: () {
-                        if (postsContoller.currentUser.value!.isSubscribed &
-                            postsContoller
-                                .currentUser.value!.isSubscribedWithCourses) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => CourseMaterialScreen(
-                                courseId: course.id,
-                              ),
+              ListView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                shrinkWrap: true,
+                itemCount: filteredCourses.length,
+                itemBuilder: (context, index) {
+                  final course = filteredCourses[index];
+                  return GestureDetector(
+                    onTap: () {
+                      if (postsContoller.currentUser.value!.isSubscribed &
+                          postsContoller
+                              .currentUser.value!.isSubscribedWithCourses) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => CourseMaterialScreen(
+                              courseId: course.id,
                             ),
-                          );
-                          log(postsContoller.currentUser.value!.isSubscribed
-                              .toString());
-                        } else {
-                          _showConfirmationDialog();
-                          log("false");
-                        }
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 10.0.w),
-                        child: Container(
-                          height: 0.42.sh,
-                          width: 990.w,
-                          decoration: BoxDecoration(
-                            borderRadius:
-                                BorderRadius.all(Radius.circular(20.r)),
                           ),
-                          child: ClipRRect(
-                            borderRadius:
-                                BorderRadius.all(Radius.circular(20.r)),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  child: CachedNetworkImage(
-                                    imageUrl: course.thumbnailURL,
+                        );
+                        log(postsContoller.currentUser.value!.isSubscribed
+                            .toString());
+                      } else {
+                        _showConfirmationDialog();
+                        log("false");
+                      }
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10.0.w),
+                      child: Container(
+                        height: 0.42.sh,
+                        width: 990.w,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.all(Radius.circular(20.r)),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.all(Radius.circular(20.r)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10.r),
+                                child: CachedNetworkImage(
+                                  imageUrl: course.thumbnailURL,
+                                  height: 0.34.sh,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Container(
                                     height: 0.34.sh,
+                                    width: double.infinity,
+                                    color: Colors.grey[200],
+                                    child: Center(
+                                      child: CupertinoActivityIndicator(
+                                        color: AppColors.primaryButtonColor,
+                                      ),
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      CachedNetworkImage(
+                                    imageUrl: _defaultImageUrl,
+                                    height: 150.h,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
                                     placeholder: (context, url) => Container(
-                                      height: 0.34.sh,
+                                      height: 150.h,
                                       width: double.infinity,
                                       color: Colors.grey[200],
                                       child: Center(
@@ -394,53 +407,36 @@ class _AuditoriumState extends State<Auditorium> {
                                       ),
                                     ),
                                     errorWidget: (context, url, error) =>
-                                        CachedNetworkImage(
-                                      imageUrl: _defaultImageUrl,
+                                        Container(
                                       height: 150.h,
                                       width: double.infinity,
-                                      fit: BoxFit.cover,
-                                      placeholder: (context, url) => Container(
-                                        height: 150.h,
-                                        width: double.infinity,
-                                        color: Colors.grey[200],
-                                        child: Center(
-                                          child: CupertinoActivityIndicator(
-                                            color: AppColors.primaryButtonColor,
-                                          ),
-                                        ),
-                                      ),
-                                      errorWidget: (context, url, error) =>
-                                          Container(
-                                        height: 150.h,
-                                        width: double.infinity,
-                                        color: Colors.grey[300],
-                                        child: Icon(
-                                          Icons.image_not_supported_outlined,
-                                          color: Colors.grey[500],
-                                          size: 50.sp,
-                                        ),
+                                      color: Colors.grey[300],
+                                      child: Icon(
+                                        Icons.image_not_supported_outlined,
+                                        color: Colors.grey[500],
+                                        size: 50.sp,
                                       ),
                                     ),
                                   ),
                                 ),
-                                Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: 10.0.w, vertical: 10.0.h),
-                                  child: Text(
-                                    "Title: ${course.title}",
-                                    style: TextStyle(
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.bold),
-                                  ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 10.0.w, vertical: 10.0.h),
+                                child: Text(
+                                  "Title: ${course.title}",
+                                  style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
