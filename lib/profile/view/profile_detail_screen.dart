@@ -349,8 +349,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
     // Basic validation
     if (fullName.isEmpty ||
-        email.isEmpty ||
-        phoneNumber.isEmpty ||
+        // email.isEmpty ||
+        // phoneNumber.isEmpty ||
         address.isEmpty ||
         dateOfBirth.isEmpty ||
         gender.isEmpty) {
@@ -814,21 +814,21 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           height: 48.h,
           child: GestureDetector(
             onTap: () {
-              DatePicker.showDatePicker(
-                context,
-                pickerMode: DateTimePickerMode.date,
-                minDateTime: DateTime(1900, 1, 1),
-                maxDateTime: DateTime.now(),
-                initialDateTime: DateTime.now(),
-                dateFormat: 'dd/MM/yyyy',
-                onConfirm: (date, List<int> indexes) {
-                  if (!mounted) return; // Ensure widget is still mounted
-                  setState(() {
-                    _dobController.text =
-                        "${date.month}/${date.day}/${date.year}";
-                  });
-                },
-              );
+                              DatePicker.showDatePicker(
+                  context,
+                  pickerMode: DateTimePickerMode.date,
+                  minDateTime: DateTime(1900, 1, 1),
+                  maxDateTime: DateTime.now(),
+                  initialDateTime: DateTime.now(),
+                  dateFormat: 'MM/dd/yyyy',
+                  onConfirm: (date, List<int> indexes) {
+                    if (!mounted) return; // Ensure widget is still mounted
+                    setState(() {
+                      _dobController.text =
+                          "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year.toString().substring(2)}";
+                    });
+                  },
+                );
             },
             child: AbsorbPointer(
               child: TextField(
