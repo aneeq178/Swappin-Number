@@ -30,7 +30,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   String _initialAddress = "";
   String _initialDob = "";
   String _initialGender = "";
-  String _initialPhoneNumber = "";
+  String _initialSsn = "";
   String _initialPass = "";
   String _userSubId = "";
   var _SubStatus = "";
@@ -43,7 +43,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
   final TextEditingController _genderController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _ssnController = TextEditingController();
 
   // Remove _otpController from here
 
@@ -62,7 +62,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     _addressController.dispose();
     _dobController.dispose();
     _genderController.dispose();
-    _phoneController.dispose();
+    _ssnController.dispose();
 
     super.dispose();
   }
@@ -105,7 +105,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 ],
               ),
               Text(
-                "Code sent to +${phonecode.replaceAll('+', '')} ${_phoneController.text}",
+                "Code sent to +${phonecode.replaceAll('+', '')} ${_ssnController.text}",
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: Colors.grey[600],
@@ -180,7 +180,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 onPressed: () {
                   Navigator.pop(context); // Close current bottom sheet
                   // Resend OTP
-                  startPhoneVerification(phonecode + _phoneController.text);
+                  startPhoneVerification(phonecode + _ssnController.text);
                 },
                 child: Text(
                   "Didn't receive code? Resend",
@@ -247,7 +247,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     _initialAddress = profileController.userModel.value?.address ?? "";
     _initialDob = profileController.userModel.value?.dateOfBirth ?? "";
     _initialGender = profileController.userModel.value?.gender ?? "";
-    _initialPhoneNumber = profileController.userModel.value?.phoneNumber ?? "";
+    _initialSsn = profileController.userModel.value?.SSN ?? "";
     _initialPass = profileController.userModel.value?.password ?? "";
     _userSubId = profileController.userModel.value?.subscriptionId ?? "";
     // Set these values as initial text for the TextEditingControllers
@@ -257,10 +257,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     _addressController.text = _initialAddress;
     _dobController.text = _initialDob;
     _genderController.text = _initialGender;
-    _phoneController.text = _initialPhoneNumber;
+    _ssnController.text = _initialSsn;
     isEmailVerified = FirebaseAuth.instance.currentUser!.emailVerified;
     setSubscriptionStatus();
-    log(_initialPhoneNumber);
+    log(_initialSsn);
     log(_userSubId);
   }
 
@@ -342,19 +342,24 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     String fullName = _fullNameController.text.trim();
     String email = _emailController.text.trim();
     String password = _passwordController.text.trim();
-    String phoneNumber = _phoneController.text.trim();
+    String ssn = _ssnController.text.trim();
     String address = _addressController.text.trim();
     String dateOfBirth = _dobController.text.trim();
     String gender = _genderController.text.trim();
 
-    // Basic validation
+    // Basic validation - SSN is optional but if provided must be 9 digits
     if (fullName.isEmpty ||
         // email.isEmpty ||
-        // phoneNumber.isEmpty ||
         address.isEmpty ||
         dateOfBirth.isEmpty ||
         gender.isEmpty) {
       Get.snackbar('Error', 'Please fill in all required fields.');
+      return;
+    }
+
+    // Validate SSN if provided - must be exactly 9 digits
+    if (ssn.isNotEmpty && (ssn.length != 9 || !RegExp(r'^\d{9}$').hasMatch(ssn))) {
+      Get.snackbar('Error', 'SSN must be exactly 9 digits (e.g., 123456789)');
       return;
     }
 
@@ -386,12 +391,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       fullName: fullName,
       email: email,
       password: password,
-      phoneNumber: phoneNumber,
+      SSN: ssn,
       address: address,
       dateOfBirth: dateOfBirth,
       gender: gender,
       profileImage: _imageFile,
-      phoneCode: phonecode,
     );
   }
 
@@ -519,8 +523,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   hintText: '********',
                 ),
 
-                // Phone Field
-                _buildPhoneInputField(),
+                // SSN Field
+                _buildSsnInputField(),
 
                 // Address Field
                 _buildInputField(
@@ -575,15 +579,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     onPressed: profileController.isLoading.value
                         ? null
                         : () {
-                            // Start phone verification before updating profile
-                            if (_initialPhoneNumber != _phoneController.text) {
-                              startPhoneVerification(
-                                  phonecode + _phoneController.text);
-                              log(phonecode + _phoneController.text);
-                              log(_initialPhoneNumber);
-                            } else {
-                              _handleProfileUpdate();
-                            }
+                            _handleProfileUpdate();
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryButtonColor,
@@ -602,9 +598,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                             ),
                           )
                         : Text(
-                            _initialPhoneNumber != _phoneController.text
-                                ? 'Verify Phone'
-                                : 'Save Profile',
+                            'Save Profile',
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w700,
@@ -667,8 +661,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     );
   }
 
-  // Helper Method for Phone Field
-  Widget _buildPhoneInputField() {
+  // Helper Method for SSN Input Field
+  Widget _buildSsnInputField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -676,74 +670,25 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         Padding(
           padding: EdgeInsets.only(bottom: 5.0.r),
           child: Text(
-            'Telephone',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w400,
-            ),
+            'SSN',
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
           ),
         ),
         Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(width: 1, color: AppColors.neutralText),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(1.r),
-            child: Row(
-              children: [
-                // Country Code Picker
-                Expanded(
-                  flex: 2,
-                  child: InternationalPhoneNumberInput(
-                    onInputChanged: (PhoneNumber number) {
-                      setState(() {
-                        phonecode = number.phoneNumber.toString();
-                      });
-                      log(phonecode);
-                    },
-                    selectorConfig: const SelectorConfig(
-                      selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
-                      showFlags: true,
-                    ),
-                    ignoreBlank: false,
-                    autoValidateMode: AutovalidateMode.disabled,
-                    selectorTextStyle: TextStyle(fontSize: 14.sp),
-                    initialValue: _initialNumber,
-                    formatInput: false,
-                    isEnabled: false,
-                    inputDecoration: const InputDecoration(
-                      border: InputBorder.none,
-                      hintText: '',
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
-                    ),
-                  ),
-                ),
-                // Phone Number Text Field
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _phoneController,
-                    readOnly: true,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: '3122278737',
-                      hintStyle: TextStyle(
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                // Telephone Icon
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10.0.r),
-                  child: const Icon(Icons.phone),
-                ),
-              ],
+          padding: EdgeInsets.all(2.r),
+          width: 1.sw,
+          height: 48.h,
+          child: TextField(
+            controller: _ssnController,
+            keyboardType: TextInputType.number, // Only allow numeric input
+            maxLength: 9, // Limit to 9 characters
+            decoration: InputDecoration(
+              hintText: 'Enter 9 digits (e.g., 123456789)',
+              prefixIcon: const Icon(Icons.badge_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              counterText: "", // Remove the character counter display
             ),
           ),
         ),

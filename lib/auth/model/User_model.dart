@@ -11,6 +11,7 @@ class UserModel {
   String dateOfBirth;
   String gender;
   String phoneCode;
+  String SSN;
   bool isSubscribed;
   bool isSubscribedWithCourses;
   String subscriptionId;
@@ -40,6 +41,7 @@ class UserModel {
     this.dateOfBirth = '',
     this.gender = '',
     this.phoneCode = '',
+    this.SSN = '',
     this.isSubscribed = false,
     this.isSubscribedWithCourses = false,
     this.subscriptionId = '',
@@ -72,6 +74,7 @@ class UserModel {
       'dateOfBirth': dateOfBirth,
       'gender': gender,
       'phoneCode': phoneCode,
+      'SSN': SSN,
       'isSubscribed': isSubscribed,
       'booksPurchased': booksPurchased,
       'isSubscribedWithCourses': isSubscribedWithCourses,
@@ -79,7 +82,6 @@ class UserModel {
       'subscriptionType': subscriptionType, // Added subscriptionType field
       'blockedUsers': blockedUsers,
       'contentFilterLevel': contentFilterLevel,
-      'userAvatar': userAvatar,
       'membershipAgreement': membershipAgreement,
       'agreementPdfUrl': agreementPdfUrl,
       'isActive': isActive,
@@ -103,6 +105,7 @@ class UserModel {
       dateOfBirth: map['dateOfBirth'] ?? '',
       gender: map['gender'] ?? '',
       phoneCode: map['phoneCode'] ?? '',
+      SSN: map['SSN'] ?? '',
       isSubscribed: map['isSubscribed'] ?? false,
       isSubscribedWithCourses: map['isSubscribedWithCourses'] ?? false,
       subscriptionId: map['subscriptionId'] ?? '',
@@ -135,9 +138,10 @@ class UserModel {
     String? dateOfBirth,
     String? gender,
     String? phoneCode,
+    String? SSN,
     bool? isSubscribed,
     bool? isSubscribedWithCourses,
-    String? SubscriptionId,
+    String? subscriptionId,
     String? subscriptionType,
     List<String>? booksPurchased,
     List<String>? blockedUsers,
@@ -161,10 +165,11 @@ class UserModel {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       gender: gender ?? this.gender,
       phoneCode: phoneCode ?? this.phoneCode,
+      SSN: SSN ?? this.SSN,
       isSubscribed: isSubscribed ?? this.isSubscribed,
       isSubscribedWithCourses:
           isSubscribedWithCourses ?? this.isSubscribedWithCourses,
-      subscriptionId: SubscriptionId ?? subscriptionId,
+      subscriptionId: subscriptionId ?? this.subscriptionId,
       subscriptionType: subscriptionType ?? this.subscriptionType,
       booksPurchased: booksPurchased ?? this.booksPurchased,
       blockedUsers: blockedUsers ?? this.blockedUsers,
@@ -239,7 +244,7 @@ class UserInfoModel {
   final String? contentFilterLevel; // 'low' | 'medium' | 'high'
   final String? city;
   final String? zipCode;
-  final String? ssn;
+  final String? SSN;
   final String? phoneCode;
   final String? countryCode;
   final String? phoneNumber;
@@ -278,7 +283,7 @@ class UserInfoModel {
     this.contentFilterLevel,
     this.city,
     this.zipCode,
-    this.ssn,
+    this.SSN,
     this.phoneCode,
     this.countryCode,
     this.phoneNumber,
@@ -320,7 +325,7 @@ class UserInfoModel {
       'contentFilterLevel': contentFilterLevel,
       'city': city,
       'zipCode': zipCode,
-      'ssn': ssn,
+      'SSN': SSN,
       'phoneCode': phoneCode,
       'countryCode': countryCode,
       'phoneNumber': phoneNumber,
@@ -369,7 +374,7 @@ class UserInfoModel {
       contentFilterLevel: map['contentFilterLevel'],
       city: map['city'],
       zipCode: map['zipCode'],
-      ssn: map['ssn'],
+      SSN: map['SSN'],
       phoneCode: map['phoneCode'],
       countryCode: map['countryCode'],
       phoneNumber: map['phoneNumber'],
@@ -421,7 +426,7 @@ class UserInfoModel {
     String? contentFilterLevel,
     String? city,
     String? zipCode,
-    String? ssn,
+    String? SSN,
     String? phoneCode,
     String? countryCode,
     String? phoneNumber,
@@ -461,7 +466,7 @@ class UserInfoModel {
       contentFilterLevel: contentFilterLevel ?? this.contentFilterLevel,
       city: city ?? this.city,
       zipCode: zipCode ?? this.zipCode,
-      ssn: ssn ?? this.ssn,
+      SSN: SSN ?? this.SSN,
       phoneCode: phoneCode ?? this.phoneCode,
       countryCode: countryCode ?? this.countryCode,
       phoneNumber: phoneNumber ?? this.phoneNumber,

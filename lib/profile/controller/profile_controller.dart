@@ -264,16 +264,15 @@ class ProfileController extends GetxController {
     }
   }
 
-    Future<void> updateProfileAfterVerification({
+  Future<void> updateProfileAfterVerification({
     required String fullName,
     required String email,
     String? password,
-    required String phoneNumber,
+    required String SSN,
     required String address,
     required String dateOfBirth,
     required String gender,
     File? profileImage,
-    String? phoneCode,
   }) async {
     _auth.currentUser!.reload();
 
@@ -288,11 +287,10 @@ class ProfileController extends GetxController {
       Map<String, dynamic> updateData = {
         'name': fullName,
         'email': email,
-        'phoneNumber': phoneNumber,
+        'SSN': SSN,
         'address': address,
         'dateOfBirth': dateOfBirth,
         'gender': gender,
-        'phone_code': phoneCode,
       };
 
       if (password != null && password.isNotEmpty) {
@@ -329,7 +327,8 @@ class ProfileController extends GetxController {
             await _auth.currentUser!.updatePhoneNumber(credential);
             verificationCompleted("Phone number updated successfully");
           } catch (e) {
-            verificationFailed("Failed to update phone number: ${e.toString()}");
+            verificationFailed(
+                "Failed to update phone number: ${e.toString()}");
           } finally {
             isLoading.value = false;
           }
@@ -354,7 +353,8 @@ class ProfileController extends GetxController {
   }
 
   /// Update phone number with verification code
-  Future<Map<String, dynamic>> updatePhoneNumber(String verificationId, String smsCode) async {
+  Future<Map<String, dynamic>> updatePhoneNumber(
+      String verificationId, String smsCode) async {
     try {
       isLoading.value = true;
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
@@ -365,21 +365,25 @@ class ProfileController extends GetxController {
       if (user != null) {
         await user.updatePhoneNumber(credential);
         // Optionally, you might want to update the phone number in your database as well
-        return {'success': true, 'message': 'Phone number verified successfully!'};
+        return {
+          'success': true,
+          'message': 'Phone number verified successfully!'
+        };
       }
       return {'success': false, 'message': 'User not found. Please try again.'};
     } catch (e) {
       log('Error updating phone number: $e');
       String errorMessage = 'Failed to verify OTP. Please try again.';
-      
-      if (e.toString().contains('session-expired') || e.toString().contains('expired')) {
+
+      if (e.toString().contains('session-expired') ||
+          e.toString().contains('expired')) {
         errorMessage = 'The SMS code has expired. Please request a new code.';
       } else if (e.toString().contains('invalid-verification-code')) {
         errorMessage = 'Invalid OTP code. Please check and try again.';
       } else if (e.toString().contains('too-many-requests')) {
         errorMessage = 'Too many attempts. Please wait before trying again.';
       }
-      
+
       return {'success': false, 'message': errorMessage};
     } finally {
       isLoading.value = false;
@@ -425,12 +429,10 @@ class ProfileController extends GetxController {
       "ARBGetSubscriptionStatusRequest": {
         "merchantAuthentication": {
           "name": "4mNjzz97BQu",
-          "transactionKey":
-              "66aNpGAnM23KN62k", 
+          "transactionKey": "66aNpGAnM23KN62k",
         },
-        "refId": "201100135772", 
-        "subscriptionId": userModel
-            .value!.subscriptionId, 
+        "refId": "201100135772",
+        "subscriptionId": userModel.value!.subscriptionId,
       }
     };
 
@@ -445,9 +447,8 @@ class ProfileController extends GetxController {
 
           log("Subscription Status: $responseData");
           if (status.toString().toLowerCase() == 'canceled' ||
-              status.toString().toLowerCase() == 'inactive'||
-              status.toString().toLowerCase() != 'active'
-              ) {
+              status.toString().toLowerCase() == 'inactive' ||
+              status.toString().toLowerCase() != 'active') {
             await updateSubscriptionStatusInFirestore(userModel.value!.id);
           }
           return status;
