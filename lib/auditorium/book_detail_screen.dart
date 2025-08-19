@@ -13,7 +13,8 @@ import 'package:swappin_numbers/constants/colors.dart';
 import '../frat_houuse/controller/frat_house_controller.dart';
 import 'controller/auditorium_controller.dart';
 
-const String _bookDetailScreenDefaultImageUrl = 'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
+const String _bookDetailScreenDefaultImageUrl =
+    'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png';
 
 class BookDetailScreen extends StatefulWidget {
   final String id;
@@ -66,11 +67,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   void onBookImageClick() async {
     log("onBookImageClick");
-   
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (context) => BookPdfViewer(pdfUrl: widget.bookUrl, bookName: widget.title),
-      ));
-    
+
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) =>
+          BookPdfViewer(pdfUrl: widget.bookUrl, bookName: widget.title),
+    ));
   }
 
   @override
@@ -115,9 +116,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   },
                   child: Container(
                     decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10.r),
-                        color: Colors.black,
-                        ),
+                      borderRadius: BorderRadius.circular(10.r),
+                      color: Colors.black,
+                    ),
                     height: 0.3.sh,
                     width: 0.45.sw, // Responsive height
                     child: ClipRRect(
@@ -133,26 +134,27 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                             ),
                           ),
                         ),
-                        errorWidget: (context, url, error) => 
-                          CachedNetworkImage(
-                            imageUrl: _bookDetailScreenDefaultImageUrl, // Use the constant here
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              color: Colors.grey[200],
-                              child: Center(
-                                child: CupertinoActivityIndicator(
-                                  color: AppColors.primaryButtonColor,
-                                ),
+                        errorWidget: (context, url, error) =>
+                            CachedNetworkImage(
+                          imageUrl:
+                              _bookDetailScreenDefaultImageUrl, // Use the constant here
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey[200],
+                            child: Center(
+                              child: CupertinoActivityIndicator(
+                                color: AppColors.primaryButtonColor,
                               ),
                             ),
-                            errorWidget: (context, url, error) => Container(
-                              color: Colors.grey[300],
-                              child: Icon(
-                                Icons.image_not_supported_outlined,
-                                color: Colors.grey[500],
-                                size: 50.sp,
-                              ),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey[300],
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.grey[500],
+                              size: 50.sp,
                             ),
+                          ),
                         ),
                       ),
                     ),
@@ -240,7 +242,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   ),
                 ),
                 Text(
-                  'Cordon',
+                  'By Cordaro J (Author)',
                   style: TextStyle(
                     fontSize: 14.sp, // Responsive font size
                     color: Colors.black,
@@ -333,9 +335,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ),
                 child: ElevatedButton(
                   onPressed: () {
-                
-                      onBookImageClick();
-                    
+                    onBookImageClick();
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
@@ -355,23 +355,19 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                       // ),
                       SizedBox(width: 10.w), // Responsive spacing
                       Text(
-                        
-                       "View Book" ,
+                        "View Book",
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold, // Responsive font size
                           color: Colors.white,
                         ),
                       ),
-
                     ],
-                    
                   ),
                 ),
               ),
             ),
-                      SizedBox(height: 30.h), // Responsive spacing
-
+            SizedBox(height: 30.h), // Responsive spacing
           ],
         ),
       ),

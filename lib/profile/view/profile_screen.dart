@@ -70,7 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Swappin Number',
+        title: Text('Swappin Numbers',
             style: TextStyle(
               color: AppColors.primaryButtonColor,
               fontWeight: FontWeight.bold,

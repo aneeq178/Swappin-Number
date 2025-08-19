@@ -232,7 +232,7 @@ class _AuditoriumState extends State<Auditorium> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Swappin Number',
+                                'Swappin Numbers',
                                 style: TextStyle(
                                   color: AppColors.primaryButtonColor,
                                   fontWeight: FontWeight.bold,
