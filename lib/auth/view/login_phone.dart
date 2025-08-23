@@ -43,22 +43,21 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
       Get.snackbar('Error', 'Number cannot be empty');
     } else {
       log('isLoading?????????: $isLoading');
-      if(!isLoading){
+      if (!isLoading) {
         _showConfirmationDialog(_phoneNumber);
       }
     }
   }
 
   void _showConfirmationDialog(String phoneNumber) {
-
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setStateDialog) {
-            return Dialog(
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
+            builder: (BuildContext context, StateSetter setStateDialog) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15.r),
             ),
             child: Padding(
@@ -103,33 +102,39 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                     ),
                   ),
                   SizedBox(height: 32.h),
-                   SizedBox(
+                  SizedBox(
                     width: double.infinity,
                     height: 52.h,
-                    child: isLoading ? const CustomLoadingIndicator(size: 30,) : CupertinoButton(
-                      color: AppColors.primaryButtonColor,
-                      onPressed: () {
-                        
-                        setStateDialog(() {
-                          isLoading = true;
-                        });
-                        log('isloading: $isLoading');
-                        authController.loginSignUpWithPhone(
-                            phoneNumber, _controller.text).then((value) {
-                      setStateDialog(() {
-                        isLoading = false;
-                      });
-                    }).catchError((error) {
-                      setStateDialog(() {
-                        isLoading = false;
-                      });
-                    });
-                      },
-                      child: Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 16.sp, color: Colors.white),
-                      ),
-                    ),
+                    child: isLoading
+                        ? const CustomLoadingIndicator(
+                            size: 30,
+                          )
+                        : CupertinoButton(
+                            color: AppColors.primaryButtonColor,
+                            onPressed: () {
+                              setStateDialog(() {
+                                isLoading = true;
+                              });
+                              log('isloading: $isLoading');
+                              authController
+                                  .loginSignUpWithPhone(
+                                      phoneNumber, _controller.text)
+                                  .then((value) {
+                                setStateDialog(() {
+                                  isLoading = false;
+                                });
+                              }).catchError((error) {
+                                setStateDialog(() {
+                                  isLoading = false;
+                                });
+                              });
+                            },
+                            child: Text(
+                              'Confirm',
+                              style: TextStyle(
+                                  fontSize: 16.sp, color: Colors.white),
+                            ),
+                          ),
                   ),
                   SizedBox(height: 16.h),
                   SizedBox(
@@ -140,7 +145,8 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                         Navigator.pop(context); // Close the dialog
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.primaryButtonColor),
+                        side: const BorderSide(
+                            color: AppColors.primaryButtonColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.r),
                         ),
@@ -219,7 +225,6 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                     children: [
                       // Country Code Picker
                       Expanded(
-                        flex: 2,
                         child: InternationalPhoneNumberInput(
                           onInputChanged: (PhoneNumber number) {
                             log(number.phoneNumber.toString());
@@ -249,7 +254,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                       ),
                       // Phone Number Text Field
                       SizedBox(
-                        width: 0.52.sw,
+                        width: 0.50.sw,
                         // height: 48.h,
                         child: TextField(
                           controller: _controller,
@@ -330,7 +335,8 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                   width: 1.sw,
                   height: 52.h,
                   decoration: BoxDecoration(
-                      border: Border.all(width: 1, color: const Color(0xFFE3E3E3)),
+                      border:
+                          Border.all(width: 1, color: const Color(0xFFE3E3E3)),
                       borderRadius: BorderRadius.circular(8.r)),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -356,7 +362,8 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: "Don't Have an Account? ",
-                    style: TextStyle(color: const Color(0xFF5A5555), fontSize: 14.sp),
+                    style: TextStyle(
+                        color: const Color(0xFF5A5555), fontSize: 14.sp),
                     children: [
                       TextSpan(
                         text: 'Sign Up',

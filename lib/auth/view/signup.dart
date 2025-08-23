@@ -50,7 +50,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       // Load the actual agreement data from AuthController
       final authController = Get.find<AuthController>();
       final agreementData = await authController.getMembershipAgreement();
-      
+
       setState(() {
         _membershipAgreementSigned = true;
         _agreementData = agreementData;
@@ -75,7 +75,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       // Load the actual agreement data from AuthController
       final authController = Get.find<AuthController>();
       final agreementData = await authController.getMembershipAgreement();
-      
+
       setState(() {
         _membershipAgreementSigned = true;
         _agreementData = agreementData;
@@ -337,7 +337,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               ),
                               if (_membershipAgreementSigned) ...[
                                 SizedBox(height: 4.h),
-                                if (_agreementData['name'] != null && _agreementData['name'].isNotEmpty)
+                                if (_agreementData['name'] != null &&
+                                    _agreementData['name'].isNotEmpty)
                                   Text(
                                     "Signed by: ${_agreementData['name']}",
                                     style: TextStyle(
@@ -345,7 +346,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                       color: Colors.green.shade700,
                                     ),
                                   ),
-                                if (_agreementData['date'] != null && _agreementData['date'].isNotEmpty)
+                                if (_agreementData['date'] != null &&
+                                    _agreementData['date'].isNotEmpty)
                                   Text(
                                     "Date: ${DateTime.parse(_agreementData['date']).toLocal().toString().split(' ')[0]}",
                                     style: TextStyle(

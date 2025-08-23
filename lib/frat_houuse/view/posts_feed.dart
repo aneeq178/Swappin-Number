@@ -79,9 +79,6 @@ class _PostsFeedState extends State<PostsFeed> {
 
           List<PostModel> posts = snapshot.data!;
           List<UserModel> users0 = [];
-
-          log('Posts loaded: ${posts.length}');
-
           return SingleChildScrollView(
             child: Column(
               children: [
@@ -160,9 +157,8 @@ class _PostsFeedState extends State<PostsFeed> {
 
                         // Users list - simpler implementation
                         Container(
-                          height: 170.h,
+                          height: 160.h,
                           width: double.infinity,
-                          color: Colors.grey[50],
                           child: ListView.builder(
                             scrollDirection: Axis.horizontal,
                             itemCount: displayUsers.length,
@@ -188,32 +184,31 @@ class _PostsFeedState extends State<PostsFeed> {
                   },
                 ),
 
-                SizedBox(
-                  height: 0.55.sh,
-                  child: posts.isEmpty
-                      ? const Center(child: Text('No approved posts yet'))
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16.0),
-                          itemCount: posts.length,
-                          itemBuilder: (context, index) {
-                            if (index >= posts.length) {
-                              return const SizedBox.shrink();
-                            }
+                posts.isEmpty
+                    ? const Center(child: Text('No approved posts yet'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16.0),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: posts.length,
+                        itemBuilder: (context, index) {
+                          if (index >= posts.length) {
+                            return const SizedBox.shrink();
+                          }
 
-                            PostModel post = posts[index];
-                            if (post == null) {
-                              return const SizedBox.shrink();
-                            }
+                          PostModel post = posts[index];
+                          if (post == null) {
+                            return const SizedBox.shrink();
+                          }
 
-                            return post.status == PostStatus.approved
-                                ? ActivityPost(
-                                    post: post,
-                                    users: users0,
-                                  )
-                                : const SizedBox.shrink();
-                          },
-                        ),
-                ),
+                          return post.status == PostStatus.approved
+                              ? ActivityPost(
+                                  post: post,
+                                  users: users0,
+                                )
+                              : const SizedBox.shrink();
+                        },
+                      ),
               ],
             ),
           );
@@ -361,7 +356,7 @@ class _ActivityPostState extends State<ActivityPost> {
                   style: TextStyle(fontSize: 14.sp),
                 ),
                 SizedBox(height: 16.h),
-                
+
                 // Media Attachments
                 if (widget.post.mediaAttachments.isNotEmpty) ...[
                   _buildMediaAttachments(widget.post.mediaAttachments),
@@ -611,10 +606,10 @@ class _ActivityPostState extends State<ActivityPost> {
   // Method to build media attachments display
   Widget _buildMediaAttachments(List<MediaAttachment> attachments) {
     if (attachments.isEmpty) return const SizedBox();
-    
+
     return Container(
       constraints: BoxConstraints(maxHeight: 300.h),
-      child: attachments.length == 1 
+      child: attachments.length == 1
           ? _buildSingleMediaAttachment(attachments.first)
           : _buildMultipleMediaAttachments(attachments),
     );
@@ -854,7 +849,8 @@ class _ActivityPostState extends State<ActivityPost> {
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024 * 1024 * 1024)
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 }

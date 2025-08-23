@@ -307,6 +307,7 @@ class _AuditoriumState extends State<Auditorium> {
               Text('Books',
                   style:
                       TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp)),
+              SizedBox(height: 10.h),
               SizedBox(
                 height: 310.h,
                 child: ListView.builder(
@@ -363,9 +364,11 @@ class _AuditoriumState extends State<Auditorium> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 10.0.w),
                       child: Container(
-                        height: 0.42.sh,
+                        padding: EdgeInsets.all(10.w),
+                        height: 0.44.sh,
                         width: 990.w,
                         decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.2),
                           borderRadius: BorderRadius.all(Radius.circular(20.r)),
                         ),
                         child: ClipRRect(
@@ -570,9 +573,10 @@ class PopularSearchCard extends StatelessWidget {
                 },
               ));
             },
-            child: SizedBox(
-              width: 100.w,
-              height: 140.h,
+            child: Container(
+              padding: EdgeInsets.all(10.w),
+              width: 140.w,
+              height: 150.h,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10.r),
                 child: CachedNetworkImage(
@@ -582,7 +586,7 @@ class PopularSearchCard extends StatelessWidget {
                     height: 150.h,
                     width: double.infinity,
                     color: Colors.grey[200],
-                    child: Center(
+                    child: const Center(
                       child: CupertinoActivityIndicator(
                         color: AppColors.primaryButtonColor,
                       ),
@@ -597,7 +601,7 @@ class PopularSearchCard extends StatelessWidget {
                       height: 150.h,
                       width: double.infinity,
                       color: Colors.grey[200],
-                      child: Center(
+                      child: const Center(
                         child: CupertinoActivityIndicator(
                           color: AppColors.primaryButtonColor,
                         ),
@@ -659,12 +663,12 @@ class PopularSearchCard extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
                   child: SizedBox(
-                    width: 100.w,
+                    width: 110.w,
                     child: Text(
                       "Title: $title",
                       maxLines: 2,
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
                         overflow: TextOverflow.ellipsis,
                       ),
