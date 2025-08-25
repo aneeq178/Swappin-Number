@@ -429,7 +429,7 @@ class ProfileController extends GetxController {
       "ARBGetSubscriptionStatusRequest": {
         "merchantAuthentication": {
           "name": "4mNjzz97BQu",
-          "transactionKey": "66aNpGAnM23KN62k",
+          "transactionKey": "87u8gg4Kj8wZ4W6E",
         },
         "refId": "201100135772",
         "subscriptionId": userModel.value!.subscriptionId,
