@@ -179,11 +179,11 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                               borderRadius: BorderRadius.circular(100.r)),
                           child: ElevatedButton(
                             onPressed: () {
-                              if (postsContoller
+                              if ((postsContoller
                                       .currentUser.value!.isSubscribed &
                                   postsContoller.currentUser.value!
-                                      .isSubscribedWithCourses) {
-                                Get.to(() => DisputeDetailsScreen());
+                                      .isSubscribedWithCourses)|| postsContoller.currentUser.value?.hasFreeTrial==true) {
+                                Get.to(() => const DisputeDetailsScreen());
                               } else {
                                 _showConfirmationDialog();
                               }
@@ -224,9 +224,9 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                         icon: Icons.chat,
                         label: "Start new Chat",
                         onPressed: () {
-                          if (postsContoller.currentUser.value!.isSubscribed &
+                          if ((postsContoller.currentUser.value!.isSubscribed &
                               postsContoller
-                                  .currentUser.value!.isSubscribedWithCourses) {
+                                  .currentUser.value!.isSubscribedWithCourses)|| postsContoller.currentUser.value?.hasFreeTrial==true) {
                             Get.to(() => const ChatScreen());
                           } else {
                             _showConfirmationDialog();
@@ -237,9 +237,9 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                         icon: Icons.image_search,
                         label: "Search by Image",
                         onPressed: () {
-                          if (postsContoller.currentUser.value!.isSubscribed &
+                          if ((postsContoller.currentUser.value!.isSubscribed &
                               postsContoller
-                                  .currentUser.value!.isSubscribedWithCourses) {
+                                  .currentUser.value!.isSubscribedWithCourses)|| postsContoller.currentUser.value?.hasFreeTrial==true) {
                             Get.to(const GPTImageSearchScreen());
                           } else {
                             _showConfirmationDialog();
@@ -292,9 +292,9 @@ class _WelcomeChatScreenState extends State<WelcomeChatScreen> {
                 // decoration: ,
                 child: ElevatedButton(
                   onPressed: () {
-                    if (postsContoller.currentUser.value!.isSubscribed &
+                    if ((postsContoller.currentUser.value!.isSubscribed &
                         postsContoller
-                            .currentUser.value!.isSubscribedWithCourses) {
+                            .currentUser.value!.isSubscribedWithCourses)|| postsContoller.currentUser.value?.hasFreeTrial==true) {
                       Navigator.of(context).push(MaterialPageRoute(
                         builder: (context) {
                           return const ChatScreen();

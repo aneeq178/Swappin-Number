@@ -27,6 +27,7 @@ class UserModel {
   bool isActive; // Track if user is currently active
   DateTime? lastActiveAt; // Track when user was last active
   String? referredBy; // ID of the user who referred this user
+  bool? hasFreeTrial;
 
   UserModel({
     required this.id,
@@ -54,6 +55,7 @@ class UserModel {
     this.isActive = false,
     this.lastActiveAt,
     this.referredBy,
+    this.hasFreeTrial = false,
   })  : following = following ?? [],
         booksPurchased = booksPurchased ?? [],
         blockedUsers = blockedUsers ?? [],
@@ -87,6 +89,7 @@ class UserModel {
       'isActive': isActive,
       'lastActiveAt': lastActiveAt?.toIso8601String(),
       'referredBy': referredBy,
+      'hasFreeTrial': hasFreeTrial,
     };
   }
 
@@ -121,6 +124,7 @@ class UserModel {
           ? DateTime.parse(map['lastActiveAt'])
           : null,
       referredBy: map['referredBy'],
+      hasFreeTrial: map['hasFreeTrial'] ?? false,
     );
   }
 
@@ -151,6 +155,7 @@ class UserModel {
     bool? isActive,
     DateTime? lastActiveAt,
     String? referredBy,
+    bool? hasFreeTrial,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -179,6 +184,7 @@ class UserModel {
       isActive: isActive ?? this.isActive,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       referredBy: referredBy ?? this.referredBy,
+      hasFreeTrial: hasFreeTrial ?? this.hasFreeTrial,
     );
   }
 }
@@ -265,7 +271,7 @@ class UserInfoModel {
   final int? activeDays;
   final int? onTimePayments;
   final DateTime? createdAt;
-
+  final bool? hasFreeTrial;
   UserInfoModel({
     this.id,
     this.name,
@@ -304,6 +310,7 @@ class UserInfoModel {
     this.activeDays,
     this.onTimePayments,
     this.createdAt,
+    this.hasFreeTrial,
   });
 
   // Convert UserInfoModel to Map for Firestore
@@ -346,6 +353,7 @@ class UserInfoModel {
       'activeDays': activeDays,
       'onTimePayments': onTimePayments,
       'createdAt': createdAt?.toIso8601String(),
+      'hasFreeTrial': hasFreeTrial,
     };
   }
 
@@ -405,6 +413,7 @@ class UserInfoModel {
       onTimePayments: map['onTimePayments'],
       createdAt:
           map['createdAt'] != null ? DateTime.parse(map['createdAt']) : null,
+      hasFreeTrial: map['hasFreeTrial'],
     );
   }
 
@@ -447,6 +456,7 @@ class UserInfoModel {
     int? activeDays,
     int? onTimePayments,
     DateTime? createdAt,
+    bool? hasFreeTrial,
   }) {
     return UserInfoModel(
       id: id ?? this.id,
@@ -490,6 +500,7 @@ class UserInfoModel {
       activeDays: activeDays ?? this.activeDays,
       onTimePayments: onTimePayments ?? this.onTimePayments,
       createdAt: createdAt ?? this.createdAt,
+      hasFreeTrial: hasFreeTrial ?? this.hasFreeTrial,
     );
   }
 }

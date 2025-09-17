@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/constants/colors.dart';
-import 'package:swappin_numbers/stripe/view/add_new_card_screen.dart';
-import 'package:swappin_numbers/stripe/view/create_subscription.dart';
-import 'package:swappin_numbers/stripe/view/payment_method_screen.dart';
 import 'package:swappin_numbers/stripe/view/new_subscription_screen.dart';
+import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
@@ -16,6 +14,7 @@ class MembershipScreen extends StatefulWidget {
 
 class _MembershipScreenState extends State<MembershipScreen> {
   bool isAllInclusive = true; // Toggle between monthly and annual payment
+  final ProfileController profileController = Get.find<ProfileController>();
 
   @override
   Widget build(BuildContext context) {
@@ -93,29 +92,48 @@ class _MembershipScreenState extends State<MembershipScreen> {
               SizedBox(height: 20.h),
               isAllInclusive ? buildAllInclusivePackage() : Container(),
               SizedBox(height: 40.h),
-              SizedBox(
+              Obx(() => SizedBox(
                 height: 48.h,
                 width: 1.sw,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryButtonColor,
+                    backgroundColor: (profileController.userModel.value?.isSubscribed == true)
+                        ? Colors.red
+                        : AppColors.primaryButtonColor,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                   ),
-                  onPressed: () {
-                    showPlanSelectionDialog();
-                  },
-                  child: Text(
-                    "Choose Plan",
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  onPressed: profileController.isLoading.value
+                      ? null
+                      : () {
+                          if (profileController.userModel.value?.isSubscribed == true) {
+                            _showCancelConfirmationDialog();
+                          } else {
+                            showPlanSelectionDialog();
+                          }
+                        },
+                  child: profileController.isLoading.value
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : Text(
+                          (profileController.userModel.value?.isSubscribed == true)
+                              ? "Cancel Subscription"
+                              : "Choose Plan",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
-              ),
+              )),
               SizedBox(height: 40.h),
             ],
           ),
@@ -250,6 +268,61 @@ class _MembershipScreenState extends State<MembershipScreen> {
         );
       },
     );
+  }
+
+  void _showCancelConfirmationDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            "Cancel Subscription",
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            "Are you sure you want to cancel your subscription? This action cannot be undone.",
+            style: TextStyle(fontSize: 14.sp),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: Text(
+                "Keep Subscription",
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppColors.primaryButtonColor,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await _cancelSubscription();
+              },
+              child: Text(
+                "Cancel Subscription",
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: Colors.red,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _cancelSubscription() async {
+    final result = await profileController.cancelSubscription();
+    
+    if (result['success'] == true) {
+      // Optionally navigate back or show success message
+      // The success message is already shown in the controller
+    }
+    // Error message is already shown in the controller
   }
 
 //   void navigateToPaymentScreen(String plan) {

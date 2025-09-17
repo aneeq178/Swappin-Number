@@ -461,8 +461,8 @@ class _CreatePostState extends State<CreatePost> {
             padding: const EdgeInsets.all(8.0),
             child: ElevatedButton(
               onPressed: _isUploading ? null : () async {
-                if (firebaseController.currentUser.value!.isSubscribed &
-                    firebaseController.currentUser.value!.isSubscribedWithCourses) {
+                if ((firebaseController.currentUser.value!.isSubscribed &
+                    firebaseController.currentUser.value!.isSubscribedWithCourses)|| firebaseController.currentUser.value?.hasFreeTrial==true) {
                   String content = _postController.text.trim();
                   if (content.isNotEmpty || _selectedMediaFiles.isNotEmpty) {
                     setState(() {

@@ -22,6 +22,9 @@ class OCRController extends GetxController {
   Rxn<bool> isLoading = Rxn<bool>(false);
   // Add tracking of active processing
   bool _isCurrentlyProcessing = false;
+  // Access ChatController lazily when needed
+  ChatController get chatController => Get.find<ChatController>();
+
 
   // API Controller instance
   late APIController apiController;
@@ -86,7 +89,8 @@ class OCRController extends GetxController {
     return rows;
   }
 
-  Future<bool> pickAndProcessPdf() async {
+  Future<bool> pickAndProcessPdf(bool mounted,Function(void Function()) setState,bool isLoading,bool isProcessingDocument) async {
+    final storageController = chatController.localStorageController;
     try {
       // Set processing flag
       _isCurrentlyProcessing = true;
@@ -148,6 +152,14 @@ class OCRController extends GetxController {
         // Return success if we have data
         return rawTextList.isNotEmpty;
       } else {
+             await storageController.saveLoading('ocr', false);
+
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isProcessingDocument = false;
+        });
+      }
         // User canceled the picker
         print('File picking canceled by user');
         _isCurrentlyProcessing = false;

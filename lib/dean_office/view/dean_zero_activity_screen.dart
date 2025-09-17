@@ -31,7 +31,8 @@ class DeanZeroActivityScreen extends StatefulWidget {
 class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
   bool isLoading = false;
   bool isProcessingDocument = false;
-  final ChatController chatController = Get.find<ChatController>();
+  // Access ChatController lazily when needed
+  ChatController get chatController => Get.find<ChatController>();
   final PostsContoller _postsContoller = Get.find<PostsContoller>();
   final OCRController _ocrController = Get.find<OCRController>();
 
@@ -162,7 +163,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
 
       // Process the PDF
       final ocrController = OCRController();
-      bool success = await ocrController.pickAndProcessPdf();
+      bool success = await ocrController.pickAndProcessPdf(mounted,setState,isLoading,isProcessingDocument);
 
       // // Always make sure loading flag is turned off in storage regardless of success
       await storageController.saveLoading('ocr', false);
@@ -320,7 +321,7 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                           ProfileController profileController =
                               Get.find<ProfileController>();
                           if (profileController.userModel.value?.isSubscribed ==
-                              false) {
+                              false && profileController.userModel.value?.hasFreeTrial == false) {
                             _showConfirmationDialog();
                             return;
                           }

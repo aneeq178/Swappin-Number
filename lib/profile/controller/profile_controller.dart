@@ -550,4 +550,54 @@ class ProfileController extends GetxController {
       isLoading.value = false;
     }
   }
+
+  /// Cancel user subscription
+  Future<Map<String, dynamic>> cancelSubscription() async {
+    try {
+      isLoading.value = true;
+      
+      String? userId = _auth.currentUser?.uid;
+      if (userId == null) {
+        return {'success': false, 'message': 'User not authenticated'};
+      }
+
+      // Get the auth token
+      String? authToken = await _auth.currentUser?.getIdToken();
+      if (authToken == null) {
+        return {'success': false, 'message': 'Failed to get authentication token'};
+      }
+
+      final url = Uri.parse('https://api-xmoaqn3sna-uc.a.run.app/cancel-subscription');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $authToken',
+      };
+      final body = jsonEncode({
+        "userId": userId,
+      });
+
+      final response = await http.post(url, headers: headers, body: body);
+      
+      if (response.statusCode == 200) {
+        // Update local user model and Firestore
+        await updateSubscriptionStatusInFirestore(userId);
+        await fetchUser(); // Refresh user data
+        
+        Get.snackbar('Success', 'Subscription cancelled successfully');
+        return {'success': true, 'message': 'Subscription cancelled successfully'};
+      } else {
+        final errorData = jsonDecode(response.body);
+        String errorMessage = errorData['error'] ?? 'Failed to cancel subscription';
+        
+        Get.snackbar('Error', errorMessage);
+        return {'success': false, 'message': errorMessage};
+      }
+    } catch (e) {
+      log('Error cancelling subscription: $e');
+      Get.snackbar('Error', 'Failed to cancel subscription. Please try again.');
+      return {'success': false, 'message': 'Failed to cancel subscription'};
+    } finally {
+      isLoading.value = false;
+    }
+  }
 }

@@ -344,9 +344,9 @@ class _AuditoriumState extends State<Auditorium> {
                   final course = filteredCourses[index];
                   return GestureDetector(
                     onTap: () {
-                      if (postsContoller.currentUser.value!.isSubscribed &
+                      if ((postsContoller.currentUser.value!.isSubscribed &
                           postsContoller
-                              .currentUser.value!.isSubscribedWithCourses) {
+                              .currentUser.value!.isSubscribedWithCourses)|| postsContoller.currentUser.value?.hasFreeTrial==true) {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) => CourseMaterialScreen(
