@@ -6,10 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_email.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 
 import '../../common/custom_loading_indicator.dart';
@@ -26,7 +24,6 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   final TextEditingController _controller = TextEditingController();
   final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'US');
   String _phoneNumber = '+1';
-  final String _phone = '';
   final authController = Get.put(AuthController());
   bool isLoading = false;
   @override
@@ -375,7 +372,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                         ),
                         recognizer: TapGestureRecognizer()
                           ..onTap = () {
-                            Get.to(SignUpScreen());
+                            Get.to(const CombinedSignUpScreen());
                           },
                       ),
                     ],

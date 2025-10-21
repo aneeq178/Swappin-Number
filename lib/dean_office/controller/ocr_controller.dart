@@ -24,14 +24,10 @@ class OCRController extends GetxController {
   bool _isCurrentlyProcessing = false;
   // Access ChatController lazily when needed
   ChatController get chatController => Get.find<ChatController>();
-
-
   // API Controller instance
   late APIController apiController;
-
   // Store API results
   CreditReportResponse? reportIssuesResult;
-
   // Check if currently processing
   bool get isCurrentlyProcessing => _isCurrentlyProcessing;
 

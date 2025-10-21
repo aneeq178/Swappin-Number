@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
-import 'package:swappin_numbers/common/nav_bar.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/constants/colors.dart';
-import 'package:swappin_numbers/dean_office/view/credit_report.dart';
 
 import '../../common/custom_loading_indicator.dart';
 
@@ -256,7 +254,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
                 onTap: () {
                   Navigator.pushReplacement(context, MaterialPageRoute(
                     builder: (context) {
-                      return SignUpScreen();
+                      return const CombinedSignUpScreen();
                     },
                   ));
                 },

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,14 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/referal/view/deep_linking/deep_linking_utills.dart';
 import 'package:swappin_numbers/referal/view/deep_linking/deferred_deep_linking.dart';
 
-import '../../common/admin_nav_bar.dart';
 import '../../common/custom_loading_indicator.dart';
 import '../../referal/view/deep_linking/deep_linking_service.dart';
 import '../model/User_model.dart';
@@ -267,7 +265,7 @@ class AuthController extends GetxController {
             Get.snackbar('Error', 'Account not found. Please sign up first.');
             // Sign out since the account doesn't exist in our database
             await _auth.signOut();
-            Get.offAll(() => const SignUpScreen(), predicate: (_) => false);
+            Get.offAll(() => const CombinedSignUpScreen(), predicate: (_) => false);
           }
         } else {
           // Signup flow
@@ -352,7 +350,7 @@ class AuthController extends GetxController {
                 Get.snackbar('Error',
                     'Account information missing. Please sign up first.');
                 await _auth.signOut();
-                Get.offAll(() => const SignUpScreen());
+                Get.offAll(() => const CombinedSignUpScreen());
               }
             }
           } catch (e) {
@@ -1087,6 +1085,158 @@ class AuthController extends GetxController {
     } catch (e) {
       log('Error checking incomplete registration: $e');
       return false;
+    }
+  }
+
+  // Combined signup flow - phone verification with callbacks
+  Future<void> signUpWithPhoneCombined(
+    String phonenumber,
+    String phonecode, {
+    required Function() onCodeSent,
+    required Function(String) onError,
+    required Function() onAutoVerified,
+  }) async {
+    log('Combined signup: Attempting to verify phone number: $phonenumber and code: $phonecode');
+    try {
+      // Reset Firebase Auth completely
+      await _resetFirebaseAuth();
+
+      // First check if user with this phone number already exists
+      final userDocs = await _firestore
+          .collection('users')
+          .where('phoneNumber', isEqualTo: phonenumber)
+          .get();
+
+      // If user already exists, redirect to login
+      if (userDocs.docs.isNotEmpty) {
+        onError('This phone number is already registered. Please login instead.');
+        Get.to(() => const LoginPhoneScreen());
+        return;
+      }
+
+      log('verifying...');
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phonecode + phonenumber,
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          log('Verification completed automatically with credential: $credential');
+          try {
+            // First sign in with the credential
+            await _auth.signInWithCredential(credential);
+            log('User signed in automatically.');
+
+            // Check if user exists in Firestore
+            final userDocs = await _firestore
+                .collection('users')
+                .where('phoneNumber', isEqualTo: phonenumber)
+                .get();
+
+            // If this is an existing user trying to sign up again
+            if (userDocs.docs.isNotEmpty) {
+              onError('This phone number is already registered. Please login instead.');
+              await _auth.signOut();
+              Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
+              return;
+            }
+
+            // For new users, continue with registration
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(
+                'registration_started', DateTime.now().toIso8601String());
+
+            this.phoneCode.value = phonecode;
+            this.phoneNumber.value = phonenumber;
+            
+            // Call success callback for auto-verification
+            onAutoVerified();
+          } catch (e) {
+            log('Automatic sign-in failed: $e');
+            onError('Automatic sign-in failed: $e');
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          log('Verification Failed: ${e.code} - ${e.message}');
+          onError(e.message ?? 'Phone verification failed');
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          log('Code sent. Verification ID: $verificationId');
+          this.verificationId.value = verificationId;
+          this.phoneCode.value = phonecode;
+          this.phoneNumber.value = phonenumber;
+          // Call the callback to show OTP modal
+          onCodeSent();
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          log('Code auto-retrieval timeout. Verification ID: $verificationId');
+          this.verificationId.value = verificationId;
+          log('OTP auto-retrieval timed out');
+        },
+      );
+    } catch (e) {
+      log('Error during phone sign-up: $e');
+      onError('Failed to send OTP: $e');
+    }
+  }
+
+  // Combined flow - verify OTP with callbacks
+  Future<void> verifyOTPCombined(
+    String otpCode, {
+    required Function() onSuccess,
+    required Function(String) onError,
+  }) async {
+    try {
+      log('Combined flow: Verifying OTP: $otpCode');
+
+      // Validate OTP length
+      if (otpCode.length != 6) {
+        onError('Please enter a valid 6-digit OTP');
+        return;
+      }
+
+      // Perform a full reset of Firebase Auth
+      await _resetFirebaseAuth();
+
+      log('Setting up credentials with verification ID: ${verificationId.value}');
+
+      PhoneAuthCredential credential = PhoneAuthProvider.credential(
+        verificationId: verificationId.value,
+        smsCode: otpCode,
+      );
+
+      // Sign in with the credential
+      log('Attempting to sign in with credential');
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+      log('Sign in successful, user: ${user?.uid}');
+
+      // Force refresh auth state to ensure UI updates properly
+      await forceRefreshAuthState();
+
+      String? uid = await getUidFromClipboard();
+      if (uid != null) {
+        await deferredDeepLinkHandler(uid, true);
+      }
+
+      if (user != null) {
+        // Check if user exists in Firestore
+        final userDoc =
+            await _firestore.collection('users').doc(user.uid).get();
+        log('User document exists: ${userDoc.exists}');
+
+        if (userDoc.exists) {
+          // User already exists, should not happen in signup flow
+          onError('This phone number is already registered. Please login instead.');
+          await _auth.signOut();
+          Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
+        } else {
+          // New user, call success callback
+          log('New user verified successfully');
+          onSuccess();
+        }
+      }
+    } catch (e) {
+      log('OTP verification error: $e');
+      onError('Invalid OTP or verification failed');
     }
   }
 }

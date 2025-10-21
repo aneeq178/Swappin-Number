@@ -163,7 +163,8 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
 
       // Process the PDF
       final ocrController = OCRController();
-      bool success = await ocrController.pickAndProcessPdf(mounted,setState,isLoading,isProcessingDocument);
+      bool success = await ocrController.pickAndProcessPdf(
+          mounted, setState, isLoading, isProcessingDocument);
 
       // // Always make sure loading flag is turned off in storage regardless of success
       await storageController.saveLoading('ocr', false);
@@ -321,7 +322,9 @@ class _DeanZeroActivityScreenState extends State<DeanZeroActivityScreen> {
                           ProfileController profileController =
                               Get.find<ProfileController>();
                           if (profileController.userModel.value?.isSubscribed ==
-                              false && profileController.userModel.value?.hasFreeTrial == false) {
+                                  false &&
+                              profileController.userModel.value?.hasFreeTrial ==
+                                  false) {
                             _showConfirmationDialog();
                             return;
                           }

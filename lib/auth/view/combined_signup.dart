@@ -1,0 +1,663 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:swappin_numbers/auth/controller/auth_controller.dart';
+import 'package:swappin_numbers/auth/view/login_phone.dart';
+import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
+import 'package:swappin_numbers/constants/colors.dart';
+import 'package:swappin_numbers/common/app_data.dart';
+import 'package:swappin_numbers/common/custom_loading_indicator.dart';
+import 'package:swappin_numbers/profile/view/privacy_policy.dart';
+import 'package:swappin_numbers/profile/view/terms_and_conditions.dart';
+
+class CombinedSignUpScreen extends StatefulWidget {
+  const CombinedSignUpScreen({super.key});
+
+  @override
+  _CombinedSignUpScreenState createState() => _CombinedSignUpScreenState();
+}
+
+class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
+  final TextEditingController _fullNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'US');
+  
+  String _phoneNumber = '+1';
+  bool _passwordVisible = false;
+  bool _termsAccepted = false;
+  bool _isLoadingOtp = false;
+  
+  final authController = Get.put(AuthController());
+
+  // OTP related
+  List<String> otpValues = List.filled(6, '');
+  List<TextEditingController> otpControllers =
+      List.generate(6, (index) => TextEditingController());
+  bool _isVerifyingOtp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // No need to check existing agreement since we do it after phone verification
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _phoneController.dispose();
+    for (var controller in otpControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _showMembershipAgreementDialog() async {
+    // Clear any old agreement data first
+    await AppData.shared.clearSignatureStatus();
+    
+    await Get.to(() => const MembershipAgreementScreen());
+
+    final bool signatureSaved = await AppData.shared.getSignatureStatus();
+
+    if (signatureSaved) {
+      // Agreement signed, now complete the account creation
+      _completeSignUp();
+    } else {
+      // User declined or closed without signing
+      Get.snackbar(
+        'Agreement Required',
+        'You must sign the membership agreement to complete signup.',
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade800,
+      );
+    }
+  }
+
+  bool _validateBasicFields() {
+    if (_fullNameController.text.trim().isEmpty) {
+      Get.snackbar('Error', 'Please enter your full name');
+      return false;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      Get.snackbar('Error', 'Please enter your email');
+      return false;
+    }
+
+    bool isEmailValid = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+        .hasMatch(_emailController.text.trim());
+    if (!isEmailValid) {
+      Get.snackbar('Error', 'Please enter a valid email address');
+      return false;
+    }
+
+    if (_passwordController.text.isEmpty) {
+      Get.snackbar('Error', 'Please enter a password');
+      return false;
+    }
+
+    if (_passwordController.text.length < 6) {
+      Get.snackbar('Error', 'Password must be at least 6 characters');
+      return false;
+    }
+
+    if (_phoneController.text.trim().isEmpty) {
+      Get.snackbar('Error', 'Please enter your phone number');
+      return false;
+    }
+
+    if (_phoneController.text.contains(' ')) {
+      Get.snackbar('Error', 'Phone number cannot contain spaces');
+      return false;
+    }
+
+    if (!_termsAccepted) {
+      Get.snackbar('Error', 'Please accept the terms and conditions');
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _handleSignUp() async {
+    // Only validate basic fields, NOT membership agreement
+    if (!_validateBasicFields()) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingOtp = true;
+    });
+
+    // Initiate phone verification first
+    try {
+      await authController.signUpWithPhoneCombined(
+        _phoneController.text,
+        _phoneNumber,
+        onCodeSent: () {
+          setState(() {
+            _isLoadingOtp = false;
+          });
+          _showOtpModal();
+        },
+        onError: (String error) {
+          setState(() {
+            _isLoadingOtp = false;
+          });
+          Get.snackbar('Error', error);
+        },
+        onAutoVerified: () {
+          setState(() {
+            _isLoadingOtp = false;
+          });
+          // After auto verification, show membership agreement
+          _showMembershipAgreementDialog();
+        },
+      );
+    } catch (e) {
+      setState(() {
+        _isLoadingOtp = false;
+      });
+      Get.snackbar('Error', 'Failed to send OTP: $e');
+    }
+  }
+
+  void _showOtpModal() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(24.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Enter OTP',
+                      style: TextStyle(
+                        fontSize: 24.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Please enter the 6-digit code sent to your phone',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: const Color(0xFF5A5555),
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(6, (index) => _buildOtpBox(index, setModalState)),
+                    ),
+                    SizedBox(height: 32.h),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52.h,
+                      child: _isVerifyingOtp
+                          ? const Center(child: CustomLoadingIndicator(size: 30))
+                          : ElevatedButton(
+                              onPressed: () {
+                                String otp = otpValues.join('');
+                                if (otp.length == 6) {
+                                  _verifyOtpAndComplete(setModalState);
+                                } else {
+                                  Get.snackbar('Error', 'Please enter complete OTP');
+                                }
+                              },
+                              style: ButtonStyle(
+                                backgroundColor: WidgetStateProperty.all(
+                                    AppColors.primaryButtonColor),
+                                shape: WidgetStateProperty.all<
+                                    RoundedRectangleBorder>(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8.r),
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Verify OTP',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                    ),
+                    SizedBox(height: 16.h),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildOtpBox(int index, StateSetter setModalState) {
+    return SizedBox(
+      width: 45.w,
+      child: TextField(
+        controller: otpControllers[index],
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        maxLength: 1,
+        decoration: InputDecoration(
+          counterText: '',
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+        ),
+        onChanged: (value) {
+          if (value.length == 1) {
+            otpValues[index] = value;
+            if (index < 5) {
+              FocusScope.of(context).nextFocus();
+            }
+          } else if (value.isEmpty) {
+            otpValues[index] = '';
+            if (index > 0) {
+              FocusScope.of(context).previousFocus();
+            }
+          }
+          setModalState(() {});
+        },
+      ),
+    );
+  }
+
+  Future<void> _verifyOtpAndComplete(StateSetter setModalState) async {
+    setModalState(() {
+      _isVerifyingOtp = true;
+    });
+
+    String otp = otpValues.join('');
+    
+    try {
+      await authController.verifyOTPCombined(
+        otp,
+        onSuccess: () {
+          setModalState(() {
+            _isVerifyingOtp = false;
+          });
+          Navigator.pop(context); // Close OTP modal
+          // After OTP verified, show membership agreement
+          _showMembershipAgreementDialog();
+        },
+        onError: (String error) {
+          setModalState(() {
+            _isVerifyingOtp = false;
+          });
+          Get.snackbar('Error', error);
+        },
+      );
+    } catch (e) {
+      setModalState(() {
+        _isVerifyingOtp = false;
+      });
+      Get.snackbar('Error', 'OTP verification failed: $e');
+    }
+  }
+
+  Future<void> _completeSignUp() async {
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return const Center(
+          child: CustomLoadingIndicator(size: 40),
+        );
+      },
+    );
+
+    // Link email and password to complete account creation
+    authController.linkEmailAndPassword(
+      _emailController.text.trim(),
+      _passwordController.text,
+      _fullNameController.text.trim(),
+      context,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Create Account",
+                style: TextStyle(
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                "Fill in your details and verify your phone number",
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: const Color(0xFF5A5555),
+                ),
+              ),
+              SizedBox(height: 24.h),
+
+              // Full Name Field
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.0.r),
+                child: Text(
+                  'Full Name',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 1.sw,
+                height: 44.h,
+                child: TextField(
+                  controller: _fullNameController,
+                  decoration: InputDecoration(
+                    suffixIcon: const Icon(Icons.person_outline),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+
+              // Email Field
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.0.r),
+                child: Text(
+                  'Email',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 1.sw,
+                height: 44.h,
+                child: TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    suffixIcon: const Icon(Icons.email_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+
+              // Password Field
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.0.r),
+                child: Text(
+                  'Password',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 1.sw,
+                height: 44.h,
+                child: TextField(
+                  controller: _passwordController,
+                  obscureText: !_passwordVisible,
+                  decoration: InputDecoration(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _passwordVisible
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _passwordVisible = !_passwordVisible;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+
+              // Phone Number Field
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.0.r),
+                child: Text(
+                  'Phone Number',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              InternationalPhoneNumberInput(
+                onInputChanged: (PhoneNumber number) {
+                  _phoneNumber = number.dialCode ?? '+1';
+                },
+                onInputValidated: (bool value) {},
+                selectorConfig: const SelectorConfig(
+                  selectorType: PhoneInputSelectorType.BOTTOM_SHEET,
+                  leadingPadding: 0,
+                  setSelectorButtonAsPrefixIcon: true,
+                ),
+                ignoreBlank: false,
+                autoValidateMode: AutovalidateMode.disabled,
+                selectorTextStyle: const TextStyle(
+                  color: Colors.black,
+                ),
+                initialValue: _initialNumber,
+                textFieldController: _phoneController,
+                formatInput: false,
+                keyboardType: const TextInputType.numberWithOptions(
+                  signed: true,
+                  decimal: true,
+                ),
+                inputBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                onSaved: (PhoneNumber number) {},
+              ),
+              SizedBox(height: 24.h),
+
+              // Terms and Conditions Checkbox
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Checkbox(
+                    fillColor: const WidgetStatePropertyAll(
+                        AppColors.primaryButtonColor),
+                    value: _termsAccepted,
+                    onChanged: (bool? value) {
+                      setState(() {
+                        _termsAccepted = value ?? false;
+                      });
+                    },
+                  ),
+                  Expanded(
+                    child: RichText(
+                      text: TextSpan(
+                        text: 'By continuing you agree to our ',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: 'Terms & Condition',
+                            style: TextStyle(
+                              color: AppColors.primaryButtonColor,
+                              decoration: TextDecoration.underline,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.sp,
+                            ),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const TermsOfService(),
+                                  ),
+                                );
+                              },
+                          ),
+                          const TextSpan(
+                            text: ' and ',
+                            style: TextStyle(
+                              color: Colors.black,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'Privacy Policy',
+                            style: TextStyle(
+                              color: AppColors.primaryButtonColor,
+                              decoration: TextDecoration.underline,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.sp,
+                            ),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const PrivacyPolicyScreen(),
+                                  ),
+                                );
+                              },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 24.h),
+
+              // Sign Up Button
+              SizedBox(
+                width: double.infinity,
+                height: 52.h,
+                child: _isLoadingOtp
+                    ? const Center(child: CustomLoadingIndicator(size: 30))
+                    : ElevatedButton(
+                        onPressed: _handleSignUp,
+                        style: ButtonStyle(
+                          backgroundColor: WidgetStateProperty.all(
+                              AppColors.primaryButtonColor),
+                          shape:
+                              WidgetStateProperty.all<RoundedRectangleBorder>(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+              ),
+              SizedBox(height: 16.h),
+
+              // Login Link
+              Center(
+                child: RichText(
+                  text: TextSpan(
+                    text: "Already Have an Account? ",
+                    style: TextStyle(
+                      color: const Color(0xFF5A5555),
+                      fontSize: 14.sp,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: 'Login',
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          decoration: TextDecoration.underline,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => const LoginPhoneScreen(),
+                              ),
+                            );
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 24.h),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

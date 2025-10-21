@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 
 import '../../common/custom_loading_indicator.dart';
 import '../controller/auth_controller.dart';
@@ -59,7 +59,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     Get.off(() => const LoginPhoneScreen());
                   } else {
                     // Go back to signup screen
-                    Get.off(() => const SignUpScreen());
+                    Get.off(() => const CombinedSignUpScreen());
                   }
                 },
                 child: const Text('Yes'),

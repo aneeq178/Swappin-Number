@@ -413,7 +413,7 @@ class ProfileController extends GetxController {
   }
 
   Future<String> getSubscriptionStatus() async {
-    if (FirebaseAuth.instance.currentUser?.email == "safdar12@gmail.com") {
+    if (FirebaseAuth.instance.currentUser?.email == "aneeqa178@gmail.com") {
       log("Admin is logged in, skipping subscription status check");
       return "Active";
     }

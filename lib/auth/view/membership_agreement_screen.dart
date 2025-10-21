@@ -3,11 +3,8 @@ import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
 import 'package:syncfusion_flutter_signaturepad/signaturepad.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,7 +12,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
-import 'package:swappin_numbers/auth/view/signup.dart';
 
 class MembershipAgreementScreen extends StatefulWidget {
   const MembershipAgreementScreen({super.key});
@@ -30,8 +26,6 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
   final TextEditingController _nameController = TextEditingController();
   String? _signatureImageUrl;
   String? _agreementPdfUrl;
-  String? _localPdfPath; // Add this to track local PDF path
-  Uint8List? _signatureBytes;
 
   String get _currentDate {
     final now = DateTime.now();
@@ -261,11 +255,6 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       final String localPdfPath = '${appDocDir.path}/$pdfFileName';
       await File(localPdfPath).writeAsBytes(pdfBytes);
 
-      setState(() {
-        _localPdfPath = localPdfPath;
-        _signatureBytes = signatureBytes;
-      });
-
       // Store membership agreement data in auth controller (without Firebase URLs for now)
       final agreementData = {
         'accepted': true,
@@ -284,7 +273,7 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       await AppData.shared.saveSignatureStatus(true);
 
       log("signature saved locally");
-      Get.to(() => const SignUpScreen());
+      Get.back(); // Just go back to the previous screen instead of navigating to SignUpScreen
     } catch (e) {
       Get.snackbar(
         'Error',

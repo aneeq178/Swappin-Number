@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/auth/view/signup.dart';
 import '../constants/colors.dart';
 
@@ -92,7 +93,7 @@ class _OnBoardingScreensState extends State<OnBoardingScreens> {
                       } else {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (context) => SignUpScreen(),
+                            builder: (context) => const CombinedSignUpScreen(),
                           ),
                         );
                       }
@@ -305,7 +306,7 @@ class PositionedBottomContent extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => SignUpScreen(),
+                    builder: (context) => const CombinedSignUpScreen(),
                   ),
                 );
               },
