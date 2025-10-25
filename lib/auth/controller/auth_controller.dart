@@ -10,7 +10,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
@@ -160,9 +159,9 @@ class AuthController extends GetxController {
             await prefs.setString(
                 'registration_started', DateTime.now().toIso8601String());
 
-            // Since we already checked if the user exists in the Firestore collection before,
-            // we can assume this is a new user registration
-            Get.to(() => const CreateAccount());
+             // Since we already checked if the user exists in the Firestore collection before,
+             // we can assume this is a new user registration
+             Get.to(() => const CombinedSignUpScreen());
           } catch (e) {
             log('Automatic sign-in failed: $e');
             Get.snackbar('Error', 'Automatic sign-in failed: $e');
@@ -275,11 +274,11 @@ class AuthController extends GetxController {
                 'This phone number is already registered. Please login instead.');
             await _auth.signOut();
             Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
-          } else {
-            // New user, go to create account
-            Get.snackbar('Success', 'Phone number verified successfully');
-            Get.to(() => const CreateAccount());
-          }
+           } else {
+             // New user, go to combined signup screen
+             Get.snackbar('Success', 'Phone number verified successfully');
+             Get.to(() => const CombinedSignUpScreen());
+           }
         }
       }
     } catch (e) {
@@ -1232,6 +1231,182 @@ class AuthController extends GetxController {
           // New user, call success callback
           log('New user verified successfully');
           onSuccess();
+        }
+      }
+    } catch (e) {
+      log('OTP verification error: $e');
+      onError('Invalid OTP or verification failed');
+    }
+  }
+
+  // Combined login flow - phone verification with callbacks
+  Future<void> loginWithPhoneCombined(
+    String phonenumber,
+    String phonecode, {
+    required Function() onCodeSent,
+    required Function(String) onError,
+    required Function() onAutoVerified,
+  }) async {
+    log('Combined login: Attempting to verify phone number: $phonenumber and code: $phonecode');
+    try {
+      // Reset Firebase Auth completely
+      await _resetFirebaseAuth();
+
+      log('verifying...');
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phonecode + phonenumber,
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          log('Verification completed automatically with credential: $credential');
+          try {
+            // First sign in with the credential
+            await _auth.signInWithCredential(credential);
+            log('User signed in automatically.');
+
+            // Even with automatic verification, ensure user exists in database
+            final user = _auth.currentUser;
+            if (user != null) {
+              final userDoc =
+                  await _firestore.collection('users').doc(user.uid).get();
+
+              if (userDoc.exists) {
+                // Get Firebase auth token, print it and save to shared preferences
+                final authToken = await user.getIdToken();
+                print('Firebase Auth Token: $authToken');
+
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('authToken', authToken ?? '');
+                log('Auth token saved to shared preferences');
+
+                // User exists, go to home screen
+                Get.snackbar('Success', 'Logged in successfully');
+
+                // Force refresh the profile controller to load the correct user data
+                final profileController = Get.find<ProfileController>();
+                await profileController.fetchUser();
+
+                // Process any deferred deep links after successful login
+                try {
+                  final deepLinkingService = Get.find<DeepLinkingService>();
+                  await deepLinkingService.processDeferredLinks();
+                } catch (e) {
+                  log('Error processing deferred links after login: $e');
+                }
+
+                // Call success callback for auto-verification
+                onAutoVerified();
+              } else {
+                // User authenticated but no Firestore record exists
+                onError('Account information missing. Please sign up first.');
+                await _auth.signOut();
+                Get.offAll(() => const CombinedSignUpScreen());
+              }
+            }
+          } catch (e) {
+            log('Automatic sign-in failed: $e');
+            onError('Automatic sign-in failed: $e');
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          log('Verification Failed: ${e.code} - ${e.message}');
+          onError(e.message ?? 'Phone verification failed');
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          log('Code sent. Verification ID: $verificationId');
+          this.verificationId.value = verificationId;
+          this.phoneCode.value = phonecode;
+          this.phoneNumber.value = phonenumber;
+          // Call the callback to show OTP modal
+          onCodeSent();
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          log('Code auto-retrieval timeout. Verification ID: $verificationId');
+          this.verificationId.value = verificationId;
+          log('OTP auto-retrieval timed out');
+        },
+      );
+    } catch (e) {
+      log('Error during phone login: $e');
+      onError('Failed to send OTP: $e');
+    }
+  }
+
+  // Combined flow - verify OTP for login with callbacks
+  Future<void> verifyLoginOTPCombined(
+    String otpCode, {
+    required Function() onSuccess,
+    required Function(String) onError,
+  }) async {
+    try {
+      log('Combined login flow: Verifying OTP: $otpCode');
+
+      // Validate OTP length
+      if (otpCode.length != 6) {
+        onError('Please enter a valid 6-digit OTP');
+        return;
+      }
+
+      // Perform a full reset of Firebase Auth
+      await _resetFirebaseAuth();
+
+      log('Setting up credentials with verification ID: ${verificationId.value}');
+
+      PhoneAuthCredential credential = PhoneAuthProvider.credential(
+        verificationId: verificationId.value,
+        smsCode: otpCode,
+      );
+
+      // Sign in with the credential
+      log('Attempting to sign in with credential');
+      final userCredential = await _auth.signInWithCredential(credential);
+      final user = userCredential.user;
+      log('Sign in successful, user: ${user?.uid}');
+
+      // Force refresh auth state to ensure UI updates properly
+      await forceRefreshAuthState();
+
+      String? uid = await getUidFromClipboard();
+      if (uid != null) {
+        await deferredDeepLinkHandler(uid, true);
+      }
+
+      if (user != null) {
+        // Check if user exists in Firestore
+        final userDoc =
+            await _firestore.collection('users').doc(user.uid).get();
+        log('User document exists: ${userDoc.exists}');
+
+        if (userDoc.exists) {
+          // Get Firebase auth token, print it and save to shared preferences
+          final authToken = await user.getIdToken();
+          print('Firebase Auth Token: $authToken');
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('authToken', authToken ?? '');
+          log('Auth token saved to shared preferences');
+
+          // User exists, go to home screen
+          Get.snackbar('Success', 'Logged in successfully');
+
+          // Force refresh the profile controller to load the correct user data
+          final profileController = Get.find<ProfileController>();
+          await profileController.fetchUser();
+
+          // Process any deferred deep links after successful login
+          try {
+            final deepLinkingService = Get.find<DeepLinkingService>();
+            await deepLinkingService.processDeferredLinks();
+          } catch (e) {
+            log('Error processing deferred links after login: $e');
+          }
+
+          // Call success callback
+          onSuccess();
+        } else {
+          // User doesn't exist in database yet
+          onError('Account not found. Please sign up first.');
+          await _auth.signOut();
+          Get.offAll(() => const CombinedSignUpScreen(), predicate: (_) => false);
         }
       }
     } catch (e) {

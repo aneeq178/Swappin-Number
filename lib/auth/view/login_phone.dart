@@ -26,11 +26,24 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   String _phoneNumber = '+1';
   final authController = Get.put(AuthController());
   bool isLoading = false;
+  
+  // OTP related
+  List<String> otpValues = List.filled(6, '');
+  List<TextEditingController> otpControllers =
+      List.generate(6, (index) => TextEditingController());
+  bool _isVerifyingOtp = false;
   @override
   void initState() {
-    // TODO: implement initState
-    // _phoneNumber=_initialNumber.phoneNumber.toString();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    for (var controller in otpControllers) {
+      controller.dispose();
+    }
+    super.dispose();
   }
 
   void signUp(String phoneNumber) {
@@ -39,131 +52,207 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
     } else if (_controller.text.isEmpty) {
       Get.snackbar('Error', 'Number cannot be empty');
     } else {
-      log('isLoading?????????: $isLoading');
       if (!isLoading) {
-        _showConfirmationDialog(_phoneNumber);
+        _handleLogin();
       }
     }
   }
 
-  void _showConfirmationDialog(String phoneNumber) {
+  Future<void> _handleLogin() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    // Initiate phone verification
+    try {
+      await authController.loginWithPhoneCombined(
+        _controller.text,
+        _phoneNumber,
+        onCodeSent: () {
+          setState(() {
+            isLoading = false;
+          });
+          _showOtpModal();
+        },
+        onError: (String error) {
+          setState(() {
+            isLoading = false;
+          });
+          Get.snackbar('Error', error);
+        },
+        onAutoVerified: () {
+          setState(() {
+            isLoading = false;
+          });
+          // Auto-verified, user will be logged in automatically
+        },
+      );
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+      });
+      Get.snackbar('Error', 'Failed to send OTP: $e');
+    }
+  }
+
+  void _showOtpModal() {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return StatefulBuilder(
-            builder: (BuildContext context, StateSetter setStateDialog) {
-          return Dialog(
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15.r),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(16.r),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.all(8.0.r),
-                    child: Row(
-                      children: [
-                        // Country flag icon
-                        SizedBox(width: 8.w),
-                        Text(
-                          phoneNumber, // You can dynamically set this based on selected country code
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        // SizedBox(width: 8.w),
-                        Text(
-                          _controller.text,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+          builder: (BuildContext context, StateSetter setModalState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(24.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Enter OTP',
+                      style: TextStyle(
+                        fontSize: 24.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Padding(
-                    padding: EdgeInsets.all(20.0.r),
-                    child: Text(
-                      "Is this number is correct We will send you a confirmation code there.",
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Please enter the 6-digit code sent to your phone',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: Colors.grey,
+                        color: const Color(0xFF5A5555),
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                  ),
-                  SizedBox(height: 32.h),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52.h,
-                    child: isLoading
-                        ? const CustomLoadingIndicator(
-                            size: 30,
-                          )
-                        : CupertinoButton(
-                            color: AppColors.primaryButtonColor,
-                            onPressed: () {
-                              setStateDialog(() {
-                                isLoading = true;
-                              });
-                              log('isloading: $isLoading');
-                              authController
-                                  .loginSignUpWithPhone(
-                                      phoneNumber, _controller.text)
-                                  .then((value) {
-                                setStateDialog(() {
-                                  isLoading = false;
-                                });
-                              }).catchError((error) {
-                                setStateDialog(() {
-                                  isLoading = false;
-                                });
-                              });
-                            },
-                            child: Text(
-                              'Confirm',
-                              style: TextStyle(
-                                  fontSize: 16.sp, color: Colors.white),
+                    SizedBox(height: 24.h),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(6, (index) => _buildOtpBox(index, setModalState)),
+                    ),
+                    SizedBox(height: 32.h),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52.h,
+                      child: _isVerifyingOtp
+                          ? const Center(child: CustomLoadingIndicator(size: 30))
+                          : ElevatedButton(
+                              onPressed: () {
+                                String otp = otpValues.join('');
+                                if (otp.length == 6) {
+                                  _verifyOtpAndComplete(setModalState);
+                                } else {
+                                  Get.snackbar('Error', 'Please enter complete OTP');
+                                }
+                              },
+                              style: ButtonStyle(
+                                backgroundColor: WidgetStateProperty.all(
+                                    AppColors.primaryButtonColor),
+                                shape: WidgetStateProperty.all<
+                                    RoundedRectangleBorder>(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8.r),
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Verify OTP',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
-                  ),
-                  SizedBox(height: 16.h),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52.h,
-                    child: OutlinedButton(
+                    ),
+                    SizedBox(height: 16.h),
+                    TextButton(
                       onPressed: () {
-                        Navigator.pop(context); // Close the dialog
+                        Navigator.pop(context);
                       },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                            color: AppColors.primaryButtonColor),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                      ),
                       child: Text(
-                        'Go Back',
+                        'Cancel',
                         style: TextStyle(
-                          fontSize: 16.sp,
-                          color: AppColors.primaryButtonColor,
+                          fontSize: 14.sp,
+                          color: Colors.grey,
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       },
     );
+  }
+
+  Widget _buildOtpBox(int index, StateSetter setModalState) {
+    return SizedBox(
+      width: 45.w,
+      child: TextField(
+        controller: otpControllers[index],
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        maxLength: 1,
+        decoration: InputDecoration(
+          counterText: '',
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+        ),
+        onChanged: (value) {
+          if (value.length == 1) {
+            otpValues[index] = value;
+            if (index < 5) {
+              FocusScope.of(context).nextFocus();
+            }
+          } else if (value.isEmpty) {
+            otpValues[index] = '';
+            if (index > 0) {
+              FocusScope.of(context).previousFocus();
+            }
+          }
+          setModalState(() {});
+        },
+      ),
+    );
+  }
+
+  Future<void> _verifyOtpAndComplete(StateSetter setModalState) async {
+    setModalState(() {
+      _isVerifyingOtp = true;
+    });
+
+    String otp = otpValues.join('');
+    
+    try {
+      await authController.verifyLoginOTPCombined(
+        otp,
+        onSuccess: () {
+          setModalState(() {
+            _isVerifyingOtp = false;
+          });
+          Navigator.pop(context); // Close OTP modal
+          // User will be navigated to home screen automatically
+        },
+        onError: (String error) {
+          setModalState(() {
+            _isVerifyingOtp = false;
+          });
+          Get.snackbar('Error', error);
+        },
+      );
+    } catch (e) {
+      setModalState(() {
+        _isVerifyingOtp = false;
+      });
+      Get.snackbar('Error', 'OTP verification failed: $e');
+    }
   }
 
   @override
@@ -281,17 +370,19 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 52.h,
-                child: CupertinoButton(
-                  color: AppColors.primaryButtonColor,
-                  onPressed: () => signUp(_controller.text),
-                  child: Text(
-                    'Continue',
-                    style: TextStyle(
-                        fontSize: 14.sp,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700),
-                  ),
-                ),
+                child: isLoading
+                    ? const Center(child: CustomLoadingIndicator(size: 30))
+                    : CupertinoButton(
+                        color: AppColors.primaryButtonColor,
+                        onPressed: () => signUp(_controller.text),
+                        child: Text(
+                          'Continue',
+                          style: TextStyle(
+                              fontSize: 14.sp,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700),
+                        ),
+                      ),
               ),
               SizedBox(height: 16.h),
               Row(

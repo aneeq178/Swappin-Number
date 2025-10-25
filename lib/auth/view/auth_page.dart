@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
-import 'package:swappin_numbers/auth/view/create_new_acc.dart';
+import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/common/admin_nav_bar.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/common/nav_bar.dart';
@@ -76,12 +76,12 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
               .get();
               
           if (!userDoc.exists || (userDoc.exists && (userDoc.data()?['email'] == null || userDoc.data()?['email'] == ''))) {
-            log('User document does not exist or incomplete in Firestore, redirecting to CreateAccount');
+            log('User document does not exist or incomplete in Firestore, redirecting to CombinedSignUpScreen');
             
-            // If the user has not completed registration, redirect to CreateAccount
+            // If the user has not completed registration, redirect to CombinedSignUpScreen
             // We'll do this in the build method to avoid navigation during async operation
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              Get.offAll(() => const CreateAccount());
+              Get.offAll(() => const CombinedSignUpScreen());
             });
             return;
           }
@@ -128,9 +128,9 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
                           .get();
                           
                       if (!userDoc.exists || (userDoc.exists && (userDoc.data()?['email'] == null || userDoc.data()?['email'] == ''))) {
-                        log('Detected user with incomplete registration, redirecting to CreateAccount');
+                        log('Detected user with incomplete registration, redirecting to CombinedSignUpScreen');
                         // User authenticated with phone but hasn't completed registration
-                        Get.offAll(() => const CreateAccount());
+                        Get.offAll(() => const CombinedSignUpScreen());
                         return;
                       }
                     }

@@ -273,7 +273,20 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       await AppData.shared.saveSignatureStatus(true);
 
       log("signature saved locally");
-      Get.back(); // Just go back to the previous screen instead of navigating to SignUpScreen
+      
+      // Close the signature dialog first
+      Navigator.of(context).pop();
+      
+      // Show success message
+      Get.snackbar(
+        'Success',
+        'Agreement signed successfully! You can now complete your signup.',
+        backgroundColor: Colors.green.shade100,
+        colorText: Colors.green.shade800,
+      );
+      
+      // Go back to the previous screen (CombinedSignUpScreen)
+      Get.back();
     } catch (e) {
       Get.snackbar(
         'Error',

@@ -7,14 +7,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 // import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
-import 'package:swappin_numbers/auth/view/create_new_acc.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
 import 'package:swappin_numbers/constants/colors.dart';
-import 'package:swappin_numbers/common/eula_dialog.dart';
-import 'package:swappin_numbers/common/membership_agreement_dialog.dart';
 import 'package:swappin_numbers/common/app_data.dart';
 
 import '../../common/custom_loading_indicator.dart';
@@ -30,7 +26,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _controller = TextEditingController();
   final PhoneNumber _initialNumber = PhoneNumber(isoCode: 'US');
   String _phoneNumber = '+1';
-  final String _phone = '';
   final authController = Get.put(AuthController());
   bool isLoading = false;
   bool _membershipAgreementSigned = false;
