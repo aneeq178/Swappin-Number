@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
@@ -30,6 +31,8 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   bool _passwordVisible = false;
   bool _termsAccepted = false;
   bool _isLoadingOtp = false;
+  bool _agreementSigned = false;
+  bool _phoneVerified = false;
   
   final authController = Get.put(AuthController());
 
@@ -42,7 +45,28 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   @override
   void initState() {
     super.initState();
-    // No need to check existing agreement since we do it after phone verification
+    _checkExistingAgreement();
+    _checkPhoneVerificationStatus();
+  }
+
+  Future<void> _checkExistingAgreement() async {
+    final bool signatureSaved = await AppData.shared.getSignatureStatus();
+    if (signatureSaved) {
+      setState(() {
+        _agreementSigned = true;
+      });
+    }
+  }
+
+  Future<void> _checkPhoneVerificationStatus() async {
+    // Check if user is authenticated via phone (has phone but no email)
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null && user.phoneNumber != null && (user.email == null || user.email!.isEmpty)) {
+      // User is authenticated via phone but hasn't completed signup
+      setState(() {
+        _phoneVerified = true;
+      });
+    }
   }
 
   @override
@@ -63,13 +87,31 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     
     await Get.to(() => const MembershipAgreementScreen());
 
+    // Check phone verification status (in case user verified on another device)
+    await _checkPhoneVerificationStatus();
+
+    // Check if agreement was signed after returning
     final bool signatureSaved = await AppData.shared.getSignatureStatus();
 
     if (signatureSaved) {
-      // Agreement signed, now complete the account creation
-      _completeSignUp();
+      setState(() {
+        _agreementSigned = true;
+      });
+      
+      // Show success message
+      Get.snackbar(
+        'Agreement Signed',
+        'You can now complete your signup by clicking the Sign Up button.',
+        backgroundColor: Colors.green.shade100,
+        colorText: Colors.green.shade800,
+        duration: const Duration(seconds: 3),
+      );
     } else {
       // User declined or closed without signing
+      setState(() {
+        _agreementSigned = false;
+      });
+      
       Get.snackbar(
         'Agreement Required',
         'You must sign the membership agreement to complete signup.',
@@ -126,14 +168,34 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _handleSignUp() async {
-    // Only validate basic fields, NOT membership agreement
+    // Validate basic fields first
     if (!_validateBasicFields()) {
       return;
     }
 
-    setState(() {
-      _isLoadingOtp = true;
-    });
+    // Check if phone is verified
+    if (!_phoneVerified) {
+      // If phone not verified, start phone verification
+      setState(() {
+        _isLoadingOtp = true;
+      });
+    } else if (!_agreementSigned) {
+      // If phone verified but agreement not signed, show agreement
+      Get.snackbar(
+        'Agreement Required',
+        'Please sign the membership agreement to continue.',
+        backgroundColor: Colors.orange.shade100,
+        colorText: Colors.orange.shade800,
+      );
+      _showMembershipAgreementDialog();
+      return;
+    } else {
+      // Both phone verified and agreement signed, complete signup
+      _completeSignUp();
+      return;
+    }
+
+    // If we reach here, we're starting phone verification
 
     // Initiate phone verification first
     try {
@@ -155,6 +217,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
         onAutoVerified: () {
           setState(() {
             _isLoadingOtp = false;
+            _phoneVerified = true;
           });
           // After auto verification, show membership agreement
           _showMembershipAgreementDialog();
@@ -311,6 +374,11 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
             _isVerifyingOtp = false;
           });
           Navigator.pop(context); // Close OTP modal
+          
+          setState(() {
+            _phoneVerified = true;
+          });
+          
           // After OTP verified, show membership agreement
           _showMembershipAgreementDialog();
         },
@@ -592,6 +660,69 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
               ),
               SizedBox(height: 24.h),
 
+              // Status Indicators
+              if (_phoneVerified || _agreementSigned) ...[
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Column(
+                    children: [
+                      if (_phoneVerified) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              color: Colors.green.shade700,
+                              size: 20.sp,
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Text(
+                                'Phone Number Verified ✓',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.green.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (_phoneVerified && _agreementSigned)
+                        SizedBox(height: 12.h),
+                      if (_agreementSigned) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              color: Colors.green.shade700,
+                              size: 20.sp,
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Text(
+                                'Membership Agreement Signed ✓',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.green.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.h),
+              ],
+
               // Sign Up Button
               SizedBox(
                 width: double.infinity,
@@ -599,7 +730,9 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                 child: _isLoadingOtp
                     ? const Center(child: CustomLoadingIndicator(size: 30))
                     : ElevatedButton(
-                        onPressed: _handleSignUp,
+                        onPressed: _phoneVerified && _agreementSigned
+                            ? _completeSignUp
+                            : _handleSignUp,
                         style: ButtonStyle(
                           backgroundColor: WidgetStateProperty.all(
                               AppColors.primaryButtonColor),
@@ -611,7 +744,11 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                           ),
                         ),
                         child: Text(
-                          'Sign Up',
+                          _phoneVerified && _agreementSigned
+                              ? 'Complete Sign Up'
+                              : _phoneVerified
+                                  ? 'Sign Agreement'
+                                  : 'Verify Phone Number',
                           style: TextStyle(
                             fontSize: 16.sp,
                             color: Colors.white,

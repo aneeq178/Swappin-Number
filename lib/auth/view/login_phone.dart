@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:swappin_numbers/auth/view/login_email.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
+import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 
 import '../../common/custom_loading_indicator.dart';
@@ -26,12 +27,6 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   String _phoneNumber = '+1';
   final authController = Get.put(AuthController());
   bool isLoading = false;
-  
-  // OTP related
-  List<String> otpValues = List.filled(6, '');
-  List<TextEditingController> otpControllers =
-      List.generate(6, (index) => TextEditingController());
-  bool _isVerifyingOtp = false;
   @override
   void initState() {
     super.initState();
@@ -40,9 +35,6 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
   @override
   void dispose() {
     _controller.dispose();
-    for (var controller in otpControllers) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
@@ -72,7 +64,8 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
           setState(() {
             isLoading = false;
           });
-          _showOtpModal();
+          // Navigate to old OTP screen
+          Get.to(() => const OtpScreen(login: true));
         },
         onError: (String error) {
           setState(() {
@@ -95,165 +88,6 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
     }
   }
 
-  void _showOtpModal() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            return Dialog(
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(24.w),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Enter OTP',
-                      style: TextStyle(
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Please enter the 6-digit code sent to your phone',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: const Color(0xFF5A5555),
-                      ),
-                    ),
-                    SizedBox(height: 24.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(6, (index) => _buildOtpBox(index, setModalState)),
-                    ),
-                    SizedBox(height: 32.h),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52.h,
-                      child: _isVerifyingOtp
-                          ? const Center(child: CustomLoadingIndicator(size: 30))
-                          : ElevatedButton(
-                              onPressed: () {
-                                String otp = otpValues.join('');
-                                if (otp.length == 6) {
-                                  _verifyOtpAndComplete(setModalState);
-                                } else {
-                                  Get.snackbar('Error', 'Please enter complete OTP');
-                                }
-                              },
-                              style: ButtonStyle(
-                                backgroundColor: WidgetStateProperty.all(
-                                    AppColors.primaryButtonColor),
-                                shape: WidgetStateProperty.all<
-                                    RoundedRectangleBorder>(
-                                  RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8.r),
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                'Verify OTP',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                    ),
-                    SizedBox(height: 16.h),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildOtpBox(int index, StateSetter setModalState) {
-    return SizedBox(
-      width: 45.w,
-      child: TextField(
-        controller: otpControllers[index],
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        maxLength: 1,
-        decoration: InputDecoration(
-          counterText: '',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-        ),
-        onChanged: (value) {
-          if (value.length == 1) {
-            otpValues[index] = value;
-            if (index < 5) {
-              FocusScope.of(context).nextFocus();
-            }
-          } else if (value.isEmpty) {
-            otpValues[index] = '';
-            if (index > 0) {
-              FocusScope.of(context).previousFocus();
-            }
-          }
-          setModalState(() {});
-        },
-      ),
-    );
-  }
-
-  Future<void> _verifyOtpAndComplete(StateSetter setModalState) async {
-    setModalState(() {
-      _isVerifyingOtp = true;
-    });
-
-    String otp = otpValues.join('');
-    
-    try {
-      await authController.verifyLoginOTPCombined(
-        otp,
-        onSuccess: () {
-          setModalState(() {
-            _isVerifyingOtp = false;
-          });
-          Navigator.pop(context); // Close OTP modal
-          // User will be navigated to home screen automatically
-        },
-        onError: (String error) {
-          setModalState(() {
-            _isVerifyingOtp = false;
-          });
-          Get.snackbar('Error', error);
-        },
-      );
-    } catch (e) {
-      setModalState(() {
-        _isVerifyingOtp = false;
-      });
-      Get.snackbar('Error', 'OTP verification failed: $e');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
