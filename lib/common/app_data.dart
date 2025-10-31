@@ -147,4 +147,58 @@ class AppData {
 
     print('Credit report data cleared');
   }
+
+  // Save signup form data
+  Future<void> saveSignupFormData({
+    String? fullName,
+    String? email,
+    String? password,
+    String? phone,
+    String? phoneCode,
+    bool? termsAccepted,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (fullName != null) {
+      await prefs.setString('signup_fullName', fullName);
+    }
+    if (email != null) {
+      await prefs.setString('signup_email', email);
+    }
+    if (password != null) {
+      await prefs.setString('signup_password', password);
+    }
+    if (phone != null) {
+      await prefs.setString('signup_phone', phone);
+    }
+    if (phoneCode != null) {
+      await prefs.setString('signup_phoneCode', phoneCode);
+    }
+    if (termsAccepted != null) {
+      await prefs.setBool('signup_termsAccepted', termsAccepted);
+    }
+  }
+
+  // Load signup form data
+  Future<Map<String, dynamic>> loadSignupFormData() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'fullName': prefs.getString('signup_fullName'),
+      'email': prefs.getString('signup_email'),
+      'password': prefs.getString('signup_password'),
+      'phone': prefs.getString('signup_phone'),
+      'phoneCode': prefs.getString('signup_phoneCode'),
+      'termsAccepted': prefs.getBool('signup_termsAccepted') ?? false,
+    };
+  }
+
+  // Clear signup form data (call after successful signup)
+  Future<void> clearSignupFormData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('signup_fullName');
+    await prefs.remove('signup_email');
+    await prefs.remove('signup_password');
+    await prefs.remove('signup_phone');
+    await prefs.remove('signup_phoneCode');
+    await prefs.remove('signup_termsAccepted');
+  }
 }

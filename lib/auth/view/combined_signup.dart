@@ -47,6 +47,54 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     super.initState();
     _checkExistingAgreement();
     _checkPhoneVerificationStatus();
+    _loadFormData();
+    _setupFormListeners();
+  }
+
+  Future<void> _loadFormData() async {
+    final formData = await AppData.shared.loadSignupFormData();
+    if (mounted) {
+      setState(() {
+        if (formData['fullName'] != null) {
+          _fullNameController.text = formData['fullName'] as String;
+        }
+        if (formData['email'] != null) {
+          _emailController.text = formData['email'] as String;
+        }
+        if (formData['password'] != null) {
+          _passwordController.text = formData['password'] as String;
+        }
+        if (formData['phone'] != null) {
+          _phoneController.text = formData['phone'] as String;
+        }
+        if (formData['phoneCode'] != null) {
+          _phoneNumber = formData['phoneCode'] as String;
+        }
+        if (formData['termsAccepted'] != null) {
+          _termsAccepted = formData['termsAccepted'] as bool;
+        }
+      });
+    }
+  }
+
+  void _setupFormListeners() {
+    // Save form data whenever fields change
+    _fullNameController.addListener(_saveFormData);
+    _emailController.addListener(_saveFormData);
+    _passwordController.addListener(_saveFormData);
+    _phoneController.addListener(_saveFormData);
+  }
+
+  void _saveFormData() {
+    // Debounce save to avoid too frequent writes
+    AppData.shared.saveSignupFormData(
+      fullName: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      phone: _phoneController.text.trim(),
+      phoneCode: _phoneNumber,
+      termsAccepted: _termsAccepted,
+    );
   }
 
   Future<void> _checkExistingAgreement() async {
@@ -398,6 +446,9 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _completeSignUp() async {
+    // Clear form data before completing signup
+    await AppData.shared.clearSignupFormData();
+    
     // Show loading dialog
     showDialog(
       context: context,
@@ -559,6 +610,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
               InternationalPhoneNumberInput(
                 onInputChanged: (PhoneNumber number) {
                   _phoneNumber = number.dialCode ?? '+1';
+                  _saveFormData(); // Save when phone number changes
                 },
                 onInputValidated: (bool value) {},
                 selectorConfig: const SelectorConfig(
@@ -597,6 +649,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                       setState(() {
                         _termsAccepted = value ?? false;
                       });
+                      _saveFormData(); // Save when checkbox changes
                     },
                   ),
                   Expanded(
