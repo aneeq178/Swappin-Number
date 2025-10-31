@@ -119,6 +119,12 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
 
   @override
   void dispose() {
+    // Remove listeners before disposing
+    _fullNameController.removeListener(_saveFormData);
+    _emailController.removeListener(_saveFormData);
+    _passwordController.removeListener(_saveFormData);
+    _phoneController.removeListener(_saveFormData);
+    
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
