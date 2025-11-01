@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pinput/pinput.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/membership_agreement_screen.dart';
@@ -37,9 +38,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   final authController = Get.put(AuthController());
 
   // OTP related
-  List<String> otpValues = List.filled(6, '');
-  List<TextEditingController> otpControllers =
-      List.generate(6, (index) => TextEditingController());
+  final TextEditingController otpController = TextEditingController();
   bool _isVerifyingOtp = false;
 
   @override
@@ -98,12 +97,8 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _checkExistingAgreement() async {
-    final bool signatureSaved = await AppData.shared.getSignatureStatus();
-    if (signatureSaved) {
-      setState(() {
-        _agreementSigned = true;
-      });
-    }
+    // No longer checking local storage - agreement is handled as part of flow
+    // Agreement status is now managed by local state variable _agreementSigned
   }
 
   Future<void> _checkPhoneVerificationStatus() async {
@@ -129,36 +124,35 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _phoneController.dispose();
-    for (var controller in otpControllers) {
-      controller.dispose();
-    }
+    otpController.dispose();
     super.dispose();
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-    // Clear any old agreement data first
-    await AppData.shared.clearSignatureStatus();
+    // Small delay to ensure OTP modal is fully closed
+    await Future.delayed(const Duration(milliseconds: 300));
     
-    await Get.to(() => const MembershipAgreementScreen());
+    // Navigate to agreement screen with callback
+    final result = await Get.to(() => MembershipAgreementScreen(
+      onAgreementSigned: () {
+        // This gets called immediately when signature is saved
+        setState(() {
+          _agreementSigned = true;
+        });
+      },
+    ));
 
-    // Check phone verification status (in case user verified on another device)
-    await _checkPhoneVerificationStatus();
+    // Check if agreement was signed (result will be true if signed, false if declined)
+    final bool agreementSigned = result == true;
 
-    // Check if agreement was signed after returning
-    final bool signatureSaved = await AppData.shared.getSignatureStatus();
-
-    if (signatureSaved) {
-      setState(() {
-        _agreementSigned = true;
-      });
-      
-      // Show success message
+    if (agreementSigned) {
+      // Already set in callback, just show message
       Get.snackbar(
         'Agreement Signed',
-        'You can now complete your signup by clicking the Sign Up button.',
+        'Click "Complete Sign Up" to finish creating your account.',
         backgroundColor: Colors.green.shade100,
         colorText: Colors.green.shade800,
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 4),
       );
     } else {
       // User declined or closed without signing
@@ -171,6 +165,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
         'You must sign the membership agreement to complete signup.',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
+        duration: const Duration(seconds: 3),
       );
     }
   }
@@ -286,12 +281,45 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   void _showOtpModal() {
+    // Clear previous OTP
+    otpController.clear();
+    
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setModalState) {
+            // PinTheme for default styling
+            final defaultPinTheme = PinTheme(
+              width: 50.w,
+              height: 56.h,
+              textStyle: TextStyle(
+                fontSize: 22.sp,
+                color: Colors.black,
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+            );
+
+            // PinTheme for focused state
+            final focusedPinTheme = defaultPinTheme.copyDecorationWith(
+              border: Border.all(color: AppColors.primaryButtonColor, width: 2),
+              borderRadius: BorderRadius.circular(12.r),
+              color: Colors.white,
+            );
+
+            // PinTheme for completed state
+            final submittedPinTheme = defaultPinTheme.copyDecorationWith(
+              border: Border.all(color: Colors.green, width: 2),
+              borderRadius: BorderRadius.circular(12.r),
+              color: Colors.green.shade50,
+            );
+
             return Dialog(
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(
@@ -318,10 +346,23 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                         color: const Color(0xFF5A5555),
                       ),
                     ),
-                    SizedBox(height: 24.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(6, (index) => _buildOtpBox(index, setModalState)),
+                    SizedBox(height: 32.h),
+                    Pinput(
+                      length: 6,
+                      controller: otpController,
+                      defaultPinTheme: defaultPinTheme,
+                      focusedPinTheme: focusedPinTheme,
+                      submittedPinTheme: submittedPinTheme,
+                      showCursor: true,
+                      onCompleted: (pin) {
+                        // Auto-verify when complete
+                        if (pin.length == 6) {
+                          _verifyOtpAndComplete(setModalState, pin);
+                        }
+                      },
+                      onChanged: (value) {
+                        // Optional: Add any change handling
+                      },
                     ),
                     SizedBox(height: 32.h),
                     SizedBox(
@@ -331,9 +372,9 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                           ? const Center(child: CustomLoadingIndicator(size: 30))
                           : ElevatedButton(
                               onPressed: () {
-                                String otp = otpValues.join('');
+                                String otp = otpController.text.trim();
                                 if (otp.length == 6) {
-                                  _verifyOtpAndComplete(setModalState);
+                                  _verifyOtpAndComplete(setModalState, otp);
                                 } else {
                                   Get.snackbar('Error', 'Please enter complete OTP');
                                 }
@@ -361,6 +402,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                     SizedBox(height: 16.h),
                     TextButton(
                       onPressed: () {
+                        otpController.clear();
                         Navigator.pop(context);
                       },
                       child: Text(
@@ -381,44 +423,10 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     );
   }
 
-  Widget _buildOtpBox(int index, StateSetter setModalState) {
-    return SizedBox(
-      width: 45.w,
-      child: TextField(
-        controller: otpControllers[index],
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        maxLength: 1,
-        decoration: InputDecoration(
-          counterText: '',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-        ),
-        onChanged: (value) {
-          if (value.length == 1) {
-            otpValues[index] = value;
-            if (index < 5) {
-              FocusScope.of(context).nextFocus();
-            }
-          } else if (value.isEmpty) {
-            otpValues[index] = '';
-            if (index > 0) {
-              FocusScope.of(context).previousFocus();
-            }
-          }
-          setModalState(() {});
-        },
-      ),
-    );
-  }
-
-  Future<void> _verifyOtpAndComplete(StateSetter setModalState) async {
+  Future<void> _verifyOtpAndComplete(StateSetter setModalState, String otp) async {
     setModalState(() {
       _isVerifyingOtp = true;
     });
-
-    String otp = otpValues.join('');
     
     try {
       await authController.verifyOTPCombined(
@@ -427,6 +435,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
           setModalState(() {
             _isVerifyingOtp = false;
           });
+          otpController.clear();
           Navigator.pop(context); // Close OTP modal
           
           setState(() {
@@ -441,6 +450,8 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
             _isVerifyingOtp = false;
           });
           Get.snackbar('Error', error);
+          // Clear OTP on error so user can re-enter
+          otpController.clear();
         },
       );
     } catch (e) {
@@ -448,31 +459,33 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
         _isVerifyingOtp = false;
       });
       Get.snackbar('Error', 'OTP verification failed: $e');
+      // Clear OTP on error so user can re-enter
+      otpController.clear();
     }
   }
 
   Future<void> _completeSignUp() async {
-    // Clear form data before completing signup
-    await AppData.shared.clearSignupFormData();
-    
-    // Show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return const Center(
-          child: CustomLoadingIndicator(size: 40),
-        );
-      },
-    );
-
-    // Link email and password to complete account creation
-    authController.linkEmailAndPassword(
-      _emailController.text.trim(),
-      _passwordController.text,
-      _fullNameController.text.trim(),
-      context,
-    );
+    try {
+      // Clear form data before completing signup
+      await AppData.shared.clearSignupFormData();
+      
+      // Link email and password to complete account creation
+      // Note: linkEmailAndPassword handles its own loading dialog
+      await authController.linkEmailAndPassword(
+        _emailController.text.trim(),
+        _passwordController.text,
+        _fullNameController.text.trim(),
+        context,
+      );
+    } catch (e) {
+      // If there's any error, ensure we're back to a clean state
+      Get.snackbar(
+        'Error',
+        'Failed to complete signup. Please try again.',
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade800,
+      );
+    }
   }
 
   @override
@@ -791,7 +804,9 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                     : ElevatedButton(
                         onPressed: _phoneVerified && _agreementSigned
                             ? _completeSignUp
-                            : _handleSignUp,
+                            : _phoneVerified && !_agreementSigned
+                                ? _showMembershipAgreementDialog
+                                : _handleSignUp,
                         style: ButtonStyle(
                           backgroundColor: WidgetStateProperty.all(
                               AppColors.primaryButtonColor),

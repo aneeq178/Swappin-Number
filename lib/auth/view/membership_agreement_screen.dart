@@ -10,11 +10,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:swappin_numbers/constants/colors.dart';
-import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/auth/controller/auth_controller.dart';
 
 class MembershipAgreementScreen extends StatefulWidget {
-  const MembershipAgreementScreen({super.key});
+  final VoidCallback? onAgreementSigned;
+  
+  const MembershipAgreementScreen({super.key, this.onAgreementSigned});
 
   @override
   State<MembershipAgreementScreen> createState() =>
@@ -269,28 +270,32 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       final authController = Get.find<AuthController>();
       await authController.storeMembershipAgreement(agreementData);
 
-      // Set signature saved status in AppData
-      await AppData.shared.saveSignatureStatus(true);
-
       log("signature saved locally");
       
-      // Close the signature dialog first
+      // Close the signature dialog
       Navigator.of(context).pop();
       
-      // Show success message
+      // Close the agreement screen and return to signup
+      Get.back(result: true);
+      
+      // Show success message after navigation
       Get.snackbar(
-        'Success',
-        'Agreement signed successfully! You can now complete your signup.',
+        'Agreement Signed!',
+        'You can now complete your signup.',
         backgroundColor: Colors.green.shade100,
         colorText: Colors.green.shade800,
+        duration: const Duration(seconds: 2),
       );
       
-      // Go back to the previous screen (CombinedSignUpScreen)
-      Get.back();
+      // Call the callback if provided
+      if (widget.onAgreementSigned != null) {
+        widget.onAgreementSigned!();
+      }
     } catch (e) {
+      log("Error saving signature: $e");
       Get.snackbar(
         'Error',
-        'Failed to save signature',
+        'Failed to save signature: $e',
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade800,
       );
@@ -540,14 +545,23 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       return;
     }
 
-    // Navigate back - signature status is already saved in AppData
-    Get.back();
+    // Show final success message
+    Get.snackbar(
+      'Agreement Submitted',
+      'You can now complete your signup!',
+      backgroundColor: Colors.green.shade100,
+      colorText: Colors.green.shade800,
+      duration: const Duration(seconds: 2),
+    );
+    
+    // Wait a moment for the message to be visible, then navigate back with success result
+    await Future.delayed(const Duration(milliseconds: 500));
+    Get.back(result: true); // Return true to indicate agreement was signed
   }
 
   void _declineAgreement() {
-    // Clear any signature status and navigate back
-    AppData.shared.clearSignatureStatus();
-    Get.back();
+    // Navigate back with false result to indicate agreement was declined
+    Get.back(result: false);
   }
 
   @override
@@ -558,25 +572,31 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
+    return WillPopScope(
+      onWillPop: () async {
+        // Prevent back button from dismissing without clearing signature
+        _declineAgreement();
+        return false; // We handle navigation ourselves
+      },
+      child: Scaffold(
         backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: _declineAgreement,
-          icon: const Icon(Icons.close, color: Colors.black),
-        ),
-        title: Text(
-          "Membership Agreement",
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            onPressed: _declineAgreement,
+            icon: const Icon(Icons.close, color: Colors.black),
           ),
+          title: Text(
+            "Membership Agreement",
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+          ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(20.w),
@@ -945,6 +965,7 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

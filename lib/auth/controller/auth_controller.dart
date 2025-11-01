@@ -576,7 +576,7 @@ class AuthController extends GetxController {
     }
   }
 
-  void linkEmailAndPassword(
+  Future<void> linkEmailAndPassword(
       String email, String password, String name, BuildContext context) async {
     if (email.isEmpty || password.isEmpty || name.isEmpty) {
       Get.snackbar('Error', 'Please fill in all the fields');
@@ -713,11 +713,17 @@ class AuthController extends GetxController {
       // Clear membership agreement data after successful account creation
       await clearMembershipAgreement();
 
+      Navigator.pop(context); // Close loading dialog
       Get.snackbar('Success', 'Account created successfully!');
       Get.offAll(const CustomNavBar());
     } on FirebaseAuthException catch (e) {
       Navigator.pop(context);
       Get.snackbar('Error', e.message ?? 'An error occurred during linking');
+    } catch (e) {
+      // Catch any other errors (network, Firestore, etc.)
+      Navigator.pop(context);
+      log('Unexpected error during signup: $e');
+      Get.snackbar('Error', 'An unexpected error occurred. Please try again.');
     }
   }
 
