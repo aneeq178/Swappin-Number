@@ -34,6 +34,8 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   bool _isLoadingOtp = false;
   bool _agreementSigned = false;
   bool _phoneVerified = false;
+  bool _isAutoVerifying = false; // Track if auto-verification is happening
+  bool _navigationPending = false; // Prevent multiple navigations
   
   final authController = Get.put(AuthController());
 
@@ -84,9 +86,9 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     _phoneController.addListener(_saveFormData);
   }
 
-  void _saveFormData() {
-    // Debounce save to avoid too frequent writes
-    AppData.shared.saveSignupFormData(
+  Future<void> _saveFormData() async {
+    // Save form data to preserve state during navigation
+    await AppData.shared.saveSignupFormData(
       fullName: _fullNameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
@@ -94,6 +96,43 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
       phoneCode: _phoneNumber,
       termsAccepted: _termsAccepted,
     );
+  }
+  
+  Future<void> _restoreFormDataIfNeeded() async {
+    // Restore form data if fields appear empty after navigation
+    final formData = await AppData.shared.loadSignupFormData();
+    
+    if (mounted && formData.isNotEmpty) {
+      // Only restore if current fields are empty (defensive check)
+      bool needsRestore = false;
+      
+      if (_fullNameController.text.isEmpty && formData['fullName'] != null && (formData['fullName'] as String).isNotEmpty) {
+        needsRestore = true;
+      }
+      
+      if (needsRestore) {
+        setState(() {
+          if (formData['fullName'] != null) {
+            _fullNameController.text = formData['fullName'] as String;
+          }
+          if (formData['email'] != null) {
+            _emailController.text = formData['email'] as String;
+          }
+          if (formData['password'] != null) {
+            _passwordController.text = formData['password'] as String;
+          }
+          if (formData['phone'] != null) {
+            _phoneController.text = formData['phone'] as String;
+          }
+          if (formData['phoneCode'] != null) {
+            _phoneNumber = formData['phoneCode'] as String;
+          }
+          if (formData['termsAccepted'] != null) {
+            _termsAccepted = formData['termsAccepted'] as bool;
+          }
+        });
+      }
+    }
   }
 
   Future<void> _checkExistingAgreement() async {
@@ -129,18 +168,35 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-    // Small delay to ensure OTP modal is fully closed
+    // Prevent multiple navigations
+    if (_navigationPending) {
+      return;
+    }
+    
+    _navigationPending = true;
+    
+    // Small delay to ensure OTP modal is fully closed and state is stable
     await Future.delayed(const Duration(milliseconds: 300));
+    
+    // Save form data before navigating to preserve state
+    await _saveFormData();
     
     // Navigate to agreement screen with callback
     final result = await Get.to(() => MembershipAgreementScreen(
       onAgreementSigned: () {
         // This gets called immediately when signature is saved
-        setState(() {
-          _agreementSigned = true;
-        });
+        if (mounted) {
+          setState(() {
+            _agreementSigned = true;
+          });
+        }
       },
     ));
+    
+    // Restore form data after returning (defensive check)
+    await _restoreFormDataIfNeeded();
+    
+    _navigationPending = false;
 
     // Check if agreement was signed (result will be true if signed, false if declined)
     final bool agreementSigned = result == true;
@@ -264,12 +320,28 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
           Get.snackbar('Error', error);
         },
         onAutoVerified: () {
+          // Check if widget is still mounted
+          if (!mounted) return;
+          
           setState(() {
             _isLoadingOtp = false;
             _phoneVerified = true;
+            _isAutoVerifying = true;
           });
-          // After auto verification, show membership agreement
-          _showMembershipAgreementDialog();
+          
+          // Use WidgetsBinding to ensure frame is rendered before navigation
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            
+            // Add delay to ensure state is stable before navigating
+            Future.delayed(const Duration(milliseconds: 800), () {
+              if (mounted && _isAutoVerifying && !_navigationPending) {
+                _isAutoVerifying = false;
+                // After auto verification, show membership agreement
+                _showMembershipAgreementDialog();
+              }
+            });
+          });
         },
       );
     } catch (e) {
