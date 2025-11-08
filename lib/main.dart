@@ -32,6 +32,7 @@ import 'ai_buddy/controller/chat_controller.dart';
 import 'dean_office/controller/ocr_controller.dart';
 import 'referal/view/deep_linking/deep_linking_service.dart';
 import 'referal/view/deep_linking/deep_linking_test.dart';
+import 'auth/services/recaptcha_service.dart';
 
 // App theme colors
 class AppColors {
@@ -135,7 +136,24 @@ Future<void> _configureWebView() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  
+  // Initialize Firebase App Check for reCAPTCHA and security
+  await RecaptchaService.initializeAppCheck();
+  
+  // 🔍 Verify which Firebase project + app is actually loaded
+  final options = Firebase.app().options;
 
+  log('🔥 Firebase Debug Info 🔥');
+  log('Project ID: ${options.projectId}');
+  log('App ID: ${options.appId}');
+  log('API Key: ${options.apiKey}');
+  log('Messaging Sender ID: ${options.messagingSenderId}');
+  log('Storage Bucket: ${options.storageBucket}');
+  
+  // Enable app verification with reCAPTCHA protection
+  // Firebase automatically handles reCAPTCHA verification when needed
+  // For production, ensure appVerificationDisabledForTesting is false (default)
+  
   // Configure Firebase Auth settings
   await _configureFirebaseAuth();
 
@@ -172,7 +190,6 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late AppLinks appLinks;
-  bool _isAppLinksInitialized = false;
 
   @override
   void initState() {
@@ -192,18 +209,12 @@ class _MyAppState extends State<MyApp> {
       appLinks.uriLinkStream.listen(
         (uri) async {
           print('🔗 [MAIN] URI: $uri');
-          if (uri != null) {
-            await deepLinkHandler(uri);
-          }
+          await deepLinkHandler(uri);
         },
         onError: (err) {
           print('🔗 [MAIN] AppLinks Error: $err');
         },
       );
-
-      setState(() {
-        _isAppLinksInitialized = true;
-      });
 
       log('🚀 [MAIN] AppLinks initialized successfully');
     } catch (e) {

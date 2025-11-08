@@ -13,6 +13,7 @@ import 'package:swappin_numbers/common/app_data.dart';
 import 'package:swappin_numbers/common/custom_loading_indicator.dart';
 import 'package:swappin_numbers/profile/view/privacy_policy.dart';
 import 'package:swappin_numbers/profile/view/terms_and_conditions.dart';
+import 'package:swappin_numbers/auth/services/recaptcha_service.dart';
 
 class CombinedSignUpScreen extends StatefulWidget {
   const CombinedSignUpScreen({super.key});
@@ -34,6 +35,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   bool _isLoadingOtp = false;
   bool _agreementSigned = false;
   bool _phoneVerified = false;
+  bool _recaptchaVerified = false;
   
   final authController = Get.put(AuthController());
 
@@ -46,55 +48,11 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     super.initState();
     _checkExistingAgreement();
     _checkPhoneVerificationStatus();
-    _loadFormData();
-    _setupFormListeners();
   }
 
-  Future<void> _loadFormData() async {
-    final formData = await AppData.shared.loadSignupFormData();
-    if (mounted) {
-      setState(() {
-        if (formData['fullName'] != null) {
-          _fullNameController.text = formData['fullName'] as String;
-        }
-        if (formData['email'] != null) {
-          _emailController.text = formData['email'] as String;
-        }
-        if (formData['password'] != null) {
-          _passwordController.text = formData['password'] as String;
-        }
-        if (formData['phone'] != null) {
-          _phoneController.text = formData['phone'] as String;
-        }
-        if (formData['phoneCode'] != null) {
-          _phoneNumber = formData['phoneCode'] as String;
-        }
-        if (formData['termsAccepted'] != null) {
-          _termsAccepted = formData['termsAccepted'] as bool;
-        }
-      });
-    }
-  }
 
-  void _setupFormListeners() {
-    // Save form data whenever fields change
-    _fullNameController.addListener(_saveFormData);
-    _emailController.addListener(_saveFormData);
-    _passwordController.addListener(_saveFormData);
-    _phoneController.addListener(_saveFormData);
-  }
 
-  void _saveFormData() {
-    // Debounce save to avoid too frequent writes
-    AppData.shared.saveSignupFormData(
-      fullName: _fullNameController.text.trim(),
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      phone: _phoneController.text.trim(),
-      phoneCode: _phoneNumber,
-      termsAccepted: _termsAccepted,
-    );
-  }
+
 
   Future<void> _checkExistingAgreement() async {
     // No longer checking local storage - agreement is handled as part of flow
@@ -114,12 +72,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
 
   @override
   void dispose() {
-    // Remove listeners before disposing
-    _fullNameController.removeListener(_saveFormData);
-    _emailController.removeListener(_saveFormData);
-    _passwordController.removeListener(_saveFormData);
-    _phoneController.removeListener(_saveFormData);
-    
+
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -222,14 +175,24 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
       return;
     }
 
-    // Check if phone is verified
+    // Step 1: Silent security check (no UI shown to user)
+    if (!_recaptchaVerified) {
+      // Silently verify in background - no dialogs or notifications
+      await RecaptchaService.verifyRecaptcha(context);
+      setState(() {
+        _recaptchaVerified = true;
+      });
+      // Continue silently to phone verification
+    }
+
+    // Step 2: Check if phone is verified
     if (!_phoneVerified) {
       // If phone not verified, start phone verification
       setState(() {
         _isLoadingOtp = true;
       });
     } else if (!_agreementSigned) {
-      // If phone verified but agreement not signed, show agreement
+      // Step 3: If phone verified but agreement not signed, show agreement
       Get.snackbar(
         'Agreement Required',
         'Please sign the membership agreement to continue.',
@@ -239,7 +202,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
       _showMembershipAgreementDialog();
       return;
     } else {
-      // Both phone verified and agreement signed, complete signup
+      // Step 4: All verified, complete signup
       _completeSignUp();
       return;
     }
@@ -629,7 +592,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
               InternationalPhoneNumberInput(
                 onInputChanged: (PhoneNumber number) {
                   _phoneNumber = number.dialCode ?? '+1';
-                  _saveFormData(); // Save when phone number changes
+                // Save when phone number changes
                 },
                 onInputValidated: (bool value) {},
                 selectorConfig: const SelectorConfig(
@@ -667,8 +630,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                     onChanged: (bool? value) {
                       setState(() {
                         _termsAccepted = value ?? false;
-                      });
-                      _saveFormData(); // Save when checkbox changes
+                      });                     // Save when checkbox changes
                     },
                   ),
                   Expanded(
@@ -732,7 +694,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
               ),
               SizedBox(height: 24.h),
 
-              // Status Indicators
+              // Status Indicators (only show phone and agreement status)
               if (_phoneVerified || _agreementSigned) ...[
                 Container(
                   padding: EdgeInsets.all(16.w),

@@ -32,10 +32,10 @@
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
+          "current_key": "AIzaSyB8xU-0YgbJ7rTuFTHZnLu9nGtSQElvfUQ"
         },
         {
-          "current_key": "AIzaSyB8xU-0YgbJ7rTuFTHZnLu9nGtSQElvfUQ"
+          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
         },
         {
           "current_key": "AIzaSyB7T7PnTTIXUUhQgU6EQ4SBSBOG4f7iGEs"
@@ -55,12 +55,12 @@
         }
       },
       "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
-        },
+      "api_key": [ 
         {
           "current_key": "AIzaSyB8xU-0YgbJ7rTuFTHZnLu9nGtSQElvfUQ"
+        },
+        {
+          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
         },
         {
           "current_key": "AIzaSyB7T7PnTTIXUUhQgU6EQ4SBSBOG4f7iGEs"
@@ -94,6 +94,14 @@
           "android_info": {
             "package_name": "com.swappin.numbers",
             "certificate_hash": "98d6ab78a42fad440dbae857e299de665c8f4efb"
+          }
+        },
+        {
+          "client_id": "664061505585-ctati32b92j6hvu3jhmb3d191gtf8kai.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swappin.numbers",
+            "certificate_hash": "b069ca5266d868e8689914791a51506437752107"
           }
         },
         {
@@ -147,13 +155,16 @@
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
-        },
-        {
           "current_key": "AIzaSyB8xU-0YgbJ7rTuFTHZnLu9nGtSQElvfUQ"
         },
         {
+          "current_key": "AIzaSyCs4IdbSY0aPEZxBCccpIEFcY_HVkkUaYU"
+        },
+        {
           "current_key": "AIzaSyB7T7PnTTIXUUhQgU6EQ4SBSBOG4f7iGEs"
+        },
+        {
+          "current_key": "AIzaSyCWxrDqcnMx5LfYtyCA24cBlVtniZHuOgs"
         }
       ],
       "services": {

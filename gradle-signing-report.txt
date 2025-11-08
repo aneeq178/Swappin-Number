@@ -1,0 +1,475 @@
+   291|>>
+   292|Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+   293|
+   294|> Configure project :app
+   295|WARNING: The option 'android.enableR8' is deprecated.
+   296|It was removed in version 7.0 of the Android Gradle plugin.
+   297|Please remove it from `gradle.properties`.
+   298|
+   299|> Task :app:signingReport
+   300|Variant: debug
+   301|Config: debug
+   302|Store: C:\Users\Abuzar\.android\debug.keystore
+   303|Alias: AndroidDebugKey
+   304|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   305|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   306|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   307|Valid until: Monday, March 24, 2053
+   308|----------
+   309|Variant: release
+   310|Config: release
+   311|Store: D:\key.jks
+   312|Alias: my-key-alias
+   313|Error: Missing keystore
+   314|----------
+   315|Variant: profile
+   316|Config: debug
+   317|Store: C:\Users\Abuzar\.android\debug.keystore
+   318|Alias: AndroidDebugKey
+   319|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   320|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   321|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   322|Valid until: Monday, March 24, 2053
+   323|----------
+   324|Variant: debugAndroidTest
+   325|Config: debug
+   326|Store: C:\Users\Abuzar\.android\debug.keystore
+   327|Alias: AndroidDebugKey
+   328|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   329|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   330|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   331|Valid until: Monday, March 24, 2053
+   332|----------
+   333|
+   334|> Task :app_links:signingReport
+   335|Variant: debugAndroidTest
+   336|Config: debug
+   337|Store: C:\Users\Abuzar\.android\debug.keystore
+   338|Alias: AndroidDebugKey
+   339|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   340|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   341|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   342|Valid until: Monday, March 24, 2053
+   343|----------
+   344|
+   345|> Task :cloud_firestore:signingReport
+   346|Variant: debugAndroidTest
+   347|Config: debug
+   348|Store: C:\Users\Abuzar\.android\debug.keystore
+   349|Alias: AndroidDebugKey
+   350|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   351|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   352|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   353|Valid until: Monday, March 24, 2053
+   354|----------
+   355|
+   356|> Task :device_info_plus:signingReport
+   357|Variant: debugAndroidTest
+   358|Config: debug
+   359|Store: C:\Users\Abuzar\.android\debug.keystore
+   360|Alias: AndroidDebugKey
+   361|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   362|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   363|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   364|Valid until: Monday, March 24, 2053
+   365|----------
+   366|
+   367|> Task :file_picker:signingReport
+   368|Variant: debugAndroidTest
+   369|Config: debug
+   370|Store: C:\Users\Abuzar\.android\debug.keystore
+   371|Alias: AndroidDebugKey
+   372|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   373|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   374|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   375|Valid until: Monday, March 24, 2053
+   376|----------
+   377|
+   378|> Task :firebase_analytics:signingReport
+   379|Variant: debugAndroidTest
+   380|Config: debug
+   381|Store: C:\Users\Abuzar\.android\debug.keystore
+   382|Alias: AndroidDebugKey
+   383|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   384|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   385|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   386|Valid until: Monday, March 24, 2053
+   387|----------
+   388|
+   389|> Task :firebase_auth:signingReport
+   390|Variant: debugAndroidTest
+   391|Config: debug
+   392|Store: C:\Users\Abuzar\.android\debug.keystore
+   393|Alias: AndroidDebugKey
+   394|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   395|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   396|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   397|Valid until: Monday, March 24, 2053
+   398|----------
+   399|
+   400|> Task :firebase_core:signingReport
+   401|Variant: debugAndroidTest
+   402|Config: debug
+   403|Store: C:\Users\Abuzar\.android\debug.keystore
+   404|Alias: AndroidDebugKey
+   405|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   406|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   407|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   408|Valid until: Monday, March 24, 2053
+   409|----------
+   410|
+   411|> Task :firebase_storage:signingReport
+   412|Variant: debugAndroidTest
+   413|Config: debug
+   414|Store: C:\Users\Abuzar\.android\debug.keystore
+   415|Alias: AndroidDebugKey
+   416|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   417|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   418|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   419|Valid until: Monday, March 24, 2053
+   420|----------
+   421|
+   422|> Task :flutter_pdfview:signingReport
+   423|Variant: debugAndroidTest
+   424|Config: debug
+   425|Store: C:\Users\Abuzar\.android\debug.keystore
+   426|Alias: AndroidDebugKey
+   427|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   428|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   429|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   430|Valid until: Monday, March 24, 2053
+   431|----------
+   432|
+   433|> Task :flutter_plugin_android_lifecycle:signingReport
+   434|Variant: debugAndroidTest
+   435|Config: debug
+   436|Store: C:\Users\Abuzar\.android\debug.keystore
+   437|Alias: AndroidDebugKey
+   438|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   439|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   440|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   441|Valid until: Monday, March 24, 2053
+   442|----------
+   443|
+   444|> Task :google_mlkit_barcode_scanning:signingReport
+   445|Variant: debugAndroidTest
+   446|Config: debug
+   447|Store: C:\Users\Abuzar\.android\debug.keystore
+   448|Alias: AndroidDebugKey
+   449|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   450|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   451|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   452|Valid until: Monday, March 24, 2053
+   453|----------
+   454|
+   455|> Task :google_mlkit_commons:signingReport
+   456|Variant: debugAndroidTest
+   457|Config: debug
+   458|Store: C:\Users\Abuzar\.android\debug.keystore
+   459|Alias: AndroidDebugKey
+   460|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   461|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   462|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   463|Valid until: Monday, March 24, 2053
+   464|----------
+   465|
+   466|> Task :google_mlkit_digital_ink_recognition:signingReport
+   467|Variant: debugAndroidTest
+   468|Config: debug
+   469|Store: C:\Users\Abuzar\.android\debug.keystore
+   470|Alias: AndroidDebugKey
+   471|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   472|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   473|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   474|Valid until: Monday, March 24, 2053
+   475|----------
+   476|
+   477|> Task :google_mlkit_entity_extraction:signingReport
+   478|Variant: debugAndroidTest
+   479|Config: debug
+   480|Store: C:\Users\Abuzar\.android\debug.keystore
+   481|Alias: AndroidDebugKey
+   482|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   483|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   484|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   485|Valid until: Monday, March 24, 2053
+   486|----------
+   487|
+   488|> Task :google_mlkit_face_detection:signingReport
+   489|Variant: debugAndroidTest
+   490|Config: debug
+   491|Store: C:\Users\Abuzar\.android\debug.keystore
+   492|Alias: AndroidDebugKey
+   493|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   494|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   495|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   496|Valid until: Monday, March 24, 2053
+   497|----------
+   498|
+   499|> Task :google_mlkit_face_mesh_detection:signingReport
+   500|Variant: debugAndroidTest
+   501|Config: debug
+   502|Store: C:\Users\Abuzar\.android\debug.keystore
+   503|Alias: AndroidDebugKey
+   504|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   505|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   506|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   507|Valid until: Monday, March 24, 2053
+   508|----------
+   509|
+   510|> Task :google_mlkit_image_labeling:signingReport
+   511|Variant: debugAndroidTest
+   512|Config: debug
+   513|Store: C:\Users\Abuzar\.android\debug.keystore
+   514|Alias: AndroidDebugKey
+   515|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   516|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   517|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   518|Valid until: Monday, March 24, 2053
+   519|----------
+   520|
+   521|> Task :google_mlkit_language_id:signingReport
+   522|Variant: debugAndroidTest
+   523|Config: debug
+   524|Store: C:\Users\Abuzar\.android\debug.keystore
+   525|Alias: AndroidDebugKey
+   526|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   527|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   528|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   529|Valid until: Monday, March 24, 2053
+   530|----------
+   531|
+   532|> Task :google_mlkit_object_detection:signingReport
+   533|Variant: debugAndroidTest
+   534|Config: debug
+   535|Store: C:\Users\Abuzar\.android\debug.keystore
+   536|Alias: AndroidDebugKey
+   537|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   538|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   539|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   540|Valid until: Monday, March 24, 2053
+   541|----------
+   542|
+   543|> Task :google_mlkit_pose_detection:signingReport
+   544|Variant: debugAndroidTest
+   545|Config: debug
+   546|Store: C:\Users\Abuzar\.android\debug.keystore
+   547|Alias: AndroidDebugKey
+   548|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   549|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   550|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   551|Valid until: Monday, March 24, 2053
+   552|----------
+   553|
+   554|> Task :google_mlkit_selfie_segmentation:signingReport
+   555|Variant: debugAndroidTest
+   556|Config: debug
+   557|Store: C:\Users\Abuzar\.android\debug.keystore
+   558|Alias: AndroidDebugKey
+   559|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   560|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   561|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   562|Valid until: Monday, March 24, 2053
+   563|----------
+   564|
+   565|> Task :google_mlkit_smart_reply:signingReport
+   566|Variant: debugAndroidTest
+   567|Config: debug
+   568|Store: C:\Users\Abuzar\.android\debug.keystore
+   569|Alias: AndroidDebugKey
+   570|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   571|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   572|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   573|Valid until: Monday, March 24, 2053
+   574|----------
+   575|
+   576|> Task :google_mlkit_text_recognition:signingReport
+   577|Variant: debugAndroidTest
+   578|Config: debug
+   579|Store: C:\Users\Abuzar\.android\debug.keystore
+   580|Alias: AndroidDebugKey
+   581|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   582|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   583|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   584|Valid until: Monday, March 24, 2053
+   585|----------
+   586|
+   587|> Task :google_mlkit_translation:signingReport
+   588|Variant: debugAndroidTest
+   589|Config: debug
+   590|Store: C:\Users\Abuzar\.android\debug.keystore
+   591|Alias: AndroidDebugKey
+   592|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   593|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   594|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   595|Valid until: Monday, March 24, 2053
+   596|----------
+   597|
+   598|> Task :image_picker_android:signingReport
+   599|Variant: debugAndroidTest
+   600|Config: debug
+   601|Store: C:\Users\Abuzar\.android\debug.keystore
+   602|Alias: AndroidDebugKey
+   603|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   604|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   605|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   606|Valid until: Monday, March 24, 2053
+   607|----------
+   608|
+   609|> Task :libphonenumber_plugin:signingReport
+   610|Variant: debugAndroidTest
+   611|Config: debug
+   612|Store: C:\Users\Abuzar\.android\debug.keystore
+   613|Alias: AndroidDebugKey
+   614|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   615|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   616|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   617|Valid until: Monday, March 24, 2053
+   618|----------
+   619|
+   620|> Task :package_info_plus:signingReport
+   621|Variant: debugAndroidTest
+   622|Config: debug
+   623|Store: C:\Users\Abuzar\.android\debug.keystore
+   624|Alias: AndroidDebugKey
+   625|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   626|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   627|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   628|Valid until: Monday, March 24, 2053
+   629|----------
+   630|
+   631|> Task :path_provider_android:signingReport
+   632|Variant: debugAndroidTest
+   633|Config: debug
+   634|Store: C:\Users\Abuzar\.android\debug.keystore
+   635|Alias: AndroidDebugKey
+   636|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   637|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   638|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   639|Valid until: Monday, March 24, 2053
+   640|----------
+   641|
+   642|> Task :pdfx:signingReport
+   643|Variant: debugAndroidTest
+   644|Config: debug
+   645|Store: C:\Users\Abuzar\.android\debug.keystore
+   646|Alias: AndroidDebugKey
+   647|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   648|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   649|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   650|Valid until: Monday, March 24, 2053
+   651|----------
+   652|
+   653|> Task :printing:signingReport
+   654|Variant: debugAndroidTest
+   655|Config: debug
+   656|Store: C:\Users\Abuzar\.android\debug.keystore
+   657|Alias: AndroidDebugKey
+   658|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   659|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   660|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   661|Valid until: Monday, March 24, 2053
+   662|----------
+   663|
+   664|> Task :rive_common:signingReport
+   665|Variant: debugAndroidTest
+   666|Config: debug
+   667|Store: C:\Users\Abuzar\.android\debug.keystore
+   668|Alias: AndroidDebugKey
+   669|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   670|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   671|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   672|Valid until: Monday, March 24, 2053
+   673|----------
+   674|
+   675|> Task :share_plus:signingReport
+   676|Variant: debugAndroidTest
+   677|Config: debug
+   678|Store: C:\Users\Abuzar\.android\debug.keystore
+   679|Alias: AndroidDebugKey
+   680|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   681|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   682|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   683|Valid until: Monday, March 24, 2053
+   684|----------
+   685|
+   686|> Task :shared_preferences_android:signingReport
+   687|Variant: debugAndroidTest
+   688|Config: debug
+   689|Store: C:\Users\Abuzar\.android\debug.keystore
+   690|Alias: AndroidDebugKey
+   691|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   692|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   693|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   694|Valid until: Monday, March 24, 2053
+   695|----------
+   696|
+   697|> Task :sqflite_android:signingReport
+   698|Variant: debugAndroidTest
+   699|Config: debug
+   700|Store: C:\Users\Abuzar\.android\debug.keystore
+   701|Alias: AndroidDebugKey
+   702|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   703|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   704|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   705|Valid until: Monday, March 24, 2053
+   706|----------
+   707|
+   708|> Task :syncfusion_flutter_pdfviewer:signingReport
+   709|Variant: debugAndroidTest
+   710|Config: debug
+   711|Store: C:\Users\Abuzar\.android\debug.keystore
+   712|Alias: AndroidDebugKey
+   713|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   714|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   715|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   716|Valid until: Monday, March 24, 2053
+   717|----------
+   718|
+   719|> Task :url_launcher_android:signingReport
+   720|Variant: debugAndroidTest
+   721|Config: debug
+   722|Store: C:\Users\Abuzar\.android\debug.keystore
+   723|Alias: AndroidDebugKey
+   724|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   725|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   726|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   727|Valid until: Monday, March 24, 2053
+   728|----------
+   729|
+   730|> Task :video_player_android:signingReport
+   731|Variant: debugAndroidTest
+   732|Config: debug
+   733|Store: C:\Users\Abuzar\.android\debug.keystore
+   734|Alias: AndroidDebugKey
+   735|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   736|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   737|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   738|Valid until: Monday, March 24, 2053
+   739|----------
+   740|
+   741|> Task :wakelock_plus:signingReport
+   742|Variant: debugAndroidTest
+   743|Config: debug
+   744|Store: C:\Users\Abuzar\.android\debug.keystore
+   745|Alias: AndroidDebugKey
+   746|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   747|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   748|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   749|Valid until: Monday, March 24, 2053
+   750|----------
+   751|
+   752|> Task :webview_flutter_android:signingReport
+   753|Variant: debugAndroidTest
+   754|Config: debug
+   755|Store: C:\Users\Abuzar\.android\debug.keystore
+   756|Alias: AndroidDebugKey
+   757|MD5: CE:DE:33:69:99:08:CA:BE:6C:7E:BD:4A:C2:A7:C4:E1
+   758|SHA1: B0:69:CA:52:66:D8:68:E8:68:99:14:79:1A:51:50:64:37:75:21:07
+   759|SHA-256: 35:92:B7:23:C2:B2:D6:30:6A:9C:60:6D:E5:EE:46:B1:FB:60:8E:AD:D5:C4:71:33:A8:47:0B:03:91:CB:50:96
+   760|Valid until: Monday, March 24, 2053
+   761|----------
+   762|
+   763|BUILD SUCCESSFUL in 11s
+   764|45 actionable tasks: 43 executed, 2 up-to-date
+
