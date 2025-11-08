@@ -82,18 +82,25 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-    // Small delay to ensure OTP modal is fully closed
+
+    
+    // Small delay to ensure OTP modal is fully closed and state is stable
     await Future.delayed(const Duration(milliseconds: 300));
     
+ 
     // Navigate to agreement screen with callback
     final result = await Get.to(() => MembershipAgreementScreen(
       onAgreementSigned: () {
         // This gets called immediately when signature is saved
-        setState(() {
-          _agreementSigned = true;
-        });
+        if (mounted) {
+          setState(() {
+            _agreementSigned = true;
+          });
+        }
       },
     ));
+    
+
 
     // Check if agreement was signed (result will be true if signed, false if declined)
     final bool agreementSigned = result == true;
@@ -227,12 +234,28 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
           Get.snackbar('Error', error);
         },
         onAutoVerified: () {
+          // Check if widget is still mounted
+          if (!mounted) return;
+          
           setState(() {
             _isLoadingOtp = false;
             _phoneVerified = true;
+        
           });
-          // After auto verification, show membership agreement
-          _showMembershipAgreementDialog();
+          
+          // Use WidgetsBinding to ensure frame is rendered before navigation
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            
+            // Add delay to ensure state is stable before navigating
+            Future.delayed(const Duration(milliseconds: 800), () {
+              if (mounted ) {
+             
+                // After auto verification, show membership agreement
+                _showMembershipAgreementDialog();
+              }
+            });
+          });
         },
       );
     } catch (e) {
