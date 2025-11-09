@@ -252,11 +252,7 @@ class _LoginEmailScreenState extends State<LoginEmailScreen> {
             Center(
               child: GestureDetector(
                 onTap: () {
-                  Navigator.pushReplacement(context, MaterialPageRoute(
-                    builder: (context) {
-                      return const CombinedSignUpScreen();
-                    },
-                  ));
+                 Get.offAll(() => const CombinedSignUpScreen());
                 },
                 child: RichText(
                   text: const TextSpan(

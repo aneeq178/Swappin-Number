@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/auth/view/signup.dart';
 import '../constants/colors.dart';
@@ -91,11 +92,7 @@ class _OnBoardingScreensState extends State<OnBoardingScreens> {
                           curve: Curves.easeInOut,
                         );
                       } else {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const CombinedSignUpScreen(),
-                          ),
-                        );
+                     Get.to(() => const CombinedSignUpScreen());
                       }
                     },
                   ),
@@ -304,11 +301,7 @@ class PositionedBottomContent extends StatelessWidget {
             left: 0.8.sw,
             child: GestureDetector(
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const CombinedSignUpScreen(),
-                  ),
-                );
+               Get.to(() => const CombinedSignUpScreen());
               },
               child: Text(
                 'Skip',

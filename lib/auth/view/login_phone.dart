@@ -156,7 +156,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                             showFlags: true,
                           ),
                           ignoreBlank: false,
-                          autoValidateMode: AutovalidateMode.disabled,
+                          autoValidateMode: AutovalidateMode.onUserInteraction,
                           selectorTextStyle: TextStyle(fontSize: 14.sp),
                           initialValue: _initialNumber,
                           // textFieldController: _controller,
@@ -247,11 +247,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
               SizedBox(height: 36.h),
               GestureDetector(
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => LoginEmailScreen(),
-                    ),
-                  );
+                  Get.to(() => const LoginEmailScreen());
                 },
                 child: Container(
                   width: 1.sw,

@@ -272,25 +272,16 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
 
       log("signature saved locally");
       
-      // Close the signature dialog
-      Navigator.of(context).pop();
-      
-      // Close the agreement screen and return to signup
-      Get.back(result: true);
-      
-      // Show success message after navigation
-      Get.snackbar(
-        'Agreement Signed!',
-        'You can now complete your signup.',
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade800,
-        duration: const Duration(seconds: 2),
-      );
-      
-      // Call the callback if provided
+      // Call the callback first to update parent state
       if (widget.onAgreementSigned != null) {
         widget.onAgreementSigned!();
       }
+      
+      // Close the signature dialog
+      Navigator.of(context).pop();
+      
+      // Close the agreement modal and return to signup
+      Navigator.of(context).pop(true);
     } catch (e) {
       log("Error saving signature: $e");
       Get.snackbar(
@@ -545,23 +536,13 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
       return;
     }
 
-    // Show final success message
-    Get.snackbar(
-      'Agreement Submitted',
-      'You can now complete your signup!',
-      backgroundColor: Colors.green.shade100,
-      colorText: Colors.green.shade800,
-      duration: const Duration(seconds: 2),
-    );
-    
-    // Wait a moment for the message to be visible, then navigate back with success result
-    await Future.delayed(const Duration(milliseconds: 500));
-    Get.back(result: true); // Return true to indicate agreement was signed
+    // Close modal with success result
+    Navigator.of(context).pop(true);
   }
 
   void _declineAgreement() {
-    // Navigate back with false result to indicate agreement was declined
-    Get.back(result: false);
+    // Close modal with false result to indicate agreement was declined
+    Navigator.of(context).pop(false);
   }
 
   @override
@@ -572,35 +553,43 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        // Prevent back button from dismissing without clearing signature
-        _declineAgreement();
-        return false; // We handle navigation ourselves
-      },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            onPressed: _declineAgreement,
-            icon: const Icon(Icons.close, color: Colors.black),
-          ),
-          title: Text(
-            "Membership Agreement",
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      insetPadding: EdgeInsets.zero,
+      backgroundColor: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20.r),
+        child: WillPopScope(
+          onWillPop: () async {
+            // Prevent back button from dismissing without clearing signature
+            _declineAgreement();
+            return false; // We handle navigation ourselves
+          },
+          child: Scaffold(
+            backgroundColor: Colors.white,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                onPressed: _declineAgreement,
+                icon: const Icon(Icons.close, color: Colors.black),
+              ),
+              title: Text(
+                "Membership Agreement",
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              centerTitle: true,
             ),
-          ),
-          centerTitle: true,
-        ),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(20.w),
+              child: Column(
             children: [
               // Agreement Content
               Expanded(
@@ -910,18 +899,19 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
                       onPressed: _declineAgreement,
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Colors.red),
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        
                       ),
                       child: Text(
                         "Decline",
                         style: TextStyle(
                           color: Colors.red,
-                          fontSize: 16.sp,
+                          fontSize: 14.sp,
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(width: 16.w),
+                  SizedBox(width: 10.w),
                   if (_signatureImageUrl == null) ...[
                     Expanded(
                       child: ElevatedButton(
@@ -931,13 +921,13 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
                                 : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryButtonColor,
-                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          padding: EdgeInsets.symmetric(vertical: 8.h),
                         ),
                         child: Text(
                           "Proceed to Sign",
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 16.sp,
+                            fontSize: 14.sp,
                           ),
                         ),
                       ),
@@ -963,9 +953,11 @@ class _MembershipAgreementScreenState extends State<MembershipAgreementScreen> {
                 ],
               ),
             ],
+              ),
+            ),
           ),
         ),
-      ),
+        ),
       ),
     );
   }

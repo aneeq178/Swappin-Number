@@ -82,51 +82,29 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   }
 
   Future<void> _showMembershipAgreementDialog() async {
-
-    
-    // Small delay to ensure OTP modal is fully closed and state is stable
-    await Future.delayed(const Duration(milliseconds: 300));
-    
- 
-    // Navigate to agreement screen with callback
-    final result = await Get.to(() => MembershipAgreementScreen(
-      onAgreementSigned: () {
-        // This gets called immediately when signature is saved
-        if (mounted) {
-          setState(() {
-            _agreementSigned = true;
-          });
-        }
+    // Show as full-screen modal dialog
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black87,
+      builder: (BuildContext dialogContext) {
+        return MembershipAgreementScreen(
+          onAgreementSigned: () {
+            if (mounted) {
+              setState(() {
+                _agreementSigned = true;
+              });
+            }
+          },
+        );
       },
-    ));
+    );
     
-
-
-    // Check if agreement was signed (result will be true if signed, false if declined)
-    final bool agreementSigned = result == true;
-
-    if (agreementSigned) {
-      // Already set in callback, just show message
-      Get.snackbar(
-        'Agreement Signed',
-        'Click "Complete Sign Up" to finish creating your account.',
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade800,
-        duration: const Duration(seconds: 4),
-      );
-    } else {
-      // User declined or closed without signing
+    // Update state if declined
+    if (result != true && mounted) {
       setState(() {
         _agreementSigned = false;
       });
-      
-      Get.snackbar(
-        'Agreement Required',
-        'You must sign the membership agreement to complete signup.',
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade800,
-        duration: const Duration(seconds: 3),
-      );
     }
   }
 
@@ -141,30 +119,13 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
       return false;
     }
 
-    bool isEmailValid = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-        .hasMatch(_emailController.text.trim());
-    if (!isEmailValid) {
-      Get.snackbar('Error', 'Please enter a valid email address');
-      return false;
-    }
-
     if (_passwordController.text.isEmpty) {
       Get.snackbar('Error', 'Please enter a password');
       return false;
     }
 
-    if (_passwordController.text.length < 6) {
-      Get.snackbar('Error', 'Password must be at least 6 characters');
-      return false;
-    }
-
     if (_phoneController.text.trim().isEmpty) {
       Get.snackbar('Error', 'Please enter your phone number');
-      return false;
-    }
-
-    if (_phoneController.text.contains(' ')) {
-      Get.snackbar('Error', 'Phone number cannot contain spaces');
       return false;
     }
 
@@ -179,6 +140,18 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
   Future<void> _handleSignUp() async {
     // Validate basic fields first
     if (!_validateBasicFields()) {
+      return;
+    }
+
+    // Check if agreement is signed
+    if (!_agreementSigned) {
+      Get.snackbar(
+        'Agreement Required',
+        'Please sign the membership agreement before continuing.',
+        backgroundColor: Colors.orange.shade100,
+        colorText: Colors.orange.shade800,
+        duration: const Duration(seconds: 3),
+      );
       return;
     }
 
@@ -198,18 +171,8 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
       setState(() {
         _isLoadingOtp = true;
       });
-    } else if (!_agreementSigned) {
-      // Step 3: If phone verified but agreement not signed, show agreement
-      Get.snackbar(
-        'Agreement Required',
-        'Please sign the membership agreement to continue.',
-        backgroundColor: Colors.orange.shade100,
-        colorText: Colors.orange.shade800,
-      );
-      _showMembershipAgreementDialog();
-      return;
     } else {
-      // Step 4: All verified, complete signup
+      // Both agreement signed and phone verified, complete signup
       _completeSignUp();
       return;
     }
@@ -233,30 +196,14 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
           });
           Get.snackbar('Error', error);
         },
-        onAutoVerified: () {
-          // Check if widget is still mounted
-          if (!mounted) return;
-          
-          setState(() {
-            _isLoadingOtp = false;
-            _phoneVerified = true;
-        
-          });
-          
-          // Use WidgetsBinding to ensure frame is rendered before navigation
-          WidgetsBinding.instance.addPostFrameCallback((_) {
+          onAutoVerified: () {
             if (!mounted) return;
             
-            // Add delay to ensure state is stable before navigating
-            Future.delayed(const Duration(milliseconds: 800), () {
-              if (mounted ) {
-             
-                // After auto verification, show membership agreement
-                _showMembershipAgreementDialog();
-              }
+            setState(() {
+              _isLoadingOtp = false;
+              _phoneVerified = true;
             });
-          });
-        },
+          },
       );
     } catch (e) {
       setState(() {
@@ -389,7 +336,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                     TextButton(
                       onPressed: () {
                         otpController.clear();
-                        Navigator.pop(context);
+                        // Navigator.pop(context);
                       },
                       child: Text(
                         'Cancel',
@@ -417,20 +364,17 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
     try {
       await authController.verifyOTPCombined(
         otp,
-        onSuccess: () {
-          setModalState(() {
-            _isVerifyingOtp = false;
-          });
-          otpController.clear();
-          Navigator.pop(context); // Close OTP modal
-          
-          setState(() {
-            _phoneVerified = true;
-          });
-          
-          // After OTP verified, show membership agreement
-          _showMembershipAgreementDialog();
-        },
+          onSuccess: () {
+            setModalState(() {
+              _isVerifyingOtp = false;
+            });
+            otpController.clear();
+            Navigator.pop(context);
+            
+            setState(() {
+              _phoneVerified = true;
+            });
+          },
         onError: (String error) {
           setModalState(() {
             _isVerifyingOtp = false;
@@ -483,12 +427,12 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pop(context);
+            Get.back();
           },
         ),
       ),
       body: Padding(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +568,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                   setSelectorButtonAsPrefixIcon: true,
                 ),
                 ignoreBlank: false,
-                autoValidateMode: AutovalidateMode.disabled,
+                autoValidateMode: AutovalidateMode.onUserInteraction,
                 selectorTextStyle: const TextStyle(
                   color: Colors.black,
                 ),
@@ -676,12 +620,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                             ),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const TermsOfService(),
-                                  ),
-                                );
+                                Get.to(() => const TermsOfService());
                               },
                           ),
                           const TextSpan(
@@ -700,13 +639,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                             ),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const PrivacyPolicyScreen(),
-                                  ),
-                                );
+                                Get.to(() => const PrivacyPolicyScreen());
                               },
                           ),
                         ],
@@ -716,6 +649,49 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                 ],
               ),
               SizedBox(height: 24.h),
+
+              // Membership Agreement Button
+             if (!_agreementSigned) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 52.h,
+                child: OutlinedButton.icon(
+                  onPressed: _agreementSigned ? null : _showMembershipAgreementDialog,
+                  icon: Icon(
+                    _agreementSigned ? Icons.check_circle : Icons.description_outlined,
+                    size: 20.sp,
+                  ),
+                  label: Text(
+                    _agreementSigned 
+                        ? 'Membership Agreement Signed ✓'
+                        : 'Sign Membership Agreement',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _agreementSigned 
+                        ? Colors.green.shade700 
+                        : AppColors.primaryButtonColor,
+                    side: BorderSide(
+                      color: _agreementSigned 
+                          ? Colors.green.shade700 
+                          : AppColors.primaryButtonColor,
+                      width: 2,
+                    ),
+                    backgroundColor: _agreementSigned 
+                        ? Colors.green.shade50 
+                        : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              ],
+
 
               // Status Indicators (only show phone and agreement status)
               if (_phoneVerified || _agreementSigned) ...[
@@ -805,9 +781,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                         child: Text(
                           _phoneVerified && _agreementSigned
                               ? 'Complete Sign Up'
-                              : _phoneVerified
-                                  ? 'Sign Agreement'
-                                  : 'Verify Phone Number',
+                              : 'Verify Phone Number',
                           style: TextStyle(
                             fontSize: 16.sp,
                             color: Colors.white,
@@ -837,11 +811,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                         ),
                         recognizer: TapGestureRecognizer()
                           ..onTap = () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => const LoginPhoneScreen(),
-                              ),
-                            );
+                            Get.to(() => const LoginPhoneScreen());
                           },
                       ),
                     ],

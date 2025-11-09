@@ -20,7 +20,6 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   final authController = Get.find<AuthController>();
-  
   @override
   void initState() {
     super.initState();
@@ -130,8 +129,13 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
                       if (!userDoc.exists || (userDoc.exists && (userDoc.data()?['email'] == null || userDoc.data()?['email'] == ''))) {
                         log('Detected user with incomplete registration, redirecting to CombinedSignUpScreen');
                         // User authenticated with phone but hasn't completed registration
+                        var currentScreen = Get.currentRoute;
+                        log('Current screen: $currentScreen');
+                        if(currentScreen != '/CombinedSignUpScreen') {
                         Get.offAll(() => const CombinedSignUpScreen());
+                        }
                         return;
+
                       }
                     }
                   }
@@ -144,7 +148,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
               log('User email: ${user?.email}');
 
               // Check for admin user first
-              if (user != null && user.email != null && user.email == 'admin@admin.com') {
+              if (user != null && user.email != null && user.email == "admin@admin.com") {
                 return const AdminNavBar();
               } else if (user != null) {
                 // Only show main navigation if user has email linked or complete account
