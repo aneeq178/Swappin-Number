@@ -108,8 +108,35 @@ class AuthController extends GetxController {
   Future<void> signUpWithPhone(String phonenumber, String phonecode) async {
     log('Attempting to verify phone number: $phonenumber and code: $phonecode');
     try {
-      // Reset Firebase Auth completely
-      await _resetFirebaseAuth();
+      // Check if user is already authenticated with phone
+      final currentUser = _auth.currentUser;
+      if (currentUser != null && currentUser.phoneNumber != null) {
+        // Check if this is the same phone number
+        final formattedPhoneNumber = phonecode + phonenumber;
+        if (currentUser.phoneNumber == formattedPhoneNumber) {
+          // User is already authenticated with this phone number
+          // Check if they have completed registration
+          final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+          if (userDoc.exists) {
+            // User already exists in Firestore, redirect to login
+            Get.snackbar('Account Exists',
+                'This phone number is already registered. Please login instead.');
+            Get.to(() => const LoginPhoneScreen());
+            return;
+          } else {
+            // User is authenticated but hasn't completed signup - let them continue
+            log('User already authenticated with this phone, continuing signup...');
+            this.phoneCode.value = phonecode;
+            this.phoneNumber.value = phonenumber;
+            Get.to(const OtpScreen(login: false));
+            return;
+          }
+        } else {
+          // Different phone number - sign out first
+          log('Different phone number detected, signing out previous session');
+          await _auth.signOut();
+        }
+      }
 
       // First check if user with this phone number already exists
       final userDocs = await _firestore
@@ -202,8 +229,11 @@ class AuthController extends GetxController {
         return;
       }
 
-      // Perform a full reset of Firebase Auth
-      await _resetFirebaseAuth();
+      // Do NOT reset Firebase Auth here for signup flow to maintain session continuity
+      // Only reset for login if needed
+      if (login) {
+        await _resetFirebaseAuth();
+      }
 
       log('Setting up credentials with verification ID: ${verificationId.value}');
 
@@ -606,11 +636,41 @@ class AuthController extends GetxController {
 
     try {
       User? currentUser = _auth.currentUser;
+      
+      if (currentUser == null) {
+        Navigator.pop(context);
+        Get.snackbar('Error', 'No authenticated user found. Please verify your phone number first.');
+        return;
+      }
+
+      log('Current user ID: ${currentUser.uid}');
+      log('Current user phone: ${currentUser.phoneNumber}');
+      log('Current providers: ${currentUser.providerData.map((e) => e.providerId).toList()}');
+
+      // Check if email/password provider is already linked
+      bool hasEmailProvider = currentUser.providerData.any((info) => info.providerId == 'password');
+      if (hasEmailProvider) {
+        Navigator.pop(context);
+        Get.snackbar('Error', 'Email/password is already linked to this account.');
+        return;
+      }
+
+      // Check if email is already in use by another account
+      try {
+        final signInMethods = await _auth.fetchSignInMethodsForEmail(email);
+        if (signInMethods.isNotEmpty) {
+          Navigator.pop(context);
+          Get.snackbar('Error', 'This email is already registered with another account.');
+          return;
+        }
+      } catch (e) {
+        log('Error checking email availability: $e');
+      }
 
       // Link email & password credentials to the phone-authenticated user
       final AuthCredential credential =
           EmailAuthProvider.credential(email: email, password: password);
-      await currentUser!.linkWithCredential(credential);
+      await currentUser.linkWithCredential(credential);
 
       // Retrieve membership agreement data from local storage
       final membershipAgreement = await getMembershipAgreement();
@@ -623,13 +683,58 @@ class AuthController extends GetxController {
         return;
       }
 
-      String? agreementPdfUrl;
-      String? signatureImageUrl;
-
-      // Upload local files to Firebase Storage if they exist
+      // Store local paths for later upload
       final localPdfPath = membershipAgreement['localPdfPath'] ?? '';
       final localSignaturePath =
           membershipAgreement['localSignaturePath'] ?? '';
+
+      // Check for pending referral code
+      final prefs = await SharedPreferences.getInstance();
+      final pendingReferralCode = prefs.getString('pending_referral_code');
+      String? referredBy;
+
+      if (pendingReferralCode != null && pendingReferralCode.isNotEmpty) {
+        // Query Firestore to find user with matching referral code
+        final querySnapshot = await _firestore
+            .collection('users')
+            .where('referralCode', isEqualTo: pendingReferralCode)
+            .get();
+
+        if (querySnapshot.docs.isNotEmpty) {
+          // Get the first matching user's ID
+          referredBy = querySnapshot.docs.first.id;
+          log('Found referrer with ID: $referredBy');
+        }
+
+        // Clear the pending referral code
+        await prefs.remove('pending_referral_code');
+      }
+
+      // Create a user model WITHOUT file URLs first (will be added after upload)
+      UserModel userModel = UserModel(
+        id: currentUser.uid,
+        name: name,
+        email: email,
+        password: password,
+        phoneNumber: phoneNumber.value,
+        phoneCode: phoneCode.value,
+        membershipAgreement: membershipAgreement,
+        agreementPdfUrl: null, // Will be updated after upload
+        referredBy: referredBy,
+      );
+
+      // Store user details in Firestore FIRST
+      // This ensures the user exists before uploading files (for security rules)
+      await _firestore
+          .collection('users')
+          .doc(currentUser.uid)
+          .set(userModel.toMap());
+
+      log('User document created in Firestore, now uploading files...');
+
+      // NOW upload local files to Firebase Storage (after user exists in Firestore)
+      String? agreementPdfUrl;
+      String? signatureImageUrl;
 
       if (localPdfPath.isNotEmpty) {
         agreementPdfUrl =
@@ -663,46 +768,16 @@ class AuthController extends GetxController {
         updatedAgreementData['signatureImageUrl'] = signatureImageUrl;
       }
 
-      // Check for pending referral code
-      final prefs = await SharedPreferences.getInstance();
-      final pendingReferralCode = prefs.getString('pending_referral_code');
-      String? referredBy;
-
-      if (pendingReferralCode != null && pendingReferralCode.isNotEmpty) {
-        // Query Firestore to find user with matching referral code
-        final querySnapshot = await _firestore
-            .collection('users')
-            .where('referralCode', isEqualTo: pendingReferralCode)
-            .get();
-
-        if (querySnapshot.docs.isNotEmpty) {
-          // Get the first matching user's ID
-          referredBy = querySnapshot.docs.first.id;
-          log('Found referrer with ID: $referredBy');
-        }
-
-        // Clear the pending referral code
-        await prefs.remove('pending_referral_code');
-      }
-
-      // Create a user model with updated membership agreement data and referral info
-      UserModel userModel = UserModel(
-        id: currentUser.uid,
-        name: name,
-        email: email,
-        password: password,
-        phoneNumber: phoneNumber.value,
-        phoneCode: phoneCode.value,
-        membershipAgreement: updatedAgreementData,
-        agreementPdfUrl: agreementPdfUrl,
-        referredBy: referredBy, // Add the referrer's ID if found
-      );
-
-      // Store user details in Firestore
+      // Update Firestore document with the uploaded file URLs
       await _firestore
           .collection('users')
           .doc(currentUser.uid)
-          .set(userModel.toMap());
+          .update({
+        'agreementPdfUrl': agreementPdfUrl,
+        'membershipAgreement': updatedAgreementData,
+      });
+
+      log('Files uploaded and Firestore updated with URLs');
 
       // Clean up local files after successful upload
       await cleanupLocalAgreementFiles();
@@ -1103,10 +1178,36 @@ class AuthController extends GetxController {
   }) async {
     log('Combined signup: Attempting to verify phone number: $phonenumber and code: $phonecode');
     try {
-      // Reset Firebase Auth completely
-      await _resetFirebaseAuth();
+      // Check if user is already authenticated with phone
+      final currentUser = _auth.currentUser;
+      if (currentUser != null && currentUser.phoneNumber != null) {
+        // Check if this is the same phone number
+        final formattedPhoneNumber = phonecode + phonenumber;
+        if (currentUser.phoneNumber == formattedPhoneNumber) {
+          // User is already authenticated with this phone number
+          // Check if they have completed registration
+          final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+          if (userDoc.exists) {
+            // User already exists in Firestore, redirect to login
+            onError('This phone number is already registered. Please login instead.');
+            Get.to(() => const LoginPhoneScreen());
+            return;
+          } else {
+            // User is authenticated but hasn't completed signup - let them continue
+            log('User already authenticated with this phone, continuing signup...');
+            this.phoneCode.value = phonecode;
+            this.phoneNumber.value = phonenumber;
+            onAutoVerified();
+            return;
+          }
+        } else {
+          // Different phone number - sign out first
+          log('Different phone number detected, signing out previous session');
+          await _auth.signOut();
+        }
+      }
 
-      // First check if user with this phone number already exists
+      // First check if user with this phone number already exists in Firestore
       final userDocs = await _firestore
           .collection('users')
           .where('phoneNumber', isEqualTo: phonenumber)
@@ -1184,6 +1285,7 @@ class AuthController extends GetxController {
   }
 
   // Combined flow - verify OTP with callbacks
+  // This version keeps user signed in for signup flow
   Future<void> verifyOTPCombined(
     String otpCode, {
     required Function() onSuccess,
@@ -1198,9 +1300,8 @@ class AuthController extends GetxController {
         return;
       }
 
-      // Perform a full reset of Firebase Auth
-      await _resetFirebaseAuth();
-
+      // DO NOT reset Firebase Auth here - keep the existing session
+      // This prevents creating multiple auth sessions during signup
       log('Setting up credentials with verification ID: ${verificationId.value}');
 
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
