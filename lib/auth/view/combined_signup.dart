@@ -203,6 +203,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
               _isLoadingOtp = false;
               _phoneVerified = true;
             });
+            Navigator.of(context).pop();
           },
       );
     } catch (e) {
@@ -568,7 +569,7 @@ class _CombinedSignUpScreenState extends State<CombinedSignUpScreen> {
                   setSelectorButtonAsPrefixIcon: true,
                 ),
                 ignoreBlank: false,
-                autoValidateMode: AutovalidateMode.onUserInteraction,
+                autoValidateMode: AutovalidateMode.disabled,
                 selectorTextStyle: const TextStyle(
                   color: Colors.black,
                 ),

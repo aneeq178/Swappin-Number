@@ -156,7 +156,7 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
                             showFlags: true,
                           ),
                           ignoreBlank: false,
-                          autoValidateMode: AutovalidateMode.onUserInteraction,
+                          autoValidateMode: AutovalidateMode.disabled,
                           selectorTextStyle: TextStyle(fontSize: 14.sp),
                           initialValue: _initialNumber,
                           // textFieldController: _controller,
