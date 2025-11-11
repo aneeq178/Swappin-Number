@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
-import 'package:swappin_numbers/common/nav_bar.dart';
+import 'package:swappin_numbers/auth/view/auth_page.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/referal/view/deep_linking/deep_linking_utills.dart';
@@ -288,7 +288,7 @@ class AuthController extends GetxController {
               log('Error processing deferred links after login: $e');
             }
 
-            Get.offAll(() => const CustomNavBar(), predicate: (_) => false);
+            Get.offAll(() => const AuthPage(), predicate: (_) => false);
           } else {
             // User doesn't exist in database yet
             Get.snackbar('Error', 'Account not found. Please sign up first.');
@@ -373,7 +373,7 @@ class AuthController extends GetxController {
 
               if (userDoc.exists) {
                 Get.snackbar('Success', 'Logged in automatically');
-                Get.offAll(() => const CustomNavBar());
+                Get.offAll(() => const AuthPage());
               } else {
                 // User authenticated but no Firestore record exists
                 Get.snackbar('Error',
@@ -790,7 +790,7 @@ class AuthController extends GetxController {
 
       Navigator.pop(context); // Close loading dialog
       Get.snackbar('Success', 'Account created successfully!');
-      Get.offAll(const CustomNavBar());
+      Get.offAll(const AuthPage());
     } on FirebaseAuthException catch (e) {
       Navigator.pop(context);
       Get.snackbar('Error', e.message ?? 'An error occurred during linking');

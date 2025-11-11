@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:swappin_numbers/auth/view/auth_page.dart';
 import 'package:swappin_numbers/auth/view/login_email.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 
 import '../../common/custom_loading_indicator.dart';
+import '../../common/nav_bar.dart';
 import '../controller/auth_controller.dart';
 
 class LoginPhoneScreen extends StatefulWidget {
@@ -78,6 +80,8 @@ class _LoginPhoneScreenState extends State<LoginPhoneScreen> {
             isLoading = false;
           });
           // Auto-verified, user will be logged in automatically
+          // Navigate to CustomNavBar after successful auto-verification
+          Get.offAll(() => const AuthPage(), predicate: (_) => false);
         },
       );
     } catch (e) {
