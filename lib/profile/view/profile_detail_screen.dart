@@ -364,9 +364,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     }
 
     // Check if sensitive fields (email or password) are being changed
-    bool isEmailChanged = email != _initialEmail;
+  
     bool isPasswordChanged = password.isNotEmpty && password != _initialPass;
-    bool needsReauth = isEmailChanged || isPasswordChanged;
+    bool needsReauth =  isPasswordChanged;
 
     String currentPassword = '';
     if (needsReauth) {
@@ -389,8 +389,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     // Proceed with the profile update
     await profileController.updateProfileAfterVerification(
       fullName: fullName,
-      email: email,
-      password: password,
+   
+      password: isPasswordChanged ? password : null,
       SSN: ssn,
       address: address,
       dateOfBirth: dateOfBirth,

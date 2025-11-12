@@ -266,7 +266,6 @@ class ProfileController extends GetxController {
 
   Future<void> updateProfileAfterVerification({
     required String fullName,
-    required String email,
     String? password,
     required String SSN,
     required String address,
@@ -286,7 +285,6 @@ class ProfileController extends GetxController {
 
       Map<String, dynamic> updateData = {
         'name': fullName,
-        'email': email,
         'SSN': SSN,
         'address': address,
         'dateOfBirth': dateOfBirth,
