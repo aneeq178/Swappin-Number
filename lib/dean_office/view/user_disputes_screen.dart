@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -11,7 +12,10 @@ import 'package:swappin_numbers/dean_office/view/upload_doc.dart';
 import 'package:swappin_numbers/dean_office/view/dispute_detail_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'dart:developer';
+
+import 'package:swappin_numbers/stripe/view/subscription_screen.dart';
 
 class UserDisputesScreen extends StatefulWidget {
   const UserDisputesScreen({super.key});
@@ -47,6 +51,84 @@ class _UserDisputesScreenState extends State<UserDisputesScreen>
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+  
+  void _showConfirmationDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15.r),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(16.r),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 16.h),
+                Padding(
+                  padding: EdgeInsets.all(20.0.r),
+                  child: Text(
+                    "You have not purchased any Subscription!!!",
+                    style: TextStyle(
+                        fontSize: 16.sp,
+                        color: AppColors.neutralText,
+                        fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                SizedBox(height: 32.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48.h,
+                  child: CupertinoButton(
+                    color: AppColors.primaryButtonColor,
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const MembershipScreen(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Subscribe Now!',
+                      style: TextStyle(fontSize: 16.sp, color: Colors.white),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48.h,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.pop(context); // Close the dialog
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side:
+                          const BorderSide(color: AppColors.primaryButtonColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Go Back',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        color: AppColors.primaryButtonColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -185,10 +267,17 @@ class _UserDisputesScreenState extends State<UserDisputesScreen>
         children: [
           ElevatedButton.icon(
             onPressed: () {
+              ProfileController profileController =
+                  Get.find<ProfileController>();
+              if (profileController.userModel.value?.isSubscribed == false &&
+                  profileController.userModel.value?.hasFreeTrial == false) {
+                _showConfirmationDialog();
+                return;
+              }
               Get.to(() => const UploadDocumentScreen())
                   ?.then((_) => _loadDisputes());
             },
-            icon: Icon(Icons.upload_file_outlined,
+            icon:const Icon(Icons.upload_file_outlined,
                 color: AppColors.primaryButtonColor),
             label: Text(
               'Upload Pdf',
@@ -434,14 +523,18 @@ class DisputeCard extends StatelessWidget {
                                 if (dispute.postGridResponse != null) ...[
                                   Text(
                                       'Status: ${dispute.postGridResponse?['status'] ?? 'Unknown'}'),
-                                 if(dispute.postGridResponse?['description'] != null) SizedBox(height: 8.h),
-                                 if(dispute.postGridResponse?['description'] != null) Text(
-                                      'Description: ${dispute.postGridResponse?['description'] ?? 'N/A'}'),
+                                  if (dispute
+                                          .postGridResponse?['description'] !=
+                                      null)
+                                    SizedBox(height: 8.h),
+                                  if (dispute
+                                          .postGridResponse?['description'] !=
+                                      null)
+                                    Text(
+                                        'Description: ${dispute.postGridResponse?['description'] ?? 'N/A'}'),
                                   SizedBox(height: 8.h),
                                   Text(
                                       'Created: ${DateFormat('MMM d, yyyy h:mm a').format(DateTime.parse(dispute.postGridResponse?['createdAt'] ?? DateTime.now().toIso8601String()))}'),
-                                 
-                                
                                 ] else ...[
                                   const Text(
                                       'No tracking information available'),
