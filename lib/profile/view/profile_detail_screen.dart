@@ -142,39 +142,40 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               ),
               const SizedBox(height: 20),
               Obx(() => SizedBox(
-                width: double.infinity,
-                height: 44.h,
-                child: ElevatedButton(
-                  onPressed: profileController.isLoading.value
-                      ? null
-                      : () {
-                          String otp = localOtpController.text;
-                          if (otp.length == 6) {
-                            confirmPhoneNumber(verificationId, otp);
-                            print("OTP Verified: $otp");
-                          } else {
-                            Get.snackbar("Error", "Please enter the complete 6-digit OTP");
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryButtonColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.r),
+                    width: double.infinity,
+                    height: 44.h,
+                    child: ElevatedButton(
+                      onPressed: profileController.isLoading.value
+                          ? null
+                          : () {
+                              String otp = localOtpController.text;
+                              if (otp.length == 6) {
+                                confirmPhoneNumber(verificationId, otp);
+                                print("OTP Verified: $otp");
+                              } else {
+                                Get.snackbar("Error",
+                                    "Please enter the complete 6-digit OTP");
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryButtonColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                      ),
+                      child: profileController.isLoading.value
+                          ? SizedBox(
+                              width: 20.w,
+                              height: 20.h,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text("Verify OTP"),
                     ),
-                  ),
-                  child: profileController.isLoading.value
-                      ? SizedBox(
-                          width: 20.w,
-                          height: 20.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : const Text("Verify OTP"),
-                ),
-              )),
+                  )),
               const SizedBox(height: 10),
               TextButton(
                 onPressed: () {
@@ -358,7 +359,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     }
 
     // Validate SSN if provided - must be exactly 9 digits
-    if (ssn.isNotEmpty && (ssn.length != 9 || !RegExp(r'^\d{9}$').hasMatch(ssn))) {
+    if (ssn.isNotEmpty &&
+        (ssn.length != 9 || !RegExp(r'^\d{9}$').hasMatch(ssn))) {
       Get.snackbar('Error', 'SSN must be exactly 9 digits (e.g., 123456789)');
       return;
     }
@@ -499,6 +501,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
                 // Full Name Field
                 _buildInputField(
+                  isRequired: true,
                   label: 'Full Name',
                   initialValue: _initialFullName,
                   controller: _fullNameController,
@@ -507,6 +510,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
                 // Email Address Field
                 _buildInputField(
+                  isRequired: true,
                   label: 'Email Address',
                   isReadOnly: true,
                   initialValue: _initialEmail,
@@ -516,6 +520,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
                 // Password Field (Optional)
                 _buildInputField(
+                  isRequired: true,
                   label: 'Password',
                   controller: _passwordController,
                   icon: Icons.lock_outline,
@@ -528,6 +533,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
                 // Address Field
                 _buildInputField(
+                  isRequired: true,
                   label: 'Address',
                   controller: _addressController,
                   icon: Icons.location_on_outlined,
@@ -621,6 +627,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     required String label,
     required TextEditingController controller,
     required IconData icon,
+    required bool isRequired,
     String initialValue = "",
     bool isPassword = false,
     String hintText = '',
@@ -632,11 +639,26 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         SizedBox(height: 16.h),
         Padding(
           padding: EdgeInsets.only(bottom: 5.0.r),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w400,
+          child: RichText(
+            text: TextSpan(
+              text: label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w400,
+                color: Colors.black, // or your label color
+              ),
+              children: isRequired
+                  ? [
+                      TextSpan(
+                        text: ' *',
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ]
+                  : [],
             ),
           ),
         ),
@@ -669,9 +691,21 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         SizedBox(height: 16.h),
         Padding(
           padding: EdgeInsets.only(bottom: 5.0.r),
-          child: Text(
-            'SSN',
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+          child: Row(
+            children: [
+              Text(
+                'SSN',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+              ),
+              Text(
+                ' *',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.red,
+                ),
+              ),
+            ],
           ),
         ),
         Container(
@@ -704,9 +738,21 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         SizedBox(height: 16.h),
         Padding(
           padding: EdgeInsets.only(bottom: 5.0.r),
-          child: Text(
-            'Select Gender',
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+          child: Row(
+            children: [
+              Text(
+                'Select Gender',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+              ),
+              Text(
+                ' *',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.red,
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(
@@ -732,7 +778,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 borderRadius: BorderRadius.circular(8.r),
               ),
               hintText: 'Select Gender',
-              hintStyle: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w400),
+              hintStyle:
+                  TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w400),
               // suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
           ),
@@ -749,9 +796,21 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         SizedBox(height: 16.h),
         Padding(
           padding: EdgeInsets.only(bottom: 5.0.r),
-          child: Text(
-            'Date of Birth',
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+          child: Row(
+            children: [
+              Text(
+                'Date of Birth',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
+              ),
+              Text(
+                ' *',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.red,
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(
@@ -759,21 +818,21 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           height: 48.h,
           child: GestureDetector(
             onTap: () {
-                              DatePicker.showDatePicker(
-                  context,
-                  pickerMode: DateTimePickerMode.date,
-                  minDateTime: DateTime(1900, 1, 1),
-                  maxDateTime: DateTime.now(),
-                  initialDateTime: DateTime.now(),
-                  dateFormat: 'MM/dd/yyyy',
-                  onConfirm: (date, List<int> indexes) {
-                    if (!mounted) return; // Ensure widget is still mounted
-                    setState(() {
-                      _dobController.text =
-                          "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year.toString().substring(2)}";
-                    });
-                  },
-                );
+              DatePicker.showDatePicker(
+                context,
+                pickerMode: DateTimePickerMode.date,
+                minDateTime: DateTime(1900, 1, 1),
+                maxDateTime: DateTime.now(),
+                initialDateTime: DateTime.now(),
+                dateFormat: 'MM/dd/yyyy',
+                onConfirm: (date, List<int> indexes) {
+                  if (!mounted) return; // Ensure widget is still mounted
+                  setState(() {
+                    _dobController.text =
+                        "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year.toString().substring(2)}";
+                  });
+                },
+              );
             },
             child: AbsorbPointer(
               child: TextField(
