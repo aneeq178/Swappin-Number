@@ -94,7 +94,7 @@ class SubscriptionController extends GetxController {
     }
   }
 
-  /// Step 1: Create payment token with Authorize.Net
+  /// Step 1: Create payment token with Authorize.Net (Card Payment)
   Future<Map<String, dynamic>?> createPaymentToken({
     required String cardNumber,
     required String expirationDate,
@@ -156,17 +156,17 @@ class SubscriptionController extends GetxController {
             } else if (apiError.contains('expiration') ||
                 apiError.contains('Expiration')) {
               errorMessage =
-                  'Please check your card expiration date and try again.';
+              'Please check your card expiration date and try again.';
             } else if (apiError.contains('CVV') || apiError.contains('cvv')) {
               errorMessage = 'Please check your CVV and try again.';
             } else if (apiError.contains('declined') ||
                 apiError.contains('Declined')) {
               errorMessage =
-                  'Your card was declined. Please try a different card.';
+              'Your card was declined. Please try a different card.';
             } else if (apiError.contains('duplicate') ||
                 apiError.contains('Duplicate')) {
               errorMessage =
-                  'You already have an active subscription. Please contact support if you need to cancel your subscription.';
+              'You already have an active subscription. Please contact support if you need to cancel your subscription.';
             } else {
               errorMessage = 'Unable to process payment. Please try again.';
             }
@@ -184,7 +184,7 @@ class SubscriptionController extends GetxController {
           } else if (apiError.contains('network') ||
               apiError.contains('connection')) {
             errorMessage =
-                'Network error. Please check your connection and try again.';
+            'Network error. Please check your connection and try again.';
           } else {
             errorMessage = 'Unable to process payment. Please try again.';
           }
@@ -206,17 +206,17 @@ class SubscriptionController extends GetxController {
           } else if (apiError.contains('expiration') ||
               apiError.contains('Expiration')) {
             errorMessage =
-                'Please check your card expiration date and try again.';
+            'Please check your card expiration date and try again.';
           } else if (apiError.contains('CVV') || apiError.contains('cvv')) {
             errorMessage = 'Please check your CVV and try again.';
           } else if (apiError.contains('declined') ||
               apiError.contains('Declined')) {
             errorMessage =
-                'Your card was declined. Please try a different card.';
+            'Your card was declined. Please try a different card.';
           } else if (apiError.contains('duplicate') ||
               apiError.contains('Duplicate')) {
             errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
+            'You already have an active subscription. Please contact support if you need to cancel your subscription.';
           } else {
             errorMessage = 'Unable to process payment. Please try again.';
           }
@@ -226,6 +226,33 @@ class SubscriptionController extends GetxController {
       }
     } catch (e) {
       log('Error creating payment token: $e');
+      String errorMessage = e.toString().replaceAll('Exception: ', '');
+      Get.snackbar('Payment Error', errorMessage);
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// NEW: Create payment token from digital wallet (Google Pay / Apple Pay)
+  Future<Map<String, dynamic>?> createDigitalWalletToken({
+    required String opaqueDataDescriptor,
+    required String opaqueDataValue,
+  }) async {
+    try {
+      isLoading.value = true;
+
+      // For digital wallets, the opaque data is already provided
+      // We just need to format it correctly
+      final opaqueData = {
+        'dataDescriptor': opaqueDataDescriptor,
+        'dataValue': opaqueDataValue,
+      };
+
+      log('Created digital wallet token: $opaqueData');
+      return opaqueData;
+    } catch (e) {
+      log('Error creating digital wallet token: $e');
       String errorMessage = e.toString().replaceAll('Exception: ', '');
       Get.snackbar('Payment Error', errorMessage);
       return null;
@@ -304,11 +331,11 @@ class SubscriptionController extends GetxController {
           } else if (apiError.contains('duplicate') ||
               apiError.contains('Duplicate')) {
             errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
+            'You already have an active subscription. Please contact support if you need to cancel your subscription.';
           } else if (apiError.contains('Invalid') ||
               apiError.contains('invalid')) {
             errorMessage =
-                'Please check your payment information and try again.';
+            'Please check your payment information and try again.';
           } else if (apiError.contains('Authentication') ||
               apiError.contains('auth')) {
             errorMessage = 'Please log in again to continue.';
@@ -322,7 +349,7 @@ class SubscriptionController extends GetxController {
           } else if (apiMessage.contains('duplicate') ||
               apiMessage.contains('Duplicate')) {
             errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
+            'You already have an active subscription. Please contact support if you need to cancel your subscription.';
           } else {
             errorMessage = 'Unable to process subscription. Please try again.';
           }
@@ -381,11 +408,11 @@ class SubscriptionController extends GetxController {
 
         // Get referrer's document
         final referrerDoc =
-            await _firestore.collection('users').doc(referredBy).get();
+        await _firestore.collection('users').doc(referredBy).get();
         if (referrerDoc.exists) {
           // Get current referrals array or create empty one
           List<String> currentReferrals =
-              List<String>.from(referrerDoc.data()?['referrals'] ?? []);
+          List<String>.from(referrerDoc.data()?['referrals'] ?? []);
 
           // Add current user's ID if not already in the list
           if (!currentReferrals.contains(userId)) {
@@ -413,7 +440,7 @@ class SubscriptionController extends GetxController {
     }
   }
 
-  /// Complete subscription process
+  /// Complete subscription process (Card Payment)
   Future<bool> processSubscription({
     required String cardNumber,
     required String expirationDate,
@@ -485,6 +512,82 @@ class SubscriptionController extends GetxController {
       }
     } catch (e) {
       log('Error processing subscription: $e');
+      String errorMessage = e.toString().replaceAll('Exception: ', '');
+      Get.snackbar('Subscription Error', errorMessage);
+      return false;
+    }
+  }
+
+  /// NEW: Complete subscription process (Digital Wallet Payment)
+  Future<bool> processDigitalWalletSubscription({
+    required String opaqueDataDescriptor,
+    required String opaqueDataValue,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String description,
+    required int intervalLength,
+    required String intervalUnits,
+    required double price,
+    required int totalOccurrences,
+  }) async {
+    try {
+      // Step 1: Find matching plan
+      final planId = findPlanId(
+        description: description,
+        intervalLength: intervalLength,
+        intervalUnits: intervalUnits,
+        price: price,
+        totalOccurrences: totalOccurrences,
+      );
+
+      if (planId == null) {
+        Get.snackbar('Error',
+            'Selected plan is not available. Please try again or contact support.');
+        return false;
+      }
+
+      // Step 2: Create digital wallet token
+      final opaqueData = await createDigitalWalletToken(
+        opaqueDataDescriptor: opaqueDataDescriptor,
+        opaqueDataValue: opaqueDataValue,
+      );
+
+      if (opaqueData == null) {
+        // Error message already shown in createDigitalWalletToken method
+        return false;
+      }
+
+      // Step 3: Create subscription
+      final subscriptionId = await createSubscription(
+        planId: planId,
+        opaqueData: opaqueData,
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+      );
+
+      if (subscriptionId == null) {
+        // Error message already shown in createSubscription method
+        return false;
+      }
+
+      // Step 4: Update user document
+      final updateSuccess = await updateUserSubscription(
+        subscriptionId: subscriptionId,
+        planId: planId,
+        subscriptionType: description,
+      );
+
+      if (updateSuccess) {
+        Get.snackbar(
+            'Success', 'Your subscription has been activated successfully!');
+        return true;
+      } else {
+        return false;
+      }
+    } catch (e) {
+      log('Error processing digital wallet subscription: $e');
       String errorMessage = e.toString().replaceAll('Exception: ', '');
       Get.snackbar('Subscription Error', errorMessage);
       return false;

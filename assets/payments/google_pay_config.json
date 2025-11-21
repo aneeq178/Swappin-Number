@@ -1,0 +1,38 @@
+{
+  "provider": "google_pay",
+  "data": {
+    "environment": "TEST",
+    "apiVersion": 2,
+    "apiVersionMinor": 0,
+    "allowedPaymentMethods": [
+      {
+        "type": "CARD",
+        "tokenizationSpecification": {
+          "type": "PAYMENT_GATEWAY",
+          "parameters": {
+            "gateway": "authorizenet",
+            "gatewayMerchantId": "941776"
+          }
+        },
+        "parameters": {
+          "allowedCardNetworks": ["VISA", "MASTERCARD", "AMEX", "DISCOVER"],
+          "allowedAuthMethods": ["PAN_ONLY", "CRYPTOGRAM_3DS"],
+          "billingAddressRequired": true,
+          "billingAddressParameters": {
+            "format": "FULL",
+            "phoneNumberRequired": true
+          }
+        }
+      }
+    ],
+    "merchantInfo": {
+      "merchantName": "Swappin Num",
+      "merchantId": "BCR2DN5TVCXKVCBJ"
+    },
+    "transactionInfo": {
+      "countryCode": "US",
+      "currencyCode": "USD",
+      "checkoutOption": "COMPLETE_IMMEDIATE_PURCHASE"
+    }
+  }
+}

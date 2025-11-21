@@ -1,0 +1,36 @@
+{
+  "provider": "apple_pay",
+  "data": {
+    "merchantIdentifier": "merchant.com.yourcompany.swappinnumbers",
+    "displayName": "Swappin Numbers",
+    "merchantCapabilities": [
+      "3DS",
+      "debit",
+      "credit"
+    ],
+    "supportedNetworks": [
+      "visa",
+      "masterCard",
+      "amex",
+      "discover"
+    ],
+    "countryCode": "US",
+    "currencyCode": "USD",
+    "requiredBillingContactFields": [
+      "name",
+      "postalAddress",
+      "phoneNumber",
+      "emailAddress"
+    ],
+    "requiredShippingContactFields": [],
+    "shippingMethods": [],
+    "supportsCouponCode": false,
+    "couponCode": null,
+    "applicationData": null,
+    "supportedCountries": [
+      "US"
+    ],
+    "shippingType": "shipping",
+    "paymentSummaryItems": []
+  }
+}

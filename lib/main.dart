@@ -28,6 +28,7 @@ import 'package:swappin_numbers/dean_office/view/user_disputes_screen.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:swappin_numbers/referal/view/deep_linking/deep_link_handler.dart';
+import 'package:swappin_numbers/stripe/digital_wallet.dart';
 import 'ai_buddy/controller/chat_controller.dart';
 import 'dean_office/controller/ocr_controller.dart';
 import 'referal/view/deep_linking/deep_linking_service.dart';
@@ -178,6 +179,14 @@ void main() async {
   log('🚀 [MAIN] App data loaded from SharedPreferences');
 
   log('🚀 [MAIN] Starting Flutter app...');
+
+  try {
+    await DigitalWalletService().initialize();
+    print('Digital wallet service initialized');
+  } catch (e) {
+    print('Failed to initialize digital wallet service: $e');
+  }
+
   runApp(const MyApp());
 }
 
