@@ -59,6 +59,15 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       emailController.text = user!.email!;
     }
 
+    // Pre-fill user name if available
+    if (user?.displayName != null) {
+      final nameParts = user!.displayName!.split(' ');
+      firstNameController.text = nameParts.first;
+      if (nameParts.length > 1) {
+        lastNameController.text = nameParts.sublist(1).join(' ');
+      }
+    }
+
     // Wait for plans to load then auto-select matching plan
     _autoSelectPlan();
   }
@@ -71,14 +80,14 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       });
     } catch (e) {
       log('Error initializing wallet service: $e');
+      Get.snackbar('Error', 'Failed to initialize payment system');
     }
   }
 
   void _autoSelectPlan() async {
-    // Wait a bit for the controller to load plans
+    // Wait for the controller to load plans
     await Future.delayed(const Duration(milliseconds: 500));
 
-    // Find matching plan based on user's selection
     final matchingPlan = _findMatchingPlan();
     if (matchingPlan != null) {
       setState(() {
@@ -92,9 +101,7 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
     for (var plan in subscriptionController.availablePlans) {
       final interval = plan['interval'] ?? {};
 
-      // Match based on user's selection
       if (widget.isAnnual) {
-        // For annual plans, look for yearly plans or monthly plans with 12 occurrences
         if ((interval['units'] == 'months' && interval['length'] == 12) ||
             (interval['units'] == 'years' && interval['length'] == 1)) {
           if (plan['price'] == widget.planAmount) {
@@ -102,7 +109,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
           }
         }
       } else {
-        // For monthly plans, look for monthly interval
         if (interval['units'] == 'months' && interval['length'] == 1) {
           if (plan['price'] == widget.planAmount) {
             return plan;
@@ -123,16 +129,12 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: Obx(() {
         if (subscriptionController.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         return SingleChildScrollView(
@@ -141,39 +143,26 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Selected Plan Display
                 Text(
                   'Selected Plan',
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 16.h),
                 _buildSelectedPlanDisplay(),
-
                 SizedBox(height: 24.h),
 
-                // Payment Method Selection
                 Text(
                   'Payment Method',
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 16.h),
                 _buildPaymentMethodSelector(),
-
                 SizedBox(height: 24.h),
 
-                // Conditional rendering based on payment method
                 if (selectedPaymentMethod == PaymentMethod.card)
                   _buildCardPaymentForm()
                 else if (selectedPaymentMethod == PaymentMethod.googlePay && isWalletInitialized)
-                  _buildDigitalWalletSection(isGooglePay: true)
-                else if (selectedPaymentMethod == PaymentMethod.applePay && isWalletInitialized)
-                    _buildDigitalWalletSection(isGooglePay: false),
+                  _buildDigitalWalletSection(isGooglePay: true),
 
                 SizedBox(height: 20.h),
               ],
@@ -194,11 +183,7 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.check_circle,
-            color: AppColors.primaryButtonColor,
-            size: 24.r,
-          ),
+          Icon(Icons.check_circle, color: AppColors.primaryButtonColor, size: 24.r),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
@@ -206,26 +191,16 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
               children: [
                 Text(
                   widget.planDescription,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   '\$${widget.planAmount.toStringAsFixed(2)} ${widget.isAnnual ? 'per year' : 'per month'}',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14.sp, color: Colors.grey[600], fontWeight: FontWeight.w600),
                 ),
                 if (selectedPlan != null && selectedPlan!['totalOccurences'] != null)
                   Text(
                     'Total payments: ${selectedPlan!['totalOccurences']}',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: Colors.grey[500],
-                    ),
+                    style: TextStyle(fontSize: 12.sp, color: Colors.grey[500]),
                   ),
               ],
             ),
@@ -249,14 +224,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
             icon: Icons.wallet,
             title: 'Google Pay',
             paymentMethod: PaymentMethod.googlePay,
-          ),
-        ],
-        if (Platform.isIOS) ...[
-          SizedBox(height: 12.h),
-          _buildPaymentMethodOption(
-            icon: Icons.apple,
-            title: 'Apple Pay',
-            paymentMethod: PaymentMethod.applePay,
           ),
         ],
       ],
@@ -304,11 +271,7 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
             ),
             const Spacer(),
             if (isSelected)
-              Icon(
-                Icons.check_circle,
-                color: AppColors.primaryButtonColor,
-                size: 20.r,
-              ),
+              Icon(Icons.check_circle, color: AppColors.primaryButtonColor, size: 20.r),
           ],
         ),
       ),
@@ -319,67 +282,35 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Card Information',
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Text('Card Information', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'First Name',
-          inputType: TextInputType.text,
-          controller: firstNameController,
-        ),
+        buildCustomInputField(label: 'First Name', inputType: TextInputType.text, controller: firstNameController),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'Last Name',
-          inputType: TextInputType.text,
-          controller: lastNameController,
-        ),
+        buildCustomInputField(label: 'Last Name', inputType: TextInputType.text, controller: lastNameController),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'Email',
-          inputType: TextInputType.emailAddress,
-          controller: emailController,
-        ),
+        buildCustomInputField(label: 'Email', inputType: TextInputType.emailAddress, controller: emailController),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'Card Number',
-          inputType: TextInputType.number,
-          controller: cardNumberController,
-        ),
+        buildCustomInputField(label: 'Card Number', inputType: TextInputType.number, controller: cardNumberController),
         SizedBox(height: 16.h),
 
         Row(
           children: [
             Expanded(
-              child: buildCustomInputField(
-                label: 'MM/YY',
-                inputType: TextInputType.text,
-                controller: expiryDateController,
-              ),
+              child: buildCustomInputField(label: 'MM/YY', inputType: TextInputType.text, controller: expiryDateController),
             ),
             SizedBox(width: 16.w),
             Expanded(
-              child: buildCustomInputField(
-                label: 'CVV',
-                inputType: TextInputType.number,
-                controller: cvvController,
-              ),
+              child: buildCustomInputField(label: 'CVV', inputType: TextInputType.number, controller: cvvController),
             ),
           ],
         ),
 
         SizedBox(height: 16.h),
-
         _buildTermsAndConditions(),
-
         SizedBox(height: 24.h),
 
         SizedBox(
@@ -388,96 +319,118 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryButtonColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8.r),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
             ),
             onPressed: _processCardSubscription,
-            child: Text(
-              "Subscribe Now",
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: Text("Subscribe Now", style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white)),
           ),
         ),
       ],
     );
   }
 
+  // Replace your _buildDigitalWalletSection method with this:
+
+  // Replace your _buildDigitalWalletSection method with this:
+
   Widget _buildDigitalWalletSection({required bool isGooglePay}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Billing Information',
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Text('Billing Information', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'First Name',
-          inputType: TextInputType.text,
-          controller: firstNameController,
-        ),
+        buildCustomInputField(label: 'First Name', inputType: TextInputType.text, controller: firstNameController),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'Last Name',
-          inputType: TextInputType.text,
-          controller: lastNameController,
-        ),
+        buildCustomInputField(label: 'Last Name', inputType: TextInputType.text, controller: lastNameController),
         SizedBox(height: 16.h),
 
-        buildCustomInputField(
-          label: 'Email',
-          inputType: TextInputType.emailAddress,
-          controller: emailController,
-        ),
-
+        buildCustomInputField(label: 'Email', inputType: TextInputType.emailAddress, controller: emailController),
         SizedBox(height: 16.h),
 
         _buildTermsAndConditions(),
-
         SizedBox(height: 24.h),
 
-        // Digital Wallet Button
-        if (isGooglePay)
-          GooglePayButton(
-            paymentConfiguration: walletService.updateGooglePayAmount(widget.planAmount),
-            paymentItems: walletService.createPaymentItems(
-              amount: widget.planAmount,
-              label: widget.planDescription,
-            ),
-            type: GooglePayButtonType.subscribe,
-            width: 1.sw,
+        // Google Pay Button with safe error handling
+        if (!isWalletInitialized) ...[
+          Container(
+            width: double.infinity,
             height: 48.h,
-            onPaymentResult: _onGooglePayResult,
-            loadingIndicator: const Center(
-              child: CircularProgressIndicator(),
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(4.r),
             ),
-          )
-        else
-          ApplePayButton(
-            paymentConfiguration: walletService.updateApplePayAmount(widget.planAmount),
-            paymentItems: walletService.createPaymentItems(
-              amount: widget.planAmount,
-              label: widget.planDescription,
-            ),
-            style: ApplePayButtonStyle.black,
-            type: ApplePayButtonType.subscribe,
-            width: 1.sw,
-            height: 48.h,
-            onPaymentResult: _onApplePayResult,
-            loadingIndicator: const Center(
+            child: const Center(
               child: CircularProgressIndicator(),
             ),
           ),
+        ] else ...[
+          Container(
+            width: double.infinity,
+            height: 48.h,
+            child: Builder(
+              builder: (context) {
+                try {
+                  // Try to get the payment configuration
+                  final config = walletService.updateGooglePayAmount(widget.planAmount);
+                  final items = walletService.createPaymentItems(
+                    amount: widget.planAmount,
+                    label: widget.planDescription,
+                  );
+
+                  log('Building Google Pay button with config');
+                  log('Amount: \$${widget.planAmount}');
+                  log('Label: ${widget.planDescription}');
+
+                  return GooglePayButton(
+                    paymentConfiguration: config,
+                    paymentItems: items,
+                    type: GooglePayButtonType.subscribe,
+                    margin: const EdgeInsets.only(top: 0),
+                    onPaymentResult: (result) {
+                      log('✓ Google Pay payment result received');
+                      log('Result: $result');
+                      _onGooglePayResult(result);
+                    },
+                    onError: (error) {
+                      log('✗ Google Pay error: $error');
+                      Get.snackbar(
+                        'Google Pay Error',
+                        'Failed to process payment: ${error.toString()}',
+                        backgroundColor: Colors.red.withOpacity(0.1),
+                        colorText: Colors.red,
+                        duration: const Duration(seconds: 5),
+                      );
+                    },
+                    loadingIndicator: const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                } catch (e) {
+                  log('✗ Error building Google Pay button: $e');
+
+                  // Show fallback UI if there's an error
+                  return Container(
+                    width: double.infinity,
+                    height: 48.h,
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(4.r),
+                      border: Border.all(color: Colors.red),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'Google Pay unavailable',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -498,10 +451,7 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
           child: RichText(
             text: TextSpan(
               text: 'I agree to the ',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 14.sp,
-              ),
+              style: TextStyle(color: Colors.black, fontSize: 14.sp),
               children: [
                 TextSpan(
                   text: 'Terms & Conditions',
@@ -513,21 +463,10 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
                   ),
                   recognizer: TapGestureRecognizer()
                     ..onTap = () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const TermsOfService(),
-                        ),
-                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => const TermsOfService()));
                     },
                 ),
-                TextSpan(
-                  text: ' and ',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontSize: 14.sp,
-                  ),
-                ),
+                TextSpan(text: ' and ', style: TextStyle(color: Colors.black, fontSize: 14.sp)),
                 TextSpan(
                   text: 'Privacy Policy',
                   style: TextStyle(
@@ -538,12 +477,7 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
                   ),
                   recognizer: TapGestureRecognizer()
                     ..onTap = () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PrivacyPolicyScreen(),
-                        ),
-                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()));
                     },
                 ),
               ],
@@ -580,14 +514,11 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
   }
 
   void _processCardSubscription() async {
-    if (!_validateCardInputs()) {
-      return;
-    }
+    if (!_validateCardInputs()) return;
 
     try {
       final interval = selectedPlan!['interval'] ?? {};
 
-      // Format expiry date to MMYYYY format
       final expiryParts = expiryDateController.text.split('/');
       if (expiryParts.length != 2) {
         Get.snackbar('Error', 'Invalid expiry date format. Use MM/YY');
@@ -613,7 +544,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       );
 
       if (success) {
-        // Navigate to home screen after successful subscription
         Get.offAll(() => const CustomNavBar());
       }
     } catch (e) {
@@ -623,18 +553,15 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
   }
 
   void _onGooglePayResult(Map<String, dynamic> result) async {
-    if (!_validateDigitalWalletInputs()) {
-      return;
-    }
+    if (!_validateDigitalWalletInputs()) return;
 
     try {
       log('Google Pay result: $result');
 
-      // Process the Google Pay token
+      // Process the Google Pay token using the updated service method
       final tokenData = walletService.processGooglePayToken(result);
       final interval = selectedPlan!['interval'] ?? {};
 
-      // Use billing info from Google Pay if name fields are empty
       String firstName = firstNameController.text.trim();
       String lastName = lastNameController.text.trim();
 
@@ -644,8 +571,8 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       }
 
       final success = await subscriptionController.processDigitalWalletSubscription(
-        opaqueDataDescriptor: tokenData['opaqueDataDescriptor'],
-        opaqueDataValue: tokenData['opaqueDataValue'],
+        digitalPaymentProvider: tokenData['digitalPaymentProvider'],
+        digitalPaymentProviderToken: tokenData['digitalPaymentProviderToken'],
         firstName: firstName,
         lastName: lastName,
         email: emailController.text.trim(),
@@ -666,18 +593,15 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
   }
 
   void _onApplePayResult(Map<String, dynamic> result) async {
-    if (!_validateDigitalWalletInputs()) {
-      return;
-    }
+    if (!_validateDigitalWalletInputs()) return;
 
     try {
       log('Apple Pay result: $result');
 
-      // Process the Apple Pay token
+      // Process the Apple Pay token using the updated service method
       final tokenData = walletService.processApplePayToken(result);
       final interval = selectedPlan!['interval'] ?? {};
 
-      // Use billing info from Apple Pay if name fields are empty
       String firstName = firstNameController.text.trim();
       String lastName = lastNameController.text.trim();
 
@@ -687,8 +611,8 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       }
 
       final success = await subscriptionController.processDigitalWalletSubscription(
-        opaqueDataDescriptor: tokenData['opaqueDataDescriptor'],
-        opaqueDataValue: tokenData['opaqueDataValue'],
+        digitalPaymentProvider: tokenData['digitalPaymentProvider'],
+        digitalPaymentProviderToken: tokenData['digitalPaymentProviderToken'],
         firstName: firstName,
         lastName: lastName,
         email: emailController.text.trim(),
@@ -724,25 +648,21 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       return false;
     }
 
-    // Validate email format
     if (!GetUtils.isEmail(emailController.text.trim())) {
       Get.snackbar('Error', 'Please enter a valid email address');
       return false;
     }
 
-    // Validate card number (basic check)
     if (cardNumberController.text.trim().length < 13) {
       Get.snackbar('Error', 'Please enter a valid card number');
       return false;
     }
 
-    // Validate expiry date format
     if (!RegExp(r'^\d{2}/\d{2}$').hasMatch(expiryDateController.text.trim())) {
       Get.snackbar('Error', 'Please enter expiry date in MM/YY format');
       return false;
     }
 
-    // Validate CVV
     if (cvvController.text.trim().length < 3) {
       Get.snackbar('Error', 'Please enter a valid CVV');
       return false;
@@ -767,7 +687,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       return false;
     }
 
-    // Validate email format
     if (!GetUtils.isEmail(emailController.text.trim())) {
       Get.snackbar('Error', 'Please enter a valid email address');
       return false;
@@ -785,5 +704,4 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
 enum PaymentMethod {
   card,
   googlePay,
-  applePay,
 }

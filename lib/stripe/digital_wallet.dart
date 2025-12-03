@@ -9,44 +9,74 @@ class DigitalWalletService {
   DigitalWalletService._internal();
 
   // Payment configurations
-  late final PaymentConfiguration _googlePayConfig;
-  late final PaymentConfiguration _applePayConfig;
+  PaymentConfiguration? _googlePayConfig;
+  PaymentConfiguration? _applePayConfig;
   bool _isInitialized = false;
 
-  late String _googlePayConfigJson;
-  late String _applePayConfigJson;
+  String? _googlePayConfigJson;
+  String? _applePayConfigJson;
 
   Future<void> initialize() async {
-    if (_isInitialized) return;
+    if (_isInitialized) {
+      log('Wallet service already initialized');
+      return;
+    }
 
     try {
-      _googlePayConfigJson = await rootBundle.loadString('assets/payment/google_pay_config.json');
-      _googlePayConfig = PaymentConfiguration.fromJsonString(_googlePayConfigJson);
+      log('Initializing wallet service...');
 
-      _applePayConfigJson = await rootBundle.loadString('assets/payment/apple_pay_config.json');
-      _applePayConfig = PaymentConfiguration.fromJsonString(_applePayConfigJson);
+      // Try to load Google Pay config
+      try {
+        _googlePayConfigJson = await rootBundle.loadString('assets/payment/google_pay_config.json');
+
+        // Validate JSON before creating config
+        final testParse = jsonDecode(_googlePayConfigJson!);
+        log('Google Pay JSON structure: ${testParse.keys}');
+
+        _googlePayConfig = PaymentConfiguration.fromJsonString(_googlePayConfigJson!);
+        log('✓ Google Pay config loaded successfully');
+      } catch (e) {
+        log('✗ Failed to load Google Pay config: $e');
+        throw Exception('Google Pay config not found or invalid. Error: $e');
+      }
+
+      // Try to load Apple Pay config
+      try {
+        _applePayConfigJson = await rootBundle.loadString('assets/payment/apple_pay_config.json');
+        _applePayConfig = PaymentConfiguration.fromJsonString(_applePayConfigJson!);
+        log('✓ Apple Pay config loaded successfully');
+      } catch (e) {
+        log('✗ Failed to load Apple Pay config: $e');
+        // Apple Pay is optional for Android, so we don't throw here
+        log('Apple Pay not available (OK for Android-only)');
+      }
 
       _isInitialized = true;
+      log('✓ Wallet service initialized successfully');
     } catch (e) {
+      log('✗ Fatal error initializing wallet service: $e');
+      _isInitialized = false;
       rethrow;
     }
   }
 
+  /// Check if service is initialized
+  bool get isInitialized => _isInitialized;
 
   /// Get Google Pay configuration
   PaymentConfiguration get googlePayConfig {
-    if (!_isInitialized) {
+    if (!_isInitialized || _googlePayConfig == null) {
       throw Exception('DigitalWalletService not initialized. Call initialize() first.');
     }
-    return _googlePayConfig;
+    return _googlePayConfig!;
   }
 
   /// Get Apple Pay configuration
   PaymentConfiguration get applePayConfig {
-    if (!_isInitialized) {
+    if (!_isInitialized || _applePayConfig == null) {
       throw Exception('DigitalWalletService not initialized. Call initialize() first.');
     }
-    return _applePayConfig;
+    return _applePayConfig!;
   }
 
   /// Create payment items for the transaction
@@ -54,6 +84,7 @@ class DigitalWalletService {
     required double amount,
     required String label,
   }) {
+    log('Creating payment items: $label - \$${amount.toStringAsFixed(2)}');
     return [
       PaymentItem(
         label: label,
@@ -63,35 +94,101 @@ class DigitalWalletService {
     ];
   }
 
+  /// Update Google Pay config with amount - FIXED NULL SAFETY
+  PaymentConfiguration updateGooglePayAmount(double amount) {
+    try {
+      log('Updating Google Pay amount to: \$${amount.toStringAsFixed(2)}');
+
+      if (_googlePayConfigJson == null || _googlePayConfigJson!.isEmpty) {
+        log('✗ Google Pay config JSON is null or empty');
+        throw Exception('Google Pay config not loaded properly');
+      }
+
+      // Parse JSON safely
+      final configMap = jsonDecode(_googlePayConfigJson!) as Map<String, dynamic>;
+
+      if (configMap['data'] == null) {
+        log('✗ Config data is null');
+        throw Exception('Invalid Google Pay config structure: data is null');
+      }
+
+      final data = Map<String, dynamic>.from(configMap['data'] as Map);
+
+      if (data['transactionInfo'] == null) {
+        log('✗ Transaction info is null');
+        throw Exception('Invalid Google Pay config structure: transactionInfo is null');
+      }
+
+      final transactionInfo = Map<String, dynamic>.from(data['transactionInfo'] as Map);
+
+      // Update the values
+      transactionInfo['totalPrice'] = amount.toStringAsFixed(2);
+      transactionInfo['totalPriceStatus'] = 'FINAL';
+
+      // Put back into structure
+      data['transactionInfo'] = transactionInfo;
+      configMap['data'] = data;
+
+      final updatedJson = jsonEncode(configMap);
+      log('✓ Updated Google Pay config successfully');
+      log('Updated JSON: $updatedJson');
+
+      return PaymentConfiguration.fromJsonString(updatedJson);
+    } catch (e) {
+      log('✗ Error updating Google Pay amount: $e');
+      log('Stack trace: ${StackTrace.current}');
+      rethrow;
+    }
+  }
+
+  /// Update Apple Pay config with amount
+  PaymentConfiguration updateApplePayAmount(double amount) {
+    log('Apple Pay amount: \$${amount.toStringAsFixed(2)} (set via PaymentItems)');
+    return applePayConfig;
+  }
+
   /// Process Google Pay token
   Map<String, dynamic> processGooglePayToken(Map<String, dynamic> paymentData) {
     try {
-      log('Processing Google Pay token: $paymentData');
+      log('Processing Google Pay token...');
+      log('Payment data structure: ${paymentData.keys}');
 
-      // Extract payment method data
-      final paymentMethodData = paymentData['paymentMethodData'];
-      final tokenizationData = paymentMethodData['tokenizationData'];
-      final token = jsonDecode(tokenizationData['token']);
+      if (paymentData['paymentMethodData'] == null) {
+        throw Exception('paymentMethodData is null');
+      }
 
-      // Extract billing information
-      final info = paymentMethodData['info'];
-      final billingAddress = info['billingAddress'];
+      final paymentMethodData = paymentData['paymentMethodData'] as Map<String, dynamic>;
+
+      if (paymentMethodData['tokenizationData'] == null) {
+        throw Exception('tokenizationData is null');
+      }
+
+      final tokenizationData = paymentMethodData['tokenizationData'] as Map<String, dynamic>;
+      final tokenString = tokenizationData['token'] as String;
+
+      final base64Token = base64Encode(utf8.encode(tokenString));
+      log('✓ Generated base64 token for Google Pay');
+
+      final info = paymentMethodData['info'] as Map<String, dynamic>?;
+      final billingAddress = info?['billingAddress'] as Map<String, dynamic>?;
+      final name = billingAddress?['name'] as String? ?? '';
+      final nameParts = name.split(' ');
 
       return {
-        'opaqueDataDescriptor': 'COMMON.GOOGLE.INAPP.PAYMENT',
-        'opaqueDataValue': token['signature'],
+        'digitalPaymentProvider': 'google_pay',
+        'digitalPaymentProviderToken': base64Token,
         'billingInfo': {
-          'firstName': billingAddress['name']?.split(' ').first ?? '',
-          'lastName': billingAddress['name']?.split(' ').last ?? '',
-          'address': billingAddress['address1'] ?? '',
-          'city': billingAddress['locality'] ?? '',
-          'state': billingAddress['administrativeArea'] ?? '',
-          'zip': billingAddress['postalCode'] ?? '',
-          'country': billingAddress['countryCode'] ?? 'US',
+          'firstName': nameParts.isNotEmpty ? nameParts.first : '',
+          'lastName': nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '',
+          'address': billingAddress?['address1'] as String? ?? '',
+          'city': billingAddress?['locality'] as String? ?? '',
+          'state': billingAddress?['administrativeArea'] as String? ?? '',
+          'zip': billingAddress?['postalCode'] as String? ?? '',
+          'country': billingAddress?['countryCode'] as String? ?? 'US',
         }
       };
     } catch (e) {
-      log('Error processing Google Pay token: $e');
+      log('✗ Error processing Google Pay token: $e');
       rethrow;
     }
   }
@@ -99,47 +196,32 @@ class DigitalWalletService {
   /// Process Apple Pay token
   Map<String, dynamic> processApplePayToken(Map<String, dynamic> paymentData) {
     try {
-      log('Processing Apple Pay token: $paymentData');
+      log('Processing Apple Pay token...');
 
-      // Extract payment token
-      final token = paymentData['token'];
-      final paymentData_token = token['paymentData'];
+      final token = paymentData['token'] as Map<String, dynamic>;
+      final paymentDataToken = token['paymentData'];
 
-      // Extract billing information
-      final billingContact = paymentData['billingContact'];
+      final base64Token = base64Encode(utf8.encode(jsonEncode(paymentDataToken)));
+      log('✓ Generated base64 token for Apple Pay');
+
+      final billingContact = paymentData['billingContact'] as Map<String, dynamic>?;
 
       return {
-        'opaqueDataDescriptor': 'COMMON.APPLE.INAPP.PAYMENT',
-        'opaqueDataValue': base64Encode(utf8.encode(jsonEncode(paymentData_token))),
+        'digitalPaymentProvider': 'apple_pay',
+        'digitalPaymentProviderToken': base64Token,
         'billingInfo': {
-          'firstName': billingContact['givenName'] ?? '',
-          'lastName': billingContact['familyName'] ?? '',
-          'address': billingContact['addressLines']?[0] ?? '',
-          'city': billingContact['locality'] ?? '',
-          'state': billingContact['administrativeArea'] ?? '',
-          'zip': billingContact['postalCode'] ?? '',
-          'country': billingContact['countryCode'] ?? 'US',
+          'firstName': billingContact?['givenName'] as String? ?? '',
+          'lastName': billingContact?['familyName'] as String? ?? '',
+          'address': (billingContact?['addressLines'] as List?)?.first as String? ?? '',
+          'city': billingContact?['locality'] as String? ?? '',
+          'state': billingContact?['administrativeArea'] as String? ?? '',
+          'zip': billingContact?['postalCode'] as String? ?? '',
+          'country': billingContact?['countryCode'] as String? ?? 'US',
         }
       };
     } catch (e) {
-      log('Error processing Apple Pay token: $e');
+      log('✗ Error processing Apple Pay token: $e');
       rethrow;
     }
-  }
-
-  PaymentConfiguration updateGooglePayAmount(double amount) {
-    final configMap = jsonDecode(_googlePayConfigJson);
-
-    configMap['data']['transactionInfo']['totalPrice'] = amount.toStringAsFixed(2);
-    configMap['data']['transactionInfo']['totalPriceStatus'] = 'FINAL';
-
-    return PaymentConfiguration.fromJsonString(jsonEncode(configMap));
-  }
-
-
-  /// Update Apple Pay config with amount
-  PaymentConfiguration updateApplePayAmount(double amount) {
-    // Apple Pay amount is set through PaymentItem, so we return the base config
-    return _applePayConfig;
   }
 }

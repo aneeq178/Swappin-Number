@@ -7,32 +7,33 @@
     "allowedPaymentMethods": [
       {
         "type": "CARD",
+        "parameters": {
+          "allowedAuthMethods": ["PAN_ONLY", "CRYPTOGRAM_3DS"],
+          "allowedCardNetworks": ["AMEX", "DISCOVER", "MASTERCARD", "VISA"],
+          "billingAddressRequired": true,
+          "billingAddressParameters": {
+            "format": "FULL",
+            "phoneNumberRequired": false
+          }
+        },
         "tokenizationSpecification": {
           "type": "PAYMENT_GATEWAY",
           "parameters": {
             "gateway": "authorizenet",
-            "gatewayMerchantId": "941776"
-          }
-        },
-        "parameters": {
-          "allowedCardNetworks": ["VISA", "MASTERCARD", "AMEX", "DISCOVER"],
-          "allowedAuthMethods": ["PAN_ONLY", "CRYPTOGRAM_3DS"],
-          "billingAddressRequired": true,
-          "billingAddressParameters": {
-            "format": "FULL",
-            "phoneNumberRequired": true
+            "gatewayMerchantId": "940560"
           }
         }
       }
     ],
     "merchantInfo": {
-      "merchantName": "Swappin Num",
-      "merchantId": "BCR2DN5TVCXKVCBJ"
+      "merchantName": "Swappin Numbers Academy",
+      "merchantId" : "12345678901234567890"
     },
     "transactionInfo": {
-      "countryCode": "US",
+      "totalPriceStatus": "FINAL",
+      "totalPrice": "1.00",
       "currencyCode": "USD",
-      "checkoutOption": "COMPLETE_IMMEDIATE_PURCHASE"
+      "countryCode": "US"
     }
   }
 }
