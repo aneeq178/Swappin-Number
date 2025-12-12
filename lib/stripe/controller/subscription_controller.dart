@@ -7,18 +7,19 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../constants/environment.dart';
 
+/// Subscription Controller
+///
+/// Follows the same secure pattern as the web application:
+/// - All payment processing is handled by Firebase Functions
+/// - No direct calls to Authorize.Net from the client
+/// - No manual Firestore updates for subscription data (handled by Firebase Functions)
+/// - Supports credit card, Google Pay, and Apple Pay payments
 class SubscriptionController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   var isLoading = false.obs;
   var availablePlans = <Map<String, dynamic>>[].obs;
-
-  // Environment variables from configuration
-  final String authorizeNetApiKey = Environment.authorizeNetApiKey;
-  final String authorizeNetClientKey = Environment.authorizeNetClientKey;
-  final String subscriptionApiUrl = Environment.subscriptionApiUrl;
-  final String authorizeNetUrl = Environment.authorizeNetUrl;
 
   @override
   void onInit() {
@@ -44,6 +45,9 @@ class SubscriptionController extends GetxController {
     }
   }
 
+  /// Get current user ID
+  String? get currentUserId => _auth.currentUser?.uid;
+
   /// Fetch available plans from Firebase
   Future<void> fetchPlans() async {
     try {
@@ -66,7 +70,7 @@ class SubscriptionController extends GetxController {
   }
 
   /// Find plan by user selection criteria
-  String? findPlanId({
+  Map<String, dynamic>? findPlan({
     required String description,
     required int intervalLength,
     required String intervalUnits,
@@ -84,7 +88,7 @@ class SubscriptionController extends GetxController {
             plan['totalOccurences'] == totalOccurrences;
 
         if (matches) {
-          return plan['id'];
+          return plan;
         }
       }
       return null;
@@ -94,148 +98,29 @@ class SubscriptionController extends GetxController {
     }
   }
 
-  /// Step 1: Create payment token with Authorize.Net
-  Future<Map<String, dynamic>?> createPaymentToken({
-    required String cardNumber,
-    required String expirationDate,
-    required String cardCode,
-  }) async {
+  /// Find plan by ID
+  Map<String, dynamic>? findPlanById(String planId) {
     try {
-      isLoading.value = true;
-
-      // Generate a unique token ID
-      final tokenId = DateTime.now().millisecondsSinceEpoch.toString();
-
-      final payload = {
-        "securePaymentContainerRequest": {
-          "merchantAuthentication": {
-            "name": authorizeNetApiKey,
-            "clientKey": authorizeNetClientKey,
-          },
-          "data": {
-            "type": "TOKEN",
-            "id": tokenId,
-            "token": {
-              "cardNumber": cardNumber,
-              "expirationDate": expirationDate,
-              "cardCode": cardCode,
-            }
-          }
+      for (var plan in availablePlans) {
+        if (plan['id'] == planId) {
+          return plan;
         }
-      };
-
-      log('Creating payment token with payload: ${json.encode(payload)}');
-
-      final response = await http.post(
-        Uri.parse(authorizeNetUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(payload),
-      );
-
-      log('Payment token response: ${response.statusCode} - ${response.body}');
-
-      final responseData = json.decode(response.body);
-
-      if (response.statusCode == 200) {
-        if (responseData['messages']['resultCode'] == 'Ok') {
-          return responseData['opaqueData'];
-        } else {
-          String errorMessage =
-              'Unable to process payment. Please check your card details and try again.';
-          if (responseData['messages'] != null &&
-              responseData['messages']['message'] != null &&
-              responseData['messages']['message'] is List &&
-              responseData['messages']['message'].isNotEmpty) {
-            String apiError =
-                responseData['messages']['message'][0]['text'] ?? '';
-            // Convert Authorize.Net errors to user-friendly messages
-            if (apiError.contains('card number') || apiError.contains('Card')) {
-              errorMessage = 'Please check your card number and try again.';
-            } else if (apiError.contains('expiration') ||
-                apiError.contains('Expiration')) {
-              errorMessage =
-                  'Please check your card expiration date and try again.';
-            } else if (apiError.contains('CVV') || apiError.contains('cvv')) {
-              errorMessage = 'Please check your CVV and try again.';
-            } else if (apiError.contains('declined') ||
-                apiError.contains('Declined')) {
-              errorMessage =
-                  'Your card was declined. Please try a different card.';
-            } else if (apiError.contains('duplicate') ||
-                apiError.contains('Duplicate')) {
-              errorMessage =
-                  'You already have an active subscription. Please contact support if you need to cancel your subscription.';
-            } else {
-              errorMessage = 'Unable to process payment. Please try again.';
-            }
-          }
-          throw Exception(errorMessage);
-        }
-      } else {
-        // Parse error message from response body and make it user-friendly
-        String errorMessage = 'Unable to process payment. Please try again.';
-
-        if (responseData['error'] != null) {
-          String apiError = responseData['error'];
-          if (apiError.contains('card') || apiError.contains('Card')) {
-            errorMessage = 'Please check your card details and try again.';
-          } else if (apiError.contains('network') ||
-              apiError.contains('connection')) {
-            errorMessage =
-                'Network error. Please check your connection and try again.';
-          } else {
-            errorMessage = 'Unable to process payment. Please try again.';
-          }
-        } else if (responseData['message'] != null) {
-          String apiMessage = responseData['message'];
-          if (apiMessage.contains('card') || apiMessage.contains('Card')) {
-            errorMessage = 'Please check your card details and try again.';
-          } else {
-            errorMessage = 'Unable to process payment. Please try again.';
-          }
-        } else if (responseData['messages'] != null &&
-            responseData['messages']['message'] != null &&
-            responseData['messages']['message'] is List &&
-            responseData['messages']['message'].isNotEmpty) {
-          String apiError =
-              responseData['messages']['message'][0]['text'] ?? '';
-          if (apiError.contains('card number') || apiError.contains('Card')) {
-            errorMessage = 'Please check your card number and try again.';
-          } else if (apiError.contains('expiration') ||
-              apiError.contains('Expiration')) {
-            errorMessage =
-                'Please check your card expiration date and try again.';
-          } else if (apiError.contains('CVV') || apiError.contains('cvv')) {
-            errorMessage = 'Please check your CVV and try again.';
-          } else if (apiError.contains('declined') ||
-              apiError.contains('Declined')) {
-            errorMessage =
-                'Your card was declined. Please try a different card.';
-          } else if (apiError.contains('duplicate') ||
-              apiError.contains('Duplicate')) {
-            errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
-          } else {
-            errorMessage = 'Unable to process payment. Please try again.';
-          }
-        }
-
-        throw Exception(errorMessage);
       }
-    } catch (e) {
-      log('Error creating payment token: $e');
-      String errorMessage = e.toString().replaceAll('Exception: ', '');
-      Get.snackbar('Payment Error', errorMessage);
       return null;
-    } finally {
-      isLoading.value = false;
+    } catch (e) {
+      log('Error finding plan by ID: $e');
+      return null;
     }
   }
 
-  /// Step 2: Create subscription using the payment token
-  Future<String?> createSubscription({
+  /// Create subscription with credit card payment
+  ///
+  /// This method uses Accept.js opaque data (tokenized card) to create a subscription.
+  /// The Firebase function handles:
+  /// - Creating the subscription with Authorize.Net
+  /// - Updating the user's Firestore document
+  /// - Generating referral codes
+  Future<Map<String, dynamic>> createCardSubscription({
     required String planId,
     required Map<String, dynamic> opaqueData,
     required String firstName,
@@ -245,15 +130,14 @@ class SubscriptionController extends GetxController {
     try {
       isLoading.value = true;
 
-      final userId = _auth.currentUser?.uid;
+      final userId = currentUserId;
       if (userId == null) {
-        throw Exception('Please log in to continue.');
+        return {'success': false, 'error': 'Please log in to continue.'};
       }
 
-      // Get authentication token
       final token = await getAuthToken();
       if (token == null || token.isEmpty) {
-        throw Exception('Please log in again to continue.');
+        return {'success': false, 'error': 'Please log in again to continue.'};
       }
 
       final payload = {
@@ -270,10 +154,10 @@ class SubscriptionController extends GetxController {
         }
       };
 
-      log('Creating subscription with payload: ${json.encode(payload)}');
+      log('Creating card subscription with payload: ${json.encode(payload)}');
 
       final response = await http.post(
-        Uri.parse(subscriptionApiUrl),
+        Uri.parse(Environment.subscriptionApiUrl),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
@@ -283,211 +167,358 @@ class SubscriptionController extends GetxController {
 
       log('Subscription response: ${response.statusCode} - ${response.body}');
 
-      final responseData = json.decode(response.body);
-
-      if (response.statusCode == 200) {
-        if (responseData['subscriptionId'] != null) {
-          return responseData['subscriptionId'];
-        } else {
-          throw Exception('Unable to create subscription. Please try again.');
-        }
-      } else {
-        // Parse error message from response body and make it user-friendly
-        String errorMessage =
-            'Unable to create subscription. Please try again.';
-
-        if (responseData['error'] != null) {
-          String apiError = responseData['error'];
-          // Convert technical errors to user-friendly messages
-          if (apiError.contains('already has an active subscription')) {
-            errorMessage = 'You already have an active subscription.';
-          } else if (apiError.contains('duplicate') ||
-              apiError.contains('Duplicate')) {
-            errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
-          } else if (apiError.contains('Invalid') ||
-              apiError.contains('invalid')) {
-            errorMessage =
-                'Please check your payment information and try again.';
-          } else if (apiError.contains('Authentication') ||
-              apiError.contains('auth')) {
-            errorMessage = 'Please log in again to continue.';
-          } else {
-            errorMessage = 'Unable to process subscription. Please try again.';
-          }
-        } else if (responseData['message'] != null) {
-          String apiMessage = responseData['message'];
-          if (apiMessage.contains('already has an active subscription')) {
-            errorMessage = 'You already have an active subscription.';
-          } else if (apiMessage.contains('duplicate') ||
-              apiMessage.contains('Duplicate')) {
-            errorMessage =
-                'You already have an active subscription. Please contact support if you need to cancel your subscription.';
-          } else {
-            errorMessage = 'Unable to process subscription. Please try again.';
-          }
-        }
-
-        throw Exception(errorMessage);
-      }
+      return _handleSubscriptionResponse(response);
     } catch (e) {
-      log('Error creating subscription: $e');
-      String errorMessage = e.toString().replaceAll('Exception: ', '');
-      Get.snackbar('Subscription Error', errorMessage);
-      return null;
+      log('Error creating card subscription: $e');
+      return {'success': false, 'error': _parseErrorMessage(e.toString())};
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// Update user document with subscription information
-  Future<bool> updateUserSubscription({
-    required String subscriptionId,
+  /// Create subscription with Google Pay
+  ///
+  /// Follows the same pattern as the web app's handleGPayPaymentCallback.
+  /// The Firebase function handles all Authorize.Net and Firestore operations.
+  Future<Map<String, dynamic>> createGooglePaySubscription({
     required String planId,
-    required String subscriptionType,
+    required String paymentToken,
+    required String firstName,
+    required String email,
   }) async {
     try {
-      final userId = _auth.currentUser?.uid;
+      isLoading.value = true;
+
+      final userId = currentUserId;
       if (userId == null) {
-        throw Exception('Please log in to continue.');
+        return {'success': false, 'error': 'Please log in to continue.'};
       }
 
-      final now = DateTime.now();
-
-      // First get the current user's document to check for referredBy
-      final userDoc = await _firestore.collection('users').doc(userId).get();
-      if (!userDoc.exists) {
-        throw Exception('User document not found.');
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'error': 'Please log in again to continue.'};
       }
 
-      final userData = userDoc.data() as Map<String, dynamic>;
-      final referredBy = userData['referredBy'] as String?;
+      // Base64 encode the payment token (same as web app)
+      final base64Token = base64Encode(utf8.encode(paymentToken));
 
-      // Update current user's subscription status
-      await _firestore.collection('users').doc(userId).update({
-        'subscriptionId': subscriptionId,
-        'subscriptionType': subscriptionType,
-        'subscriptionStart': now.toIso8601String(),
-        'planId': planId,
-        'isSubscribedWithCourses': true,
-        'isSubscribed': true,
-        'autoRenew': true,
-        'subscriptionStatus': 'ACTIVE',
-      });
+      final payload = {
+        "planId": planId,
+        "customer": {
+          "firstName": firstName,
+          "lastName": "",
+          "email": email,
+          "userId": userId,
+        },
+        "digitalPaymentProvider": "google_pay",
+        "digitalPaymentProviderToken": base64Token,
+      };
 
-      // If user was referred, update referrer's document
-      if (referredBy != null && referredBy.isNotEmpty) {
-        log('Found referrer ID: $referredBy');
+      log('Creating Google Pay subscription');
 
-        // Get referrer's document
-        final referrerDoc =
-            await _firestore.collection('users').doc(referredBy).get();
-        if (referrerDoc.exists) {
-          // Get current referrals array or create empty one
-          List<String> currentReferrals =
-              List<String>.from(referrerDoc.data()?['referrals'] ?? []);
+      final response = await http.post(
+        Uri.parse(Environment.subscriptionApiUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          'x-test-key': '5E7EA43FB89465BD58ED32284E2A6',
+        },
+        body: json.encode(payload),
+      );
 
-          // Add current user's ID if not already in the list
-          if (!currentReferrals.contains(userId)) {
-            currentReferrals.add(userId);
+      log('Google Pay subscription response: ${response.statusCode}');
 
-            // Update referrer's document with new referral
-            await _firestore.collection('users').doc(referredBy).update({
-              'referrals': currentReferrals,
-            });
-
-            log('Updated referrer document with new referral: $userId');
-          }
-        } else {
-          log('Referrer document not found for ID: $referredBy');
-        }
-      }
-
-      log('User subscription updated successfully');
-      return true;
+      return _handleSubscriptionResponse(response);
     } catch (e) {
-      log('Error updating user subscription: $e');
-      Get.snackbar(
-          'Error', 'Unable to complete subscription. Please try again.');
-      return false;
+      log('Error creating Google Pay subscription: $e');
+      return {'success': false, 'error': _parseErrorMessage(e.toString())};
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  /// Complete subscription process
-  Future<bool> processSubscription({
-    required String cardNumber,
-    required String expirationDate,
-    required String cardCode,
+  /// Create subscription with Apple Pay
+  ///
+  /// Follows the same pattern as the web app's handleApplePayPaymentCallback.
+  /// The Firebase function handles all Authorize.Net and Firestore operations.
+  Future<Map<String, dynamic>> createApplePaySubscription({
+    required String planId,
+    required Map<String, dynamic> paymentData,
     required String firstName,
-    required String lastName,
     required String email,
-    required String description,
-    required int intervalLength,
-    required String intervalUnits,
-    required double price,
-    required int totalOccurrences,
   }) async {
     try {
-      // Step 1: Find matching plan
-      final planId = findPlanId(
-        description: description,
-        intervalLength: intervalLength,
-        intervalUnits: intervalUnits,
-        price: price,
-        totalOccurrences: totalOccurrences,
-      );
+      isLoading.value = true;
 
-      if (planId == null) {
-        Get.snackbar('Error',
-            'Selected plan is not available. Please try again or contact support.');
-        return false;
+      final userId = currentUserId;
+      if (userId == null) {
+        return {'success': false, 'error': 'Please log in to continue.'};
       }
 
-      // Step 2: Create payment token
-      final opaqueData = await createPaymentToken(
-        cardNumber: cardNumber,
-        expirationDate: expirationDate,
-        cardCode: cardCode,
-      );
-
-      if (opaqueData == null) {
-        // Error message already shown in createPaymentToken method
-        return false;
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'error': 'Please log in again to continue.'};
       }
 
-      // Step 3: Create subscription
-      final subscriptionId = await createSubscription(
-        planId: planId,
-        opaqueData: opaqueData,
-        firstName: firstName,
-        lastName: lastName,
-        email: email,
+      // Base64 encode the payment data JSON (same as web app)
+      final base64Token = base64Encode(utf8.encode(json.encode(paymentData)));
+
+      final payload = {
+        "planId": planId,
+        "customer": {
+          "firstName": firstName,
+          "email": email,
+          "userId": userId,
+        },
+        "digitalPaymentProvider": "apple_pay",
+        "digitalPaymentProviderToken": base64Token,
+      };
+
+      log('Creating Apple Pay subscription');
+
+      final response = await http.post(
+        Uri.parse(Environment.subscriptionApiUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(payload),
       );
 
-      if (subscriptionId == null) {
-        // Error message already shown in createSubscription method
-        return false;
+      log('Apple Pay subscription response: ${response.statusCode}');
+
+      return _handleSubscriptionResponse(response);
+    } catch (e) {
+      log('Error creating Apple Pay subscription: $e');
+      return {'success': false, 'error': _parseErrorMessage(e.toString())};
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Validate Apple Pay merchant session
+  ///
+  /// This is called during the Apple Pay payment flow to validate the merchant.
+  /// The Firebase function handles the secure communication with Apple.
+  Future<Map<String, dynamic>?> validateAppleMerchant({
+    required String validationURL,
+  }) async {
+    try {
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) {
+        log('Error: No auth token for Apple merchant validation');
+        return null;
       }
 
-      // Step 4: Update user document
-      final updateSuccess = await updateUserSubscription(
-        subscriptionId: subscriptionId,
-        planId: planId,
-        subscriptionType: description,
+      final payload = {
+        "validationURL": validationURL,
+        "origin": "https://swappinnumbersacademy.com", // Production domain
+      };
+
+      log('Validating Apple merchant');
+
+      final response = await http.post(
+        Uri.parse(Environment.validateAppleMerchantApiUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(payload),
       );
 
-      if (updateSuccess) {
-        Get.snackbar(
-            'Success', 'Your subscription has been activated successfully!');
-        return true;
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
       } else {
-        return false;
+        log('Apple merchant validation failed: ${response.body}');
+        return null;
       }
     } catch (e) {
-      log('Error processing subscription: $e');
-      String errorMessage = e.toString().replaceAll('Exception: ', '');
-      Get.snackbar('Subscription Error', errorMessage);
-      return false;
+      log('Error validating Apple merchant: $e');
+      return null;
     }
+  }
+
+  /// Cancel subscription
+  ///
+  /// Calls the Firebase function to cancel the subscription.
+  /// The Firebase function handles:
+  /// - Cancelling with Authorize.Net
+  /// - Updating the user's Firestore document
+  Future<Map<String, dynamic>> cancelSubscription() async {
+    try {
+      isLoading.value = true;
+
+      final userId = currentUserId;
+      if (userId == null) {
+        return {'success': false, 'error': 'Please log in to continue.'};
+      }
+
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'error': 'Please log in again to continue.'};
+      }
+
+      final payload = {"userId": userId};
+
+      log('Cancelling subscription for user: $userId');
+
+      final response = await http.post(
+        Uri.parse(Environment.cancelSubscriptionApiUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          'x-text-key': '5E7EA43FB89465BD58ED32284E2A6'
+        },
+        body: json.encode(payload),
+      );
+
+      log('Cancel subscription response: ${response.statusCode} - ${response.body}');
+
+      final responseData = json.decode(response.body);
+
+      if (response.statusCode == 200) {
+        Get.snackbar('Success', 'Subscription cancelled successfully');
+        return {
+          'success': true,
+          'message': responseData['message'],
+          'currentPeriodEnd': responseData['currentPeriodEnd'],
+          'remainingDays': responseData['remainingDays'],
+        };
+      } else {
+        String errorMessage =
+            responseData['error'] ?? 'Failed to cancel subscription';
+
+        // Handle specific error cases
+        if (errorMessage.contains('Apple Pay')) {
+          errorMessage =
+              'Apple Pay subscriptions cannot be cancelled from the app.';
+        } else if (errorMessage.contains('already cancelled')) {
+          errorMessage = 'Your subscription is already cancelled.';
+        }
+
+        Get.snackbar('Error', errorMessage);
+        return {'success': false, 'error': errorMessage};
+      }
+    } catch (e) {
+      log('Error cancelling subscription: $e');
+      String errorMessage = 'Failed to cancel subscription. Please try again.';
+      Get.snackbar('Error', errorMessage);
+      return {'success': false, 'error': errorMessage};
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Check subscription status
+  ///
+  /// Calls the Firebase function to check subscription status with Authorize.Net.
+  Future<String?> checkSubscriptionStatus(String subscriptionId) async {
+    try {
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) {
+        return null;
+      }
+
+      final payload = {"subscriptionId": subscriptionId};
+
+      final response = await http.post(
+        Uri.parse(Environment.checkSubscriptionApiUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(payload),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        return responseData['status'];
+      } else {
+        log('Failed to check subscription status: ${response.body}');
+        return null;
+      }
+    } catch (e) {
+      log('Error checking subscription status: $e');
+      return null;
+    }
+  }
+
+  /// Handle subscription API response
+  Map<String, dynamic> _handleSubscriptionResponse(http.Response response) {
+    final responseData = json.decode(response.body);
+
+    if (response.statusCode == 200) {
+      if (responseData['subscriptionId'] != null) {
+        Get.snackbar(
+            'Success', 'Your subscription has been activated successfully!');
+        return {
+          'success': true,
+          'subscriptionId': responseData['subscriptionId'],
+          'message': responseData['message'],
+        };
+      } else {
+        return {
+          'success': false,
+          'error': 'Unable to create subscription. Please try again.'
+        };
+      }
+    } else {
+      String errorMessage = _parseApiError(responseData);
+      Get.snackbar('Subscription Error', errorMessage);
+      return {'success': false, 'error': errorMessage};
+    }
+  }
+
+  /// Parse error from API response
+  String _parseApiError(Map<String, dynamic> responseData) {
+    String errorMessage = 'Unable to create subscription. Please try again.';
+
+    if (responseData['error'] != null) {
+      String apiError = responseData['error'];
+
+      if (apiError.contains('already has an active subscription')) {
+        errorMessage = 'You already have an active subscription.';
+      } else if (apiError.contains('duplicate') ||
+          apiError.contains('Duplicate')) {
+        errorMessage =
+            'You already have an active subscription. Please contact support if you need to cancel your subscription.';
+      } else if (apiError.contains('Invalid') || apiError.contains('invalid')) {
+        errorMessage = 'Please check your payment information and try again.';
+      } else if (apiError.contains('Authentication') ||
+          apiError.contains('auth')) {
+        errorMessage = 'Please log in again to continue.';
+      } else if (apiError.contains('declined') ||
+          apiError.contains('Declined')) {
+        errorMessage =
+            'Your payment was declined. Please try a different payment method.';
+      } else if (apiError.contains('Missing')) {
+        errorMessage = 'Your session has expired. Please log in again.';
+      } else {
+        // Use the actual error message if it's user-friendly enough
+        errorMessage = apiError.length < 100
+            ? apiError
+            : 'Unable to process subscription. Please try again.';
+      }
+    }
+
+    return errorMessage;
+  }
+
+  /// Parse error message from exception
+  String _parseErrorMessage(String error) {
+    String errorMessage = error.replaceAll('Exception: ', '');
+
+    if (errorMessage.contains('SocketException') ||
+        errorMessage.contains('network')) {
+      return 'Network error. Please check your connection and try again.';
+    }
+
+    if (errorMessage.contains('timeout') || errorMessage.contains('Timeout')) {
+      return 'Request timed out. Please try again.';
+    }
+
+    return errorMessage.length < 100
+        ? errorMessage
+        : 'An unexpected error occurred. Please try again.';
   }
 }

@@ -34,16 +34,17 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('D:/key.jks')
-            storePassword 'swappin123'
-            keyAlias 'my-key-alias'
-            keyPassword 'swappin123'
+            // Windows path - only use for release builds on Windows
+            // storeFile file('D:/key.jks')
+            // storePassword 'swappin123'
+            // keyAlias 'my-key-alias'
+            // keyPassword 'swappin123'
         }
     }
     buildTypes {
         release {
             shrinkResources true
-            signingConfig signingConfigs.release
+            // signingConfig signingConfigs.release
             minifyEnabled true
             // useProguard true
         }

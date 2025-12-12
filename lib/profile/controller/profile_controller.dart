@@ -421,41 +421,32 @@ class ProfileController extends GetxController {
       return "NoSubscription";
     }
 
-    final url = Uri.parse('https://api.authorize.net/xml/v1/request.api');
-    final headers = {'Content-Type': 'application/json'};
-    final body = {
-      "ARBGetSubscriptionStatusRequest": {
-        "merchantAuthentication": {
-          "name": "4mNjzz97BQu",
-          "transactionKey": "87u8gg4Kj8wZ4W6E",
-        },
-        "refId": "201100135772",
-        "subscriptionId": userModel.value!.subscriptionId,
-      }
-    };
-
+    // Use Firebase functions to check subscription status (secure approach)
+    // This follows the same pattern as the web application
     try {
-      final response =
-          await http.post(url, headers: headers, body: json.encode(body));
+      String? authToken = await _auth.currentUser?.getIdToken();
+      if (authToken == null) {
+        return "Error";
+      }
+
+      final url = Uri.parse('https://api-xmoaqn3sna-uc.a.run.app/check');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $authToken',
+      };
+      final body = jsonEncode({
+        "subscriptionId": userModel.value!.subscriptionId,
+      });
+
+      final response = await http.post(url, headers: headers, body: body);
 
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
-        if (responseData['messages']['resultCode'] == 'Ok') {
-          final status = responseData['status'];
-
-          log("Subscription Status: $responseData");
-          if (status.toString().toLowerCase() == 'canceled' ||
-              status.toString().toLowerCase() == 'inactive' ||
-              status.toString().toLowerCase() != 'active') {
-            await updateSubscriptionStatusInFirestore(userModel.value!.id);
-          }
-          return status;
-        } else {
-          log("Error fetching subscription status: ${responseData['messages']['message'][0]['text']}");
-          return "Error";
-        }
+        final status = responseData['status'] ?? 'unknown';
+        log("Subscription Status from Firebase: $status");
+        return status;
       } else {
-        log("HTTP error: ${response.statusCode}, ${response.body}");
+        log("Error fetching subscription status: ${response.body}");
         return "Error";
       }
     } catch (error) {
@@ -550,6 +541,12 @@ class ProfileController extends GetxController {
   }
 
   /// Cancel user subscription
+  /// 
+  /// Calls Firebase Functions to handle cancellation.
+  /// The Firebase function will:
+  /// - Cancel the subscription with Authorize.Net
+  /// - Update the user's Firestore document
+  /// No manual Firestore updates needed here.
   Future<Map<String, dynamic>> cancelSubscription() async {
     try {
       isLoading.value = true;
@@ -577,15 +574,28 @@ class ProfileController extends GetxController {
       final response = await http.post(url, headers: headers, body: body);
       
       if (response.statusCode == 200) {
-        // Update local user model and Firestore
-        await updateSubscriptionStatusInFirestore(userId);
-        await fetchUser(); // Refresh user data
+        // Firebase function handles all Firestore updates
+        // Just refresh local user data to reflect the changes
+        await fetchUser();
         
+        final responseData = jsonDecode(response.body);
         Get.snackbar('Success', 'Subscription cancelled successfully');
-        return {'success': true, 'message': 'Subscription cancelled successfully'};
+        return {
+          'success': true, 
+          'message': 'Subscription cancelled successfully',
+          'currentPeriodEnd': responseData['currentPeriodEnd'],
+          'remainingDays': responseData['remainingDays'],
+        };
       } else {
         final errorData = jsonDecode(response.body);
         String errorMessage = errorData['error'] ?? 'Failed to cancel subscription';
+        
+        // Handle specific error messages
+        if (errorMessage.contains('Apple Pay')) {
+          errorMessage = 'Apple Pay subscriptions cannot be cancelled from the app.';
+        } else if (errorMessage.contains('already cancelled')) {
+          errorMessage = 'Your subscription is already cancelled.';
+        }
         
         Get.snackbar('Error', errorMessage);
         return {'success': false, 'message': errorMessage};
