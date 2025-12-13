@@ -1,7 +1,7 @@
 {
   "provider": "apple_pay",
   "data": {
-    "merchantIdentifier": "merchant.com.swappinnumbers",
+    "merchantIdentifier": "merchant.swappinnumber.web",
     "displayName": "Swappin Numbers Academy",
     "merchantCapabilities": ["3DS", "debit", "credit"],
     "supportedNetworks": ["visa", "masterCard", "amex", "discover"],
