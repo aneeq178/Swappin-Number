@@ -261,7 +261,14 @@ class SubscriptionController extends GetxController {
       }
 
       // Base64 encode the payment data JSON (same as web app)
-      final base64Token = base64Encode(utf8.encode(json.encode(paymentData)));
+      // Web app does: window.btoa(JSON.stringify(event.payment.token.paymentData))
+      final jsonPaymentData = json.encode(paymentData);
+      final base64Token = base64Encode(utf8.encode(jsonPaymentData));
+
+      log('Apple Pay - Original paymentData: $paymentData');
+      log('Apple Pay - JSON encoded: $jsonPaymentData');
+      log('Apple Pay - Base64 token length: ${base64Token.length}');
+      log('Apple Pay - Base64 token (first 100 chars): ${base64Token.substring(0, base64Token.length > 100 ? 100 : base64Token.length)}...');
 
       final payload = {
         "planId": planId,
@@ -367,7 +374,7 @@ class SubscriptionController extends GetxController {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
-          'x-text-key': '5E7EA43FB89465BD58ED32284E2A6'
+          'x-test-key': '5E7EA43FB89465BD58ED32284E2A6'
         },
         body: json.encode(payload),
       );
@@ -426,6 +433,7 @@ class SubscriptionController extends GetxController {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'x-test-key': '5E7EA43FB89465BD58ED32284E2A6'
         },
         body: json.encode(payload),
       );

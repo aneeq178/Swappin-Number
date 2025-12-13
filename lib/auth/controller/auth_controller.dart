@@ -14,6 +14,7 @@ import 'package:swappin_numbers/auth/view/login_phone.dart';
 import 'package:swappin_numbers/auth/view/otp_screen.dart';
 import 'package:swappin_numbers/auth/view/combined_signup.dart';
 import 'package:swappin_numbers/auth/view/auth_page.dart';
+import 'package:swappin_numbers/auth/view/post_signup_onboarding_screen.dart';
 import 'package:swappin_numbers/onboarding_screens/on_boarding.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 import 'package:swappin_numbers/referal/view/deep_linking/deep_linking_utills.dart';
@@ -116,7 +117,8 @@ class AuthController extends GetxController {
         if (currentUser.phoneNumber == formattedPhoneNumber) {
           // User is already authenticated with this phone number
           // Check if they have completed registration
-          final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+          final userDoc =
+              await _firestore.collection('users').doc(currentUser.uid).get();
           if (userDoc.exists) {
             // User already exists in Firestore, redirect to login
             Get.snackbar('Account Exists',
@@ -186,9 +188,9 @@ class AuthController extends GetxController {
             await prefs.setString(
                 'registration_started', DateTime.now().toIso8601String());
 
-             // Since we already checked if the user exists in the Firestore collection before,
-             // we can assume this is a new user registration
-             Get.to(() => const CombinedSignUpScreen());
+            // Since we already checked if the user exists in the Firestore collection before,
+            // we can assume this is a new user registration
+            Get.to(() => const CombinedSignUpScreen());
           } catch (e) {
             log('Automatic sign-in failed: $e');
             Get.snackbar('Error', 'Automatic sign-in failed: $e');
@@ -294,7 +296,8 @@ class AuthController extends GetxController {
             Get.snackbar('Error', 'Account not found. Please sign up first.');
             // Sign out since the account doesn't exist in our database
             await _auth.signOut();
-            Get.offAll(() => const CombinedSignUpScreen(), predicate: (_) => false);
+            Get.offAll(() => const CombinedSignUpScreen(),
+                predicate: (_) => false);
           }
         } else {
           // Signup flow
@@ -304,11 +307,11 @@ class AuthController extends GetxController {
                 'This phone number is already registered. Please login instead.');
             await _auth.signOut();
             Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
-           } else {
-             // New user, go to combined signup screen
-             Get.snackbar('Success', 'Phone number verified successfully');
-             Get.to(() => const CombinedSignUpScreen());
-           }
+          } else {
+            // New user, go to combined signup screen
+            Get.snackbar('Success', 'Phone number verified successfully');
+            Get.to(() => const CombinedSignUpScreen());
+          }
         }
       }
     } catch (e) {
@@ -636,10 +639,11 @@ class AuthController extends GetxController {
 
     try {
       User? currentUser = _auth.currentUser;
-      
+
       if (currentUser == null) {
         Navigator.pop(context);
-        Get.snackbar('Error', 'No authenticated user found. Please verify your phone number first.');
+        Get.snackbar('Error',
+            'No authenticated user found. Please verify your phone number first.');
         return;
       }
 
@@ -648,10 +652,12 @@ class AuthController extends GetxController {
       log('Current providers: ${currentUser.providerData.map((e) => e.providerId).toList()}');
 
       // Check if email/password provider is already linked
-      bool hasEmailProvider = currentUser.providerData.any((info) => info.providerId == 'password');
+      bool hasEmailProvider =
+          currentUser.providerData.any((info) => info.providerId == 'password');
       if (hasEmailProvider) {
         Navigator.pop(context);
-        Get.snackbar('Error', 'Email/password is already linked to this account.');
+        Get.snackbar(
+            'Error', 'Email/password is already linked to this account.');
         return;
       }
 
@@ -660,7 +666,8 @@ class AuthController extends GetxController {
         final signInMethods = await _auth.fetchSignInMethodsForEmail(email);
         if (signInMethods.isNotEmpty) {
           Navigator.pop(context);
-          Get.snackbar('Error', 'This email is already registered with another account.');
+          Get.snackbar('Error',
+              'This email is already registered with another account.');
           return;
         }
       } catch (e) {
@@ -769,10 +776,7 @@ class AuthController extends GetxController {
       }
 
       // Update Firestore document with the uploaded file URLs
-      await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .update({
+      await _firestore.collection('users').doc(currentUser.uid).update({
         'agreementPdfUrl': agreementPdfUrl,
         'membershipAgreement': updatedAgreementData,
       });
@@ -844,6 +848,17 @@ class AuthController extends GetxController {
             await deepLinkingService.processDeferredLinks();
           } catch (e) {
             log('Error processing deferred links after email login: $e');
+          }
+
+          // Check if user needs to complete onboarding (countryCode not set)
+          final userData = userDoc.data() as Map<String, dynamic>?;
+          final countryCode = userData?['countryCode'];
+          if (countryCode == null || countryCode.toString().isEmpty) {
+            log('User has not completed onboarding, redirecting to PostSignupOnboardingScreen');
+            Get.snackbar('Info', 'Please complete your profile');
+            isLoading.value = false;
+            Get.offAll(() => const PostSignupOnboardingScreen());
+            return;
           }
 
           isLoading.value = false;
@@ -1186,10 +1201,12 @@ class AuthController extends GetxController {
         if (currentUser.phoneNumber == formattedPhoneNumber) {
           // User is already authenticated with this phone number
           // Check if they have completed registration
-          final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+          final userDoc =
+              await _firestore.collection('users').doc(currentUser.uid).get();
           if (userDoc.exists) {
             // User already exists in Firestore, redirect to login
-            onError('This phone number is already registered. Please login instead.');
+            onError(
+                'This phone number is already registered. Please login instead.');
             Get.to(() => const LoginPhoneScreen());
             return;
           } else {
@@ -1215,7 +1232,8 @@ class AuthController extends GetxController {
 
       // If user already exists, redirect to login
       if (userDocs.docs.isNotEmpty) {
-        onError('This phone number is already registered. Please login instead.');
+        onError(
+            'This phone number is already registered. Please login instead.');
         Get.to(() => const LoginPhoneScreen());
         return;
       }
@@ -1239,9 +1257,11 @@ class AuthController extends GetxController {
 
             // If this is an existing user trying to sign up again
             if (userDocs.docs.isNotEmpty) {
-              onError('This phone number is already registered. Please login instead.');
+              onError(
+                  'This phone number is already registered. Please login instead.');
               await _auth.signOut();
-              Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
+              Get.offAll(() => const LoginPhoneScreen(),
+                  predicate: (_) => false);
               return;
             }
 
@@ -1252,7 +1272,7 @@ class AuthController extends GetxController {
 
             this.phoneCode.value = phonecode;
             this.phoneNumber.value = phonenumber;
-            
+
             // Call success callback for auto-verification
             onAutoVerified();
           } catch (e) {
@@ -1331,7 +1351,8 @@ class AuthController extends GetxController {
 
         if (userDoc.exists) {
           // User already exists, should not happen in signup flow
-          onError('This phone number is already registered. Please login instead.');
+          onError(
+              'This phone number is already registered. Please login instead.');
           await _auth.signOut();
           Get.offAll(() => const LoginPhoneScreen(), predicate: (_) => false);
         } else {
@@ -1507,13 +1528,24 @@ class AuthController extends GetxController {
             log('Error processing deferred links after login: $e');
           }
 
+          // Check if user needs to complete onboarding (countryCode not set)
+          final userData = userDoc.data();
+          final countryCode = userData?['countryCode'];
+          if (countryCode == null || countryCode.toString().isEmpty) {
+            log('User has not completed onboarding, redirecting to PostSignupOnboardingScreen');
+            Get.snackbar('Info', 'Please complete your profile');
+            Get.offAll(() => const PostSignupOnboardingScreen());
+            return;
+          }
+
           // Call success callback
           onSuccess();
         } else {
           // User doesn't exist in database yet
           onError('Account not found. Please sign up first.');
           await _auth.signOut();
-          Get.offAll(() => const CombinedSignUpScreen(), predicate: (_) => false);
+          Get.offAll(() => const CombinedSignUpScreen(),
+              predicate: (_) => false);
         }
       }
     } catch (e) {

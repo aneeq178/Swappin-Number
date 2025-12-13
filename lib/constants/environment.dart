@@ -1,8 +1,9 @@
 class Environment {
   // Firebase Functions API Configuration
   // All payment processing is handled securely by Firebase Functions
-  static const String apiBaseUrl =
-      "http://127.0.0.1:5002/swappin-numbers-app/us-central1/api";
+  // static const String apiBaseUrl =
+  //     "http://127.0.0.1:5002/swappin-numbers-app/us-central1/api";
+  static const String apiBaseUrl = "https://api-xmoaqn3sna-uc.a.run.app";
   static const String subscriptionApiUrl = "$apiBaseUrl/create-subscription";
   static const String cancelSubscriptionApiUrl =
       "$apiBaseUrl/cancel-subscription";
