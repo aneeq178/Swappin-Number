@@ -10,6 +10,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
+import 'package:swappin_numbers/constants/environment.dart';
 
 import '../../auth/model/User_model.dart';
 
@@ -541,7 +542,7 @@ class ProfileController extends GetxController {
   }
 
   /// Cancel user subscription
-  /// 
+  ///
   /// Calls Firebase Functions to handle cancellation.
   /// The Firebase function will:
   /// - Cancel the subscription with Authorize.Net
@@ -550,7 +551,7 @@ class ProfileController extends GetxController {
   Future<Map<String, dynamic>> cancelSubscription() async {
     try {
       isLoading.value = true;
-      
+
       String? userId = _auth.currentUser?.uid;
       if (userId == null) {
         return {'success': false, 'message': 'User not authenticated'};
@@ -559,44 +560,50 @@ class ProfileController extends GetxController {
       // Get the auth token
       String? authToken = await _auth.currentUser?.getIdToken();
       if (authToken == null) {
-        return {'success': false, 'message': 'Failed to get authentication token'};
+        return {
+          'success': false,
+          'message': 'Failed to get authentication token'
+        };
       }
 
-      final url = Uri.parse('https://api-xmoaqn3sna-uc.a.run.app/cancel-subscription');
+      final url = Uri.parse(Environment.cancelSubscriptionApiUrl);
       final headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $authToken',
+        'x-test-key': '5E7EA43FB89465BD58ED32284E2A6'
       };
       final body = jsonEncode({
         "userId": userId,
       });
 
       final response = await http.post(url, headers: headers, body: body);
-      
+
       if (response.statusCode == 200) {
         // Firebase function handles all Firestore updates
         // Just refresh local user data to reflect the changes
         await fetchUser();
-        
+
         final responseData = jsonDecode(response.body);
         Get.snackbar('Success', 'Subscription cancelled successfully');
         return {
-          'success': true, 
+          'success': true,
           'message': 'Subscription cancelled successfully',
           'currentPeriodEnd': responseData['currentPeriodEnd'],
           'remainingDays': responseData['remainingDays'],
         };
       } else {
         final errorData = jsonDecode(response.body);
-        String errorMessage = errorData['error'] ?? 'Failed to cancel subscription';
-        
+        String errorMessage =
+            errorData['error'] ?? 'Failed to cancel subscription';
+
         // Handle specific error messages
         if (errorMessage.contains('Apple Pay')) {
-          errorMessage = 'Apple Pay subscriptions cannot be cancelled from the app.';
+          errorMessage =
+              'Apple Pay subscriptions cannot be cancelled from the app.';
         } else if (errorMessage.contains('already cancelled')) {
           errorMessage = 'Your subscription is already cancelled.';
         }
-        
+
         Get.snackbar('Error', errorMessage);
         return {'success': false, 'message': errorMessage};
       }

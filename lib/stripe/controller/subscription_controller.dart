@@ -369,6 +369,8 @@ class SubscriptionController extends GetxController {
 
       log('Cancelling subscription for user: $userId');
 
+      print('Cancel subscription payload: $payload');
+
       final response = await http.post(
         Uri.parse(Environment.cancelSubscriptionApiUrl),
         headers: {
