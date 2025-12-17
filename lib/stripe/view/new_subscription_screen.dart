@@ -1,17 +1,13 @@
 import 'dart:developer';
-import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:pay/pay.dart';
 import 'package:swappin_numbers/constants/colors.dart';
 import 'package:swappin_numbers/profile/view/terms_and_conditions.dart';
 import 'package:swappin_numbers/profile/view/privacy_policy.dart';
 import '../controller/subscription_controller.dart';
-import '../services/payment_service.dart';
 import 'subscription_success_screen.dart';
 import 'package:swappin_numbers/profile/controller/profile_controller.dart';
 
@@ -34,7 +30,6 @@ class NewSubscriptionScreen extends StatefulWidget {
 class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
   final SubscriptionController subscriptionController =
       Get.put(SubscriptionController());
-  final PaymentService paymentService = PaymentService.instance;
 
   // Get ProfileController to access user's name from Firestore
   ProfileController? _profileController;
@@ -51,14 +46,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
   String? selectedPlanId;
   Map<String, dynamic>? selectedPlan;
   bool isPaymentProcessing = false;
-
-  // Payment availability flags
-  bool isGooglePayAvailable = false;
-  bool isApplePayAvailable = false;
-
-  // Payment configurations
-  PaymentConfiguration? googlePayConfig;
-  PaymentConfiguration? applePayConfig;
 
   @override
   void initState() {
@@ -80,9 +67,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
 
     // Wait for plans to load then auto-select matching plan
     _autoSelectPlan();
-
-    // Initialize payment methods
-    _initializePaymentMethods();
 
     // Load user name from Firestore
     _loadUserName();
@@ -141,40 +125,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
         selectedPlanId = matchingPlan['id'];
         selectedPlan = matchingPlan;
       });
-    }
-  }
-
-  Future<void> _initializePaymentMethods() async {
-    await paymentService.initialize();
-
-    // Load Google Pay config for Android
-    if (Platform.isAndroid) {
-      try {
-        final configString = await rootBundle.loadString(
-          'assets/payment/google_pay_config.json',
-        );
-        googlePayConfig = PaymentConfiguration.fromJsonString(configString);
-        setState(() {
-          isGooglePayAvailable = paymentService.isGooglePayAvailable;
-        });
-      } catch (e) {
-        log('Error loading Google Pay config: $e');
-      }
-    }
-
-    // Load Apple Pay config for iOS
-    if (Platform.isIOS) {
-      try {
-        final configString = await rootBundle.loadString(
-          'assets/payment/apple_pay_config.json',
-        );
-        applePayConfig = PaymentConfiguration.fromJsonString(configString);
-        setState(() {
-          isApplePayAvailable = paymentService.isApplePayAvailable;
-        });
-      } catch (e) {
-        log('Error loading Apple Pay config: $e');
-      }
     }
   }
 
@@ -402,16 +352,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
                     ),
                   ),
                 ),
-                SizedBox(height: 24.h),
-
-                // Digital Wallets Section (Google Pay / Apple Pay) - Now below card payment
-                if (isGooglePayAvailable || isApplePayAvailable) ...[
-                  SizedBox(height: 16.h),
-                  _buildDividerWithText('OR PAY WITH DIGITAL WALLET'),
-                  SizedBox(height: 16.h),
-                  _buildDigitalWalletSection(),
-                ],
-
                 SizedBox(height: 20.h),
               ],
             ),
@@ -473,193 +413,6 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
     );
   }
 
-  Widget _buildDigitalWalletSection() {
-    // Check if device is a tablet/iPad (width >= 600dp)
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isTablet = screenWidth >= 600;
-
-    // Count available payment methods
-    final hasGooglePay = isGooglePayAvailable && googlePayConfig != null;
-    final hasApplePay = isApplePayAvailable && applePayConfig != null;
-    final hasBothMethods = hasGooglePay && hasApplePay;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick Payment',
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 12.h),
-
-        // Responsive layout for payment buttons
-        if (isTablet && hasBothMethods)
-          // Tablet with both methods: side by side, taking only required space
-          Row(
-            children: [
-              if (hasGooglePay) _buildGooglePayButton(fullWidth: false),
-              if (hasBothMethods) SizedBox(width: 12.w),
-              if (hasApplePay) _buildApplePayButton(fullWidth: false),
-            ],
-          )
-        else if (isTablet)
-          // Tablet with single method: take only required space
-          Row(
-            children: [
-              if (hasGooglePay) _buildGooglePayButton(fullWidth: false),
-              if (hasApplePay) _buildApplePayButton(fullWidth: false),
-            ],
-          )
-        else
-          // Phone: stack vertically, full width
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (hasGooglePay) _buildGooglePayButton(fullWidth: true),
-              if (hasApplePay) _buildApplePayButton(fullWidth: true),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _buildGooglePayButton({bool fullWidth = true}) {
-    final button = GooglePayButton(
-      paymentConfiguration: googlePayConfig!,
-      paymentItems: PaymentService.createPaymentItems(
-        widget.planAmount,
-        'Swappin Numbers Academy Subscription',
-      ),
-      type: GooglePayButtonType.subscribe,
-      margin: EdgeInsets.zero,
-      onPaymentResult: _handleGooglePayResult,
-      loadingIndicator: const Center(
-        child: CircularProgressIndicator(),
-      ),
-      onError: (error) {
-        log('Google Pay error: $error');
-        Get.snackbar('Error', 'Google Pay failed. Please try card payment.');
-      },
-    );
-
-    // Wrap button with TOS validation
-    final wrappedButton = Stack(
-      children: [
-        // Disable button if TOS not agreed
-        IgnorePointer(
-          ignoring: !isAgreed,
-          child: Opacity(
-            opacity: isAgreed ? 1.0 : 0.6,
-            child: fullWidth
-                ? SizedBox(width: double.infinity, child: button)
-                : button,
-          ),
-        ),
-        // Show error when tapping disabled button
-        if (!isAgreed)
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () {
-                Get.snackbar(
-                  'Agreement Required',
-                  'Please agree to the Terms & Conditions and Privacy Policy to continue.',
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: Colors.red.shade100,
-                  colorText: Colors.red.shade900,
-                );
-              },
-              child: Container(color: Colors.transparent),
-            ),
-          ),
-      ],
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: wrappedButton,
-    );
-  }
-
-  Widget _buildApplePayButton({bool fullWidth = true}) {
-    final button = ApplePayButton(
-      paymentConfiguration: applePayConfig!,
-      paymentItems: PaymentService.createPaymentItems(
-        widget.planAmount,
-        'Swappin Numbers Academy',
-      ),
-      type: ApplePayButtonType.subscribe,
-      margin: EdgeInsets.zero,
-      onPaymentResult: _handleApplePayResult,
-      loadingIndicator: const Center(
-        child: CircularProgressIndicator(),
-      ),
-      onError: (error) {
-        log('Apple Pay error: $error');
-        Get.snackbar('Error', 'Apple Pay failed. Please try card payment.');
-      },
-    );
-
-    // Wrap button with TOS validation
-    final wrappedButton = Stack(
-      children: [
-        // Disable button if TOS not agreed
-        IgnorePointer(
-          ignoring: !isAgreed,
-          child: Opacity(
-            opacity: isAgreed ? 1.0 : 0.6,
-            child: fullWidth
-                ? SizedBox(width: double.infinity, child: button)
-                : button,
-          ),
-        ),
-        // Show error when tapping disabled button
-        if (!isAgreed)
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () {
-                Get.snackbar(
-                  'Agreement Required',
-                  'Please agree to the Terms & Conditions and Privacy Policy to continue.',
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: Colors.red.shade100,
-                  colorText: Colors.red.shade900,
-                );
-              },
-              child: Container(color: Colors.transparent),
-            ),
-          ),
-      ],
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: wrappedButton,
-    );
-  }
-
-  Widget _buildDividerWithText(String text) {
-    return Row(
-      children: [
-        Expanded(child: Divider(color: Colors.grey[400])),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: Text(
-            text,
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: Colors.grey[400])),
-      ],
-    );
-  }
-
   Widget buildCustomInputField({
     required String label,
     required TextInputType inputType,
@@ -687,101 +440,21 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
     );
   }
 
-  /// Handle Google Pay payment result
-  Future<void> _handleGooglePayResult(Map<String, dynamic> result) async {
-    if (!_validateTermsAgreement()) return;
-
-    setState(() => isPaymentProcessing = true);
-
-    try {
-      log('Processing Google Pay result');
-
-      // Extract payment token
-      final paymentToken =
-          result['paymentMethodData']?['tokenizationData']?['token'];
-
-      if (paymentToken == null) {
-        Get.snackbar('Error', 'Failed to get payment token from Google Pay');
-        return;
-      }
-
-      // Call subscription controller to create subscription via Firebase Functions
-      final subscriptionResult =
-          await subscriptionController.createGooglePaySubscription(
-        planId: selectedPlanId!,
-        paymentToken: paymentToken,
-        firstName: _getUserFirstName(),
-        email: emailController.text.trim(),
-      );
-
-      if (subscriptionResult['success'] == true) {
-        _navigateToSuccess();
-      }
-      // Error messages are handled by the controller
-    } catch (e) {
-      log('Error processing Google Pay: $e');
-      Get.snackbar('Error', 'Payment failed. Please try again.');
-    } finally {
-      setState(() => isPaymentProcessing = false);
-    }
-  }
-
-  /// Handle Apple Pay payment result
-  Future<void> _handleApplePayResult(Map<String, dynamic> result) async {
-    if (!_validateTermsAgreement()) return;
-
-    setState(() => isPaymentProcessing = true);
-
-    try {
-      log('Processing Apple Pay result');
-
-      // The result contains payment data from Apple Pay
-      final paymentData = result['token'] ?? result;
-
-      // Call subscription controller to create subscription via Firebase Functions
-      final subscriptionResult =
-          await subscriptionController.createApplePaySubscription(
-        planId: selectedPlanId!,
-        paymentData: paymentData is Map<String, dynamic> ? paymentData : result,
-        firstName: _getUserFirstName(),
-        email: emailController.text.trim(),
-      );
-
-      if (subscriptionResult['success'] == true) {
-        _navigateToSuccess();
-      }
-      // Error messages are handled by the controller
-    } catch (e) {
-      log('Error processing Apple Pay: $e');
-      Get.snackbar('Error', 'Payment failed. Please try again.');
-    } finally {
-      setState(() => isPaymentProcessing = false);
-    }
-  }
-
   /// Process card payment
   ///
-  /// Note: This requires Accept.js for tokenization on web.
-  /// For mobile, this is handled differently - we need to collect card data
-  /// and send it to a tokenization endpoint first.
-  ///
-  /// TODO: Implement mobile card tokenization or use a different approach
-  /// For now, this shows an error guiding users to use digital wallets on mobile.
+  /// Note: Card payments require proper tokenization.
+  /// TODO: Implement proper card tokenization for mobile (e.g., using Accept.js via WebView)
   void _processCardPayment() async {
     if (!_validateInputs()) return;
 
     setState(() => isPaymentProcessing = true);
 
     try {
-      // For card payments on mobile, we need to use Accept.js or similar
-      // This is more complex on Flutter as Accept.js is designed for web
+      // For card payments on mobile, we need to tokenize the card details
+      // before sending to the server. This is typically done via Accept.js
+      // which requires a WebView implementation.
       //
-      // Options:
-      // 1. Use WebView to load Accept.js (complex)
-      // 2. Use Authorize.Net mobile SDK (deprecated)
-      // 3. Guide users to use Google Pay / Apple Pay on mobile
-      //
-      // For now, we'll show a message about card payments being processed
+      // TODO: Implement card tokenization
 
       Get.snackbar(
         'Card Payment',
@@ -790,12 +463,9 @@ class _NewSubscriptionScreenState extends State<NewSubscriptionScreen> {
       );
 
       // TODO: Implement proper card tokenization for mobile
-      // For now, mobile users should be encouraged to use Google Pay / Apple Pay
-      // This requires additional server-side work to support direct card input
-
       Get.snackbar(
-        'Info',
-        'For the best experience on mobile, please use ${Platform.isAndroid ? 'Google Pay' : 'Apple Pay'} above.',
+        'Coming Soon',
+        'Card payment on mobile is being implemented. Please try again later.',
         duration: const Duration(seconds: 4),
       );
     } catch (e) {

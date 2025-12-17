@@ -180,7 +180,7 @@ class _ActivityPostState extends State<ActivityPost> {
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 16),
-              
+
               // Media Attachments
               if (widget.postModel.mediaAttachments.isNotEmpty) ...[
                 _buildMediaAttachments(widget.postModel.mediaAttachments),
@@ -301,10 +301,10 @@ class _ActivityPostState extends State<ActivityPost> {
   // Method to build media attachments display
   Widget _buildMediaAttachments(List<MediaAttachment> attachments) {
     if (attachments.isEmpty) return const SizedBox();
-    
+
     return Container(
       constraints: const BoxConstraints(maxHeight: 250),
-      child: attachments.length == 1 
+      child: attachments.length == 1
           ? _buildSingleMediaAttachment(attachments.first)
           : _buildMultipleMediaAttachments(attachments),
     );
@@ -355,7 +355,8 @@ class _ActivityPostState extends State<ActivityPost> {
                 bottom: 8,
                 right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(12),
@@ -514,7 +515,8 @@ class _ActivityPostState extends State<ActivityPost> {
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024 * 1024 * 1024)
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 }

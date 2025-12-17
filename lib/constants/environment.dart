@@ -7,16 +7,7 @@ class Environment {
   static const String subscriptionApiUrl = "$apiBaseUrl/create-subscription";
   static const String cancelSubscriptionApiUrl =
       "$apiBaseUrl/cancel-subscription";
-  static const String validateAppleMerchantApiUrl =
-      "$apiBaseUrl/validate-apple-merchant";
   static const String checkSubscriptionApiUrl = "$apiBaseUrl/check";
-
-  // Google Pay Configuration (safe to expose - public merchant info)
-  static const String googlePayMerchantId = "12345678901234567890";
-  static const String googlePayMerchantName = "Swappin Numbers Academy";
-
-  // Apple Pay Configuration (safe to expose - public merchant identifier)
-  static const String applePayMerchantId = "merchant.com.swappinnumbers";
 
   // Firebase Configuration (from existing firebase_options.dart)
   static const String firebaseProjectId = "swappin-numbers-app";
